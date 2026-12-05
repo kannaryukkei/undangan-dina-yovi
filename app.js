@@ -247,7 +247,9 @@
   addPlane(m1Group, 'assets/mirror_sage_oval.png', 3.75, 5.48, -3.9, 0.95, -7.1, { rotY: 0.28 });
   makeTextPlane(m1Group, 1280, 1720, 2.55, 3.43, -3.88, 0.88, -7.02, 0.28, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#2B1700';
+    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#160B00';
     ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('FIRMAN ALLAH SWT', w / 2, 230);
 
@@ -256,7 +258,7 @@
     ctx.fillText('اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ', w / 2, 520);
     ctx.fillText('مَّوَدَّةً وَّرَحْمَةً', w / 2, 630);
 
-    ctx.fillStyle = '#3A2C28';
+    ctx.fillStyle = '#20160E';
     ctx.font = 'italic 60px "Cormorant Garamond", serif';
     const nextY = drawWrapped(
       ctx,
@@ -264,24 +266,26 @@
       w / 2, 800, w * 0.76, 80
     );
 
-    ctx.fillStyle = '#800000';
+    ctx.fillStyle = '#5E0000';
     ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 56);
   });
 
   // Moment 1 Opening Title Mesh (compact fits cleanly inside mobile 9:16 margins!)
-  const m1OpeningCue = makeTextPlane(m1Group, 1360, 740, 2.95, 1.60, 0.0, 1.05, -2.6, 0, (ctx, w, h) => {
+  const m1OpeningCue = makeTextPlane(m1Group, 1360, 740, 1.65, 0.89, 0.0, 1.05, -2.6, 0, (ctx, w, h) => {
     drawParchmentCard(ctx, w, h, 0.90);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#800000';
+    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#5E0000';
     ctx.font = '700 52px "Cormorant Garamond", serif';
     ctx.fillText('M O M E N  I  ·  A K A D  N I K A H', w / 2, 165);
 
-    ctx.fillStyle = '#2B1700';
+    ctx.fillStyle = '#160B00';
     ctx.font = '400 155px "Alex Brush", cursive';
     ctx.fillText('Dina & Zulfan', w / 2, 385);
 
-    ctx.fillStyle = '#556B2F';
+    ctx.fillStyle = '#3D4D1E';
     ctx.font = '700 54px "Cormorant Garamond", serif';
     ctx.fillText('S A B T U ,  1 4  A G U S T U S  2 0 2 7', w / 2, 535);
   });
@@ -294,64 +298,70 @@
   makeTextPlane(m1Group, 1280, 680, 2.95, 1.57, -1.85, -1.45, -10.35, 0.12, (ctx, w, h) => {
     drawParchmentCard(ctx, w, h, 0.94);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#800000';
+    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#5E0000';
     ctx.font = '400 132px "Alex Brush", cursive';
-    ctx.fillText('Dina', w / 2, 175);
+    ctx.fillText('Dina', w / 2, 245);
 
-    ctx.fillStyle = '#2B1700';
+    ctx.fillStyle = '#160B00';
     ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 275);
+    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 345);
 
-    ctx.fillStyle = '#3A2C28';
+    ctx.fillStyle = '#20160E';
     ctx.font = '600 54px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Putri Kedua dari Bapak Yahya Ansari Nasution & Ibu Kartika Maya Dewi', w / 2, 360, w * 0.76, 68);
+    drawWrapped(ctx, 'Putri Kedua dari Bapak Yahya Ansari Nasution & Ibu Kartika Maya Dewi', w / 2, 430, w * 0.76, 68);
   });
 
   makeTextPlane(m1Group, 1280, 680, 2.95, 1.57, 1.85, -2.05, -10.35, -0.12, (ctx, w, h) => {
     drawParchmentCard(ctx, w, h, 0.94);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#800000';
+    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#5E0000';
     ctx.font = '400 132px "Alex Brush", cursive';
-    ctx.fillText('Zulfan', w / 2, 175);
+    ctx.fillText('Zulfan', w / 2, 245);
 
-    ctx.fillStyle = '#2B1700';
+    ctx.fillStyle = '#160B00';
     ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('Z U L F A N', w / 2, 275);
+    ctx.fillText('Z U L F A N', w / 2, 345);
 
-    ctx.fillStyle = '#3A2C28';
+    ctx.fillStyle = '#20160E';
     ctx.font = '600 54px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Putra Ketiga dari Bapak ... & Ibu ...', w / 2, 360, w * 0.76, 68);
+    drawWrapped(ctx, 'Putra Ketiga dari Bapak ... & Ibu ...', w / 2, 430, w * 0.76, 68);
   });
 
   // Unobstructed Right Wing: Fluted Limestone Akad Stele + Large Bold Text Physically Mounted on the Stone
   addPlane(m1Group, 'assets/m1_akad_pedestal.png', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32 });
   makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.38, 0.95, -11.35, -0.32, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#800000';
-    ctx.font = '700 58px "Cormorant Garamond", serif';
-    ctx.fillText('A K A D  N I K A H', w / 2, 210);
+    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#5E0000';
+    ctx.font = '700 50px "Cormorant Garamond", serif';
+    ctx.fillText('A K A D  N I K A H', w / 2, 330);
 
-    ctx.fillStyle = '#2B1700';
-    ctx.font = '400 134px "Alex Brush", cursive';
-    ctx.fillText('Sacred Vows', w / 2, 375);
+    ctx.fillStyle = '#160B00';
+    ctx.font = '400 124px "Alex Brush", cursive';
+    ctx.fillText('Sacred Vows', w / 2, 495);
 
     ctx.strokeStyle = 'rgba(194, 162, 101, 0.85)';
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(w * 0.28, 445); ctx.lineTo(w * 0.72, 445); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w * 0.30, 565); ctx.lineTo(w * 0.70, 565); ctx.stroke();
 
-    ctx.fillStyle = '#2B1700';
-    ctx.font = '700 68px "Cormorant Garamond", serif';
-    ctx.fillText('Sabtu, 14 Agustus 2027', w / 2, 560);
+    ctx.fillStyle = '#160B00';
+    ctx.font = '700 60px "Cormorant Garamond", serif';
+    ctx.fillText('Sabtu, 14 Agustus 2027', w / 2, 680);
 
-    ctx.fillStyle = '#556B2F';
-    ctx.font = '700 64px "Cormorant Garamond", serif';
-    ctx.fillText('15.00 – 16.00 WIB', w / 2, 650);
+    ctx.fillStyle = '#3D4D1E';
+    ctx.font = '700 58px "Cormorant Garamond", serif';
+    ctx.fillText('15.00 – 16.00 WIB', w / 2, 770);
 
-    ctx.fillStyle = '#3A2C28';
-    ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('O L A  S P A C E', w / 2, 795);
-    ctx.font = '500 48px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'The GreenLake ClubHouse, Lidah Kulon, Surabaya', w / 2, 875, w * 0.76, 62);
+    ctx.fillStyle = '#20160E';
+    ctx.font = '700 50px "Cormorant Garamond", serif';
+    ctx.fillText('O L A  S P A C E', w / 2, 915);
+    ctx.font = '500 44px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'The GreenLake ClubHouse, Lidah Kulon, Surabaya', w / 2, 995, w * 0.50, 58);
   });
 
   // =========================================================================
@@ -393,7 +403,7 @@
 
   const calendarMirrorCue = makeTextPlane(m2Group, 1024, 1320, 2.36, 3.04, 0.0, 0.0, -23.76, 0, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#C2A265';
+    ctx.fillStyle = '#D9BC7A';
     ctx.font = '700 46px "Cormorant Garamond", serif';
     ctx.fillText('S A V E  T H E  D A T E', w / 2, 105);
 
@@ -405,7 +415,7 @@
     const cols = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     const gx = 90, gw = w - 180, cellW = gw / 7;
     ctx.font = '700 46px "Cormorant Garamond", serif';
-    ctx.fillStyle = '#C2A265';
+    ctx.fillStyle = '#D9BC7A';
     cols.forEach((d, idx) => ctx.fillText(d, gx + cellW * (idx + 0.5), 320));
 
     ctx.strokeStyle = 'rgba(194,162,101,0.45)';
@@ -457,7 +467,7 @@
       ctx.fillStyle = '#F5F5DC';
       ctx.font = '700 84px "Cormorant Garamond", serif';
       ctx.fillText(String(v.n).padStart(2, '0'), vx, 995);
-      ctx.fillStyle = '#C2A265';
+      ctx.fillStyle = '#D9BC7A';
       ctx.font = '700 38px "Cormorant Garamond", serif';
       ctx.fillText(v.l, vx, 1045);
     });
@@ -478,11 +488,11 @@
   addPlane(m2Group, 'assets/floral_pedestal.png', 2.8, 5.0, 7.8, -1.6, -37.2, { rotY: -0.32 });
 
   makeTextPlane(m2Group, 1280, 420, 4.2, 1.38, 0.0, 2.85, -35.5, 0, (ctx, w, h) => {
-    drawDarkCard(ctx, w, h, 0.62);
+    drawDarkCard(ctx, w, h, 0.85);
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(15, 8, 3, 0.95)';
-    ctx.shadowBlur = 22;
-    ctx.fillStyle = '#C2A265';
+    ctx.shadowBlur = 30;
+    ctx.fillStyle = '#D9BC7A';
     ctx.font = '700 52px "Cormorant Garamond", serif';
     ctx.fillText('P H O T O  G A L L E R Y', w / 2, 110);
     ctx.fillStyle = '#F5F5DC';
@@ -499,26 +509,26 @@
     drawDarkCard(ctx, w, h, 0.80);
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(15, 8, 3, 0.96)';
-    ctx.shadowBlur = 24;
-    ctx.fillStyle = '#C2A265';
+    ctx.shadowBlur = 30;
+    ctx.fillStyle = '#D9BC7A';
     ctx.font = '700 54px "Cormorant Garamond", serif';
-    ctx.fillText('D A R K  E L E G A N C E  ·  R E S E P S I', w / 2, 130);
+    ctx.fillText('D A R K  E L E G A N C E  ·  R E S E P S I', w / 2, 190);
 
     ctx.fillStyle = '#F5F5DC';
     ctx.font = '400 170px "Alex Brush", cursive';
-    ctx.fillText('Resepsi', w / 2, 300);
+    ctx.fillText('Resepsi', w / 2, 360);
 
-    ctx.fillStyle = '#C2A265';
+    ctx.fillStyle = '#D9BC7A';
     ctx.font = '700 64px "Cormorant Garamond", serif';
-    ctx.fillText('Sabtu, 14 Agustus 2027 · 16.30–18.30 WIB', w / 2, 430);
+    ctx.fillText('Sabtu, 14 Agustus 2027 · 16.30–18.30 WIB', w / 2, 490);
 
     ctx.fillStyle = '#F5F5DC';
     ctx.font = '700 62px "Cormorant Garamond", serif';
-    ctx.fillText('O L A  S P A C E', w / 2, 550);
+    ctx.fillText('O L A  S P A C E', w / 2, 610);
 
     ctx.fillStyle = '#F3EDE0';
     ctx.font = '500 54px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 625, w * 0.76, 70);
+    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 685, w * 0.76, 70);
   });
 
   // Dedicated Raycastable 3D Button for Google Maps!
@@ -544,24 +554,26 @@
 
   makeTextPlane(m2Group, 1024, 1300, 2.50, 3.17, -4.38, 0.30, -47.45, 0.18, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#800000';
+    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#5E0000';
     ctx.font = '700 54px "Cormorant Garamond", serif';
-    ctx.fillText('T A N D A  K A S I H', w / 2, 180);
+    ctx.fillText('T A N D A  K A S I H', w / 2, 290);
 
-    ctx.fillStyle = '#3A2C28';
+    ctx.fillStyle = '#20160E';
     ctx.font = 'italic 52px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 275, w * 0.76, 66);
+    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.76, 66);
 
     ctx.fillStyle = '#1b3e7e';
     ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('BANK MANDIRI', w / 2, 545);
+    ctx.fillText('BANK MANDIRI', w / 2, 655);
 
-    ctx.fillStyle = '#2B1700';
+    ctx.fillStyle = '#160B00';
     ctx.font = '700 88px "Cormorant Garamond", serif';
-    ctx.fillText('1410019016658', w / 2, 665);
+    ctx.fillText('1410019016658', w / 2, 775);
 
     ctx.font = '700 46px "Cormorant Garamond", serif';
-    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 750);
+    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 860);
   });
 
   let copyBtnLabel = 'SALIN REKENING';
@@ -586,8 +598,8 @@
     drawDarkCard(ctx, w, h, 0.80);
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(15, 8, 3, 0.96)';
-    ctx.shadowBlur = 24;
-    ctx.fillStyle = '#C2A265';
+    ctx.shadowBlur = 30;
+    ctx.fillStyle = '#D9BC7A';
     ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('D O A  &  H A R A P A N', w / 2, 160);
 
@@ -599,7 +611,7 @@
       w / 2, 290, w * 0.76, 88
     );
 
-    ctx.fillStyle = '#C2A265';
+    ctx.fillStyle = '#D9BC7A';
     ctx.font = '400 146px "Alex Brush", cursive';
     ctx.fillText('Dina & Zulfan', w / 2, ny + 125);
   });
