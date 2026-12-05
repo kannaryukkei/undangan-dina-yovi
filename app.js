@@ -466,16 +466,17 @@
   // Seamless Enclosing Moment 2 Velvet Drapery Hall (z = -15.2 down to -55.0)
   addPlane(m2Group, 'assets/m2_velvet_hall_wide.jpg', 44.0, 24.8, 0, 2.2, -55.0, { transparent: false });
   // Fase 3: atap M2 dibangun ulang. Foto canopy lama (chandelier tercetak datar
-  // di atap) diganti (a) langit-langit kain gelap polos dari olive velvet,
+  // di atap) diganti (a) langit-langit kain gelap polos WARNA FLAT (bukan
+  // tekstur velvet — teksturnya sendiri bergambar lipatan, lihat fix-up),
   // (b) 3 chandelier gantung 3D yang nyata, (c) strip cove emas di sambungan
   // atap-dinding. Foto canopy lama tidak lagi dipakai di scene.
-  const m2CeilTex = loadTex('assets/olive_velvet_wall.jpg');
-  m2CeilTex.wrapS = THREE.MirroredRepeatWrapping;
-  m2CeilTex.wrapT = THREE.MirroredRepeatWrapping;
-  m2CeilTex.repeat.set(2, 3);
+  // Fix-up Fase 3: atap polos WARNA FLAT, bukan tekstur — olive_velvet_wall.jpg
+  // itu sendiri bergambar lipatan + medallion, jadi atap tetap terbaca drapery.
+  // Warna 0x4a4430 = rata-rata tekstur x tint lama, sedikit diangkat supaya
+  // bidang flat tidak terbaca hitam pekat di bawah fog.
   const m2Ceil = new THREE.Mesh(
     new THREE.PlaneGeometry(30.0, 41.0),
-    new THREE.MeshBasicMaterial({ map: m2CeilTex, color: 0x8a7a66 })
+    new THREE.MeshBasicMaterial({ color: 0x4a4430 })
   );
   m2Ceil.rotation.x = Math.PI / 2;
   m2Ceil.position.set(0, 9.2, -35.0);
@@ -638,7 +639,12 @@
   // Station 3 (Right Wing): Satin Table, Red Poppy Lamps, Resepsi & Clickable 3D Maps Mesh (Past All Mirrors!)
   addPlane(m2Group, 'assets/satin_table_alt.png', 4.4, 5.86, 7.1, -1.7, -48.0, { rotY: -0.22 });
   addPlane(m2Group, 'assets/m2_table_florals.png', 3.3, 5.9, 2.1, -1.9, -47.8, { rotY: 0.14 });
-  const m2LampsRed = addPlane(m2Group, 'assets/lamps-red.png', 2.2, 2.88, 6.6, 3.9, -46.8, { rotY: -0.18 });
+  // Fix-up Fase 3: lampu merah digeser jauh ke kanan + naik (6.6,3.9 -> 7.9,4.2).
+  // Fix 61d6122 cuma ngasih celah tipis: di live (font Cormorant asli, lebih
+  // lebar dari fallback di QA) huruf "I" terakhir RESEPSI masih ketutup shade,
+  // apalagi dari sudut approach (parallax: lampu 0.7 di depan kartu). Tepi kiri
+  // shade kini di x=6.8, ~0.5 clear dari ujung kanan kartu (~6.3).
+  const m2LampsRed = addPlane(m2Group, 'assets/lamps-red.png', 2.2, 2.88, 7.9, 4.2, -46.8, { rotY: -0.18 });
 
   makeTextPlane(m2Group, 1280, 1150, 3.55, 3.18, 4.4, 1.05, -47.5, -0.18, (ctx, w, h) => {
     drawDarkCard(ctx, w, h, 0.80);
