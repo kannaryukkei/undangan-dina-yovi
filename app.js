@@ -414,7 +414,7 @@
 
     ctx.fillStyle = '#160B00';
     ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('Z U L F A N', w / 2, 440);
+    ctx.fillText('MUHAMMAD ZULFAN FARISY', w / 2, 440);
 
     ctx.fillStyle = '#20160E';
     ctx.font = '600 54px "Cormorant Garamond", serif';
@@ -701,9 +701,14 @@
     ctx.font = '700 54px "Cormorant Garamond", serif';
     ctx.fillText('T A N D A  K A S I H', w / 2, 290);
 
-    ctx.fillStyle = '#20160E';
-    ctx.font = 'italic 52px "Cormorant Garamond", serif';
+    // Fase 4: body italic digelapin + ditebelin — di live sempat samar kena kilau plakat
+    ctx.shadowColor = 'rgba(10, 5, 0, 0.9)';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#0A0500';
+    ctx.font = '600 italic 54px "Cormorant Garamond", serif';
     drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.76, 66);
+    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
+    ctx.shadowBlur = 16;
 
     ctx.fillStyle = '#1b3e7e';
     ctx.font = '700 56px "Cormorant Garamond", serif';
@@ -736,7 +741,8 @@
 
   // Station 5: Upper Velvet Chandelier Canopy — Doa & Harapan
   makeTextPlane(m2Group, 1400, 1100, 3.85, 3.02, 0.0, 3.20, -47.4, 0, (ctx, w, h) => {
-    drawDarkCard(ctx, w, h, 0.80);
+    // Fase 4: backing digelapin 0.80 -> 0.88 + body ditebelin — di live sempat samar
+    drawDarkCard(ctx, w, h, 0.88);
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(15, 8, 3, 0.96)';
     ctx.shadowBlur = 30;
@@ -745,7 +751,7 @@
     ctx.fillText('D O A  &  H A R A P A N', w / 2, 160);
 
     ctx.fillStyle = '#F5F5DC';
-    ctx.font = 'italic 64px "Cormorant Garamond", serif';
+    ctx.font = '600 italic 64px "Cormorant Garamond", serif';
     const ny = drawWrapped(
       ctx,
       'Merupakan sebuah kehormatan besar bagi kami untuk merayakan hari istimewa ini bersama orang-orang terkasih. Atas kehadiran serta doa restu yang tulus, kami menghaturkan terima kasih yang sebesar-besarnya.',

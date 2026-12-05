@@ -10,8 +10,16 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Fase 4: ringkasan teks untuk screen reader (konten 3D tidak terbaca pembaca layar) -->
+  <div class="sr-only">
+    <h1>Undangan Pernikahan Dina &amp; Zulfan</h1>
+    <p>Fitria Surya Madina Nasution, putri kedua Bapak Yahya Ansari Nasution dan Ibu Kartika Maya Dewi, dengan Muhammad Zulfan Farisy.</p>
+    <p>Akad Nikah: Sabtu, 14 Agustus 2027, pukul 15.00 sampai 16.00 WIB. Resepsi: 16.30 sampai 18.30 WIB.</p>
+    <p>Tempat: OLA SPACE, The GreenLake ClubHouse, Jalan Citra Utama Lidah Kulon 1, Blok C-6, Surabaya.</p>
+    <p>Tanda kasih: Bank Mandiri 1410019016658 atas nama Fitria Surya Madina Nasution.</p>
+  </div>
   <div id="stage-wrap">
-    <canvas id="gl-canvas"></canvas>
+    <canvas id="gl-canvas" role="img" aria-label="Tur 3D undangan pernikahan Dina dan Zulfan"></canvas>
     <div id="atmosphere-vignette"></div>
 
     <!-- Repeat-Visitor Skip Button (Shown automatically on visit 2+) -->
@@ -98,7 +106,7 @@
     <div id="state-toast"></div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="./three.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
