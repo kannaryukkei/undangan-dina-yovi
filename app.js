@@ -404,12 +404,17 @@
   m2Group.add(calGlass);
 
   const calendarMirrorCue = makeTextPlane(m2Group, 1024, 1320, 2.36, 3.04, 0.0, 0.0, -23.76, 0, (ctx, w, h) => {
+    // Backing gelap opak di dalam kanvas: latar teks jadi rata dan pekat
+    drawDarkCard(ctx, w, h, 0.92);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#D9BC7A';
+    // Halo terang menebalkan glif tipis di atas latar gelap
+    ctx.shadowColor = 'rgba(255, 246, 220, 0.85)';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#EAD9A0';
     ctx.font = '700 46px "Cormorant Garamond", serif';
     ctx.fillText('S A V E  T H E  D A T E', w / 2, 105);
 
-    ctx.fillStyle = '#F5F5DC';
+    ctx.fillStyle = '#FFFFFF';
     ctx.font = '400 128px "Alex Brush", cursive';
     ctx.fillText('August 2027', w / 2, 230);
 
@@ -417,10 +422,10 @@
     const cols = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     const gx = 90, gw = w - 180, cellW = gw / 7;
     ctx.font = '700 46px "Cormorant Garamond", serif';
-    ctx.fillStyle = '#D9BC7A';
+    ctx.fillStyle = '#EAD9A0';
     cols.forEach((d, idx) => ctx.fillText(d, gx + cellW * (idx + 0.5), 320));
 
-    ctx.strokeStyle = 'rgba(194,162,101,0.45)';
+    ctx.strokeStyle = 'rgba(234,217,160,0.6)';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(gx, 345); ctx.lineTo(w - gx, 345); ctx.stroke();
 
@@ -442,12 +447,12 @@
           ctx.strokeStyle = '#C2A265';
           ctx.lineWidth = 4;
           ctx.stroke();
-          ctx.fillStyle = '#F5F5DC';
+          ctx.fillStyle = '#FFFFFF';
           ctx.font = '700 56px "Cormorant Garamond", serif';
           ctx.fillText('14', cx, cy + 4);
         } else {
-          ctx.fillStyle = 'rgba(245,245,220,0.88)';
-          ctx.font = '600 52px "Cormorant Garamond", serif';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 52px "Cormorant Garamond", serif';
           ctx.fillText(String(num), cx, cy + 2);
         }
       });
@@ -461,21 +466,21 @@
       { n: Math.floor((diff % 3600000) / 60000), l: 'MENIT' },
       { n: Math.floor((diff % 60000) / 1000), l: 'DETIK' }
     ];
-    ctx.strokeStyle = 'rgba(194,162,101,0.45)';
+    ctx.strokeStyle = 'rgba(234,217,160,0.6)';
     ctx.beginPath(); ctx.moveTo(gx, 890); ctx.lineTo(w - gx, 890); ctx.stroke();
 
     vals.forEach((v, idx) => {
       const vx = gx + (gw / 4) * (idx + 0.5);
-      ctx.fillStyle = '#F5F5DC';
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 84px "Cormorant Garamond", serif';
       ctx.fillText(String(v.n).padStart(2, '0'), vx, 995);
-      ctx.fillStyle = '#D9BC7A';
+      ctx.fillStyle = '#EAD9A0';
       ctx.font = '700 38px "Cormorant Garamond", serif';
       ctx.fillText(v.l, vx, 1045);
     });
 
-    ctx.fillStyle = '#F3EDE0';
-    ctx.font = '600 44px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 44px "Cormorant Garamond", serif';
     ctx.fillText('SABTU, 14 AGUSTUS 2027 · SURABAYA', w / 2, 1175);
   });
 
