@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Wedding of Dina &amp; Zulfan — 14 Agustus 2027 · Surabaya</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="gl-canvas"></canvas>
+    <div id="atmosphere-vignette"></div>
+
+    <!-- Repeat-Visitor Skip Button (Shown automatically on visit 2+) -->
+    <button id="btn-skip" type="button" hidden>Lewati Tur →</button>
+
+    <!-- Stage 0: Minimalist Door Cover & Swinging Brass Bell -->
+    <div id="door-ui">
+      <div id="door-header">
+        <img id="door-monogram" src="assets/monogram_zd_espresso.png" alt="Monogram ZD" />
+        <div class="door-kicker">The Wedding of</div>
+        <div class="font-script door-names">Dina &amp; Zulfan</div>
+        <div class="door-date">SABTU · 14 AGUSTUS 2027 · SURABAYA</div>
+        <div id="guest-badge" hidden></div>
+      </div>
+
+      <button id="bell-hotspot" aria-label="Ketuk Lonceng Pintu"></button>
+
+      <div id="bell-prompt" role="button" tabindex="0" aria-label="Ketuk Lonceng untuk Masuk">
+        <div style="font-size:10px; letter-spacing:0.22em; text-transform:uppercase; color:#c2a265;">Welcome to Our World</div>
+        <div style="font-size:14.5px; font-weight:600; margin-top:2px;">Ketuk Lonceng untuk Membuka Pintu</div>
+      </div>
+    </div>
+
+    <!-- Final End Sheet (Shown at 66s after Pull-Out or via Skip on 2nd+ visit) -->
+    <div id="end-sheet">
+      <div class="end-panel">
+        <img src="assets/monogram_zd_gold.png" alt="ZD Monogram" style="width:62px; height:auto; margin:0 auto 4px; display:block;" />
+        <div class="kicker-brass">The Wedding of</div>
+        <div class="font-script" style="font-size:44px; color:#f5f5dc; margin:2px 0;">Dina &amp; Zulfan</div>
+        <div style="font-size:12px; letter-spacing:0.16em; color:#c2a265;">SABTU, 14 AGUSTUS 2027</div>
+        <div class="end-rule"></div>
+
+        <div style="font-size:13.5px; line-height:1.55; color:rgba(245,245,220,0.92);">
+          <strong>Akad Nikah</strong> · 15.00 – 16.00 WIB<br/>
+          <strong>Resepsi</strong> · 16.30 – 18.30 WIB<br/>
+          <span style="color:#c2a265;">OLA SPACE</span> · The GreenLake ClubHouse, Surabaya
+        </div>
+
+        <div class="end-actions">
+          <a class="btn-editorial" href="https://www.google.com/maps/search/?api=1&query=OLA+SPACE+The+GreenLake+ClubHouse+Lidah+Kulon+Surabaya" target="_blank" rel="noopener noreferrer" style="font-size:11px; padding:8px 14px;">
+            📍 Lihat Lokasi
+          </a>
+          <button type="button" class="btn-editorial ghost" id="end-copy-rek" style="font-size:11px; padding:8px 14px;">
+            Salin Mandiri · 1410019016658
+          </button>
+        </div>
+
+        <div class="end-rule"></div>
+        <div class="kicker-brass" style="margin-bottom:4px;">RSVP &amp; Ucapan Doa</div>
+
+        <form class="rsvp-form" id="rsvp-form">
+          <input class="rsvp-input" id="rsvp-name" type="text" placeholder="Nama Anda" required />
+          <select class="rsvp-select" id="rsvp-status">
+            <option value="Hadir (Akad &amp; Resepsi)">InsyaAllah Hadir (Akad &amp; Resepsi)</option>
+            <option value="Hadir (Resepsi)">InsyaAllah Hadir (Resepsi)</option>
+            <option value="Berhalangan Hadir">Maaf, Berhalangan Hadir</option>
+          </select>
+          <textarea class="rsvp-textarea" id="rsvp-wish" placeholder="Tulis doa &amp; ucapan untuk Dina &amp; Zulfan..." required></textarea>
+          <div style="display:flex; gap:8px; margin-top:2px;">
+            <button type="submit" class="btn-editorial" style="flex:1; font-size:11px; padding:8px 12px;">Kirim Ucapan</button>
+            <button type="button" class="btn-editorial ghost" id="btn-wa-rsvp" style="font-size:11px; padding:8px 12px;">Kirim WA</button>
+          </div>
+        </form>
+
+        <div class="wishes-list" id="wishes-list"></div>
+
+        <div style="margin-top:10px;">
+          <button type="button" class="btn-editorial ghost" id="btn-replay" style="font-size:11px; padding:7px 16px;">↺ Ulangi Tur 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Minimalist Ambient Controls -->
+    <div id="ambient-controls">
+      <button id="btn-mute" aria-label="Suara">🔊</button>
+      <div id="moment-thread">
+        <span class="thread-label active" id="lbl-m1">I</span>
+        <div class="thread-track"><div id="thread-fill"></div></div>
+        <span class="thread-label" id="lbl-m2">II</span>
+      </div>
+      <div id="gesture-hint">Tap jeda · Geser / Scroll jelajah 3D</div>
+    </div>
+
+    <div id="state-toast"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
