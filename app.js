@@ -638,7 +638,7 @@
   // Station 3 (Right Wing): Satin Table, Red Poppy Lamps, Resepsi & Clickable 3D Maps Mesh (Past All Mirrors!)
   addPlane(m2Group, 'assets/satin_table_alt.png', 4.4, 5.86, 7.1, -1.7, -48.0, { rotY: -0.22 });
   addPlane(m2Group, 'assets/m2_table_florals.png', 3.3, 5.9, 2.1, -1.9, -47.8, { rotY: 0.14 });
-  const m2LampsRed = addPlane(m2Group, 'assets/lamps-red.png', 2.5, 3.27, 5.5, 3.25, -46.8, { rotY: -0.18 });
+  const m2LampsRed = addPlane(m2Group, 'assets/lamps-red.png', 2.2, 2.88, 6.6, 3.9, -46.8, { rotY: -0.18 });
 
   makeTextPlane(m2Group, 1280, 1150, 3.55, 3.18, 4.4, 1.05, -47.5, -0.18, (ctx, w, h) => {
     drawDarkCard(ctx, w, h, 0.80);
