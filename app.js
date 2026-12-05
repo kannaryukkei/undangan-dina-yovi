@@ -1,14 +1,15 @@
 (() => {
   'use strict';
 
-  const TOTAL_DURATION = 71.0;
+  const TOTAL_DURATION = 75.0;
   const WEDDING_TARGET_MS = new Date('2027-08-14T15:00:00+07:00').getTime();
   const VISIT_KEY = 'dina_zulfan_visited_v1';
   const WISHES_KEY = 'dina_zulfan_wishes_v1';
+  const OWNER_KEY = 'dina_zulfan_owner_v1';
   const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=OLA+SPACE+The+GreenLake+ClubHouse+Lidah+Kulon+Surabaya';
 
   // =========================================================================
-  // 1. DOM REFERENCES, GUEST BADGE & REPEAT-VISITOR SKIP BUTTON
+  // 1. DOM REFERENCES, GUEST BADGE, OWNER TOKEN & REPEAT-VISITOR SKIP BUTTON
   // =========================================================================
   const stageWrap = document.getElementById('stage-wrap');
   const canvas = document.getElementById('gl-canvas');
@@ -20,6 +21,7 @@
   const endSheet = document.getElementById('end-sheet');
   const ambientControls = document.getElementById('ambient-controls');
   const btnMute = document.getElementById('btn-mute');
+  const threadTrack = document.getElementById('thread-track');
   const threadFill = document.getElementById('thread-fill');
   const lblM1 = document.getElementById('lbl-m1');
   const lblM2 = document.getElementById('lbl-m2');
@@ -33,10 +35,24 @@
     guestBadge.textContent = `Kepada Yth. ${guestName.trim()}`;
   }
 
+  let appState = 'IDLE'; // 'IDLE' | 'BELL_RING' | 'PLAYING' | 'PAUSED' | 'ENDED'
+  let simTime = 0;
+
   let hasVisitedBefore = false;
   try {
     hasVisitedBefore = localStorage.getItem(VISIT_KEY) === '1';
   } catch (_) {}
+
+  let myOwnerId = '';
+  try {
+    myOwnerId = localStorage.getItem(OWNER_KEY) || '';
+    if (!myOwnerId) {
+      myOwnerId = `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem(OWNER_KEY, myOwnerId);
+    }
+  } catch (_) {
+    myOwnerId = 'session_guest';
+  }
 
   function updateSkipVisibility() {
     btnSkip.hidden = !(hasVisitedBefore && appState !== 'ENDED');
@@ -63,11 +79,8 @@
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x160c05);
-  // Fase 3: fog — dinding jauh meredup, stasiun dekat menonjol. Near 18: kartu
-  // teks (jarak 6-15 dari kamera) tidak tersentuh; far 55: dinding belakang
-  // (jarak 40-69 dari pintu masuk) larut ke latar. Warna = background.
-  scene.fog = new THREE.Fog(0x160c05, 18, 55);
+  scene.background = new THREE.Color(0x130807);
+  scene.fog = new THREE.Fog(0x130807, 17, 56);
 
   const camera = new THREE.PerspectiveCamera(54, 9 / 16, 0.1, 180);
   camera.position.set(0, 0, 14.2);
@@ -92,15 +105,17 @@
   function addPlane(parent, src, w, h, x, y, z, options = {}) {
     const {
       transparent = true,
-      alphaTest = transparent ? 0.015 : 0,
+      alphaTest = transparent ? 0.12 : 0,
+      depthWrite = !transparent,
       rotY = 0,
       rotX = 0,
-      side = THREE.FrontSide
+      side = THREE.FrontSide,
+      renderOrder = 2
     } = options;
     const mat = new THREE.MeshBasicMaterial({
       map: loadTex(src),
       transparent,
-      depthWrite: !transparent,
+      depthWrite,
       alphaTest,
       side
     });
@@ -108,13 +123,16 @@
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotY;
     mesh.rotation.x = rotX;
+    mesh.renderOrder = renderOrder;
     parent.add(mesh);
     return mesh;
   }
 
-  // High-DPI 3D Canvas Text Plane Factory (100% locked in 3D space!)
+  // High-DPI 3D Canvas Text Plane Factory + Distance-Based Ethereal Fade Nodes
   const dynamicCanvases = [];
-  function makeTextPlane(parent, cw, ch, worldW, worldH, x, y, z, rotY, drawFn) {
+  const cloudFadeNodes = [];
+
+  function makeTextPlane(parent, cw, ch, worldW, worldH, x, y, z, rotY, drawFn, fadeOpts = null) {
     const c = document.createElement('canvas');
     c.width = cw;
     c.height = ch;
@@ -131,6 +149,7 @@
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(worldW, worldH), mat);
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotY;
+    mesh.renderOrder = 14;
     parent.add(mesh);
 
     const redraw = () => {
@@ -140,10 +159,20 @@
     };
     redraw();
     dynamicCanvases.push(redraw);
+
+    if (fadeOpts) {
+      cloudFadeNodes.push({
+        mesh,
+        mat,
+        pos: new THREE.Vector3(x, y, z),
+        fadeFull: fadeOpts.fadeFull ?? 7.0,
+        fadeStart: fadeOpts.fadeStart ?? 11.2,
+        timeFn: fadeOpts.timeFn || null
+      });
+    }
     return { mesh, redraw, mat };
   }
 
-  // Helper to wrap text cleanly inside a Canvas2D width
   function drawWrapped(ctx, text, x, y, maxW, lineH) {
     const words = text.split(' ');
     let line = '';
@@ -162,64 +191,65 @@
     return cy + lineH;
   }
 
-  // Warm ivory linen plaque card helper so serif/script ink stays crisp over rich drapery
-  function drawParchmentCard(ctx, w, h, alpha = 0.93) {
+  // Borderless dreamy semi-transparent white cloud mist — zero oval clip or edge boundary!
+  function drawCloudAura(ctx, w, h, peakAlpha = 0.86) {
     ctx.save();
-    ctx.fillStyle = `rgba(245, 245, 220, ${alpha})`;
-    ctx.strokeStyle = 'rgba(194, 162, 101, 0.9)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(14, 14, w - 28, h - 28, 34);
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(128, 0, 0, 0.25)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(26, 26, w - 52, h - 52, 24);
-    ctx.stroke();
+    const lobes = [
+      [0.50, 0.50, 0.45, 0.44, peakAlpha],
+      [0.36, 0.48, 0.28, 0.30, peakAlpha * 0.52],
+      [0.64, 0.52, 0.28, 0.30, peakAlpha * 0.52],
+      [0.50, 0.39, 0.30, 0.24, peakAlpha * 0.36]
+    ];
+    for (const [cx, cy, rx, ry, a] of lobes) {
+      ctx.save();
+      ctx.translate(w * cx, h * cy);
+      ctx.scale(1, (ry * h) / (rx * w));
+      const r = rx * w;
+      const g = ctx.createRadialGradient(0, 0, r * 0.04, 0, 0, r);
+      g.addColorStop(0.0, `rgba(255, 253, 248, ${a})`);
+      g.addColorStop(0.28, `rgba(252, 249, 238, ${a * 0.72})`);
+      g.addColorStop(0.54, `rgba(248, 244, 230, ${a * 0.32})`);
+      g.addColorStop(0.78, `rgba(245, 240, 224, ${a * 0.08})`);
+      g.addColorStop(1.0, 'rgba(245, 240, 224, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
   }
 
-  // Dark backing card so light serif/script ink stays crisp over dark velvet (Moment 2, Phase 1)
-  function drawDarkCard(ctx, w, h, alpha = 0.80) {
+  const groundY = (h, sink = 0.04) => -3.80 + h * 0.5 - sink;
+
+  // Soft ivory-cream radial glaze inside ornate sage mirror oval
+  function drawMirrorGlow(ctx, w, h) {
     ctx.save();
-    ctx.fillStyle = `rgba(24, 13, 5, ${alpha})`;
-    ctx.strokeStyle = 'rgba(194, 162, 101, 0.55)';
-    ctx.lineWidth = 3;
+    ctx.translate(w * 0.5, h * 0.48);
+    ctx.scale(1, (h * 0.42) / (w * 0.40));
+    const r = w * 0.42;
+    const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+    g.addColorStop(0.0, 'rgba(247, 243, 228, 0.88)');
+    g.addColorStop(0.72, 'rgba(242, 236, 214, 0.62)');
+    g.addColorStop(1.0, 'rgba(242, 236, 214, 0)');
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.roundRect(10, 10, w - 20, h - 20, 30);
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
     ctx.restore();
   }
 
-  // Warm lamp halo anchored just behind a text station (Phase 1).
-  // A flat additive plane (not a sprite) so its shape can match the text panel.
-  const textHalos = [];
-  function addTextHalo(parent, w, h, x, y, z, opacity = 0.55) {
-    const mat = new THREE.MeshBasicMaterial({
-      map: glowTex, transparent: true, opacity,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    mesh.position.set(x, y, z);
-    parent.add(mesh);
-    textHalos.push({ mat, baseOp: opacity, phase: textHalos.length * 1.7 });
-    return mesh;
-  }
-
-  // Fase 3: contact shadow palsu — elips gelap transparan di lantai di bawah
-  // objek, supaya kartu/cermin/meja yang mengambang terasa menapak di lantai.
-  // (MeshBasicMaterial tidak punya bayangan; ini trik paling murah.)
+  // Contact shadows under floor-standing sculptural installations & props
   const shadowCanvas = document.createElement('canvas');
   shadowCanvas.width = 256; shadowCanvas.height = 256;
   const sctx = shadowCanvas.getContext('2d');
   const sg = sctx.createRadialGradient(128, 128, 8, 128, 128, 126);
-  sg.addColorStop(0.0, 'rgba(0, 0, 0, 0.55)');
-  sg.addColorStop(0.6, 'rgba(0, 0, 0, 0.28)');
+  sg.addColorStop(0.0, 'rgba(0, 0, 0, 0.58)');
+  sg.addColorStop(0.58, 'rgba(0, 0, 0, 0.28)');
   sg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
   sctx.fillStyle = sg; sctx.fillRect(0, 0, 256, 256);
   const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+
   function addContactShadow(parent, x, z, rx, rz, y, opacity = 1.0) {
     const mat = new THREE.MeshBasicMaterial({
       map: shadowTex, transparent: true, opacity, depthWrite: false
@@ -227,13 +257,23 @@
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2, rz * 2), mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, y, z);
+    mesh.renderOrder = 1;
     parent.add(mesh);
     return mesh;
   }
 
-  // Fase 3: chandelier gantung 3D — batang dari atap + 2 tingkat lengan lilin
-  // dengan api glow. Geometri asli (bukan foto), jadi ber-parallax saat kamera
-  // bergerak; api memakai glowTex yang sama dengan lampu lain.
+  // Shared glow radial sprite texture for candles, chandelier flames & atmospheric halos
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = 64; glowCanvas.height = 64;
+  const gctx = glowCanvas.getContext('2d');
+  const gg = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gg.addColorStop(0.0, 'rgba(255, 248, 214, 1)');
+  gg.addColorStop(0.35, 'rgba(255, 198, 118, 0.52)');
+  gg.addColorStop(1.0, 'rgba(255, 170, 82, 0)');
+  gctx.fillStyle = gg; gctx.fillRect(0, 0, 64, 64);
+  const glowTex = new THREE.CanvasTexture(glowCanvas);
+
+  // 3D Crystal-Candle Chandelier Factory
   const goldMat = new THREE.MeshBasicMaterial({ color: 0xC2A265 });
   const bronzeMat = new THREE.MeshBasicMaterial({ color: 0x4A3220 });
   const flameMat = new THREE.MeshBasicMaterial({ color: 0xFFF6DC });
@@ -241,7 +281,7 @@
     const g = new THREE.Group();
     g.position.set(x, bodyY, z);
     g.scale.setScalar(scale);
-    const rodLen = 9.2 - bodyY - 0.8; // atap y=9.2 sampai puncak chandelier
+    const rodLen = 9.2 - bodyY - 0.8;
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, rodLen, 6), bronzeMat);
     rod.position.y = 0.8 + rodLen / 2;
     g.add(rod);
@@ -258,7 +298,6 @@
     drop.position.y = -0.82;
     drop.rotation.x = Math.PI;
     g.add(drop);
-    // Dua tingkat lengan: ring + lilin + api glow di sekelilingnya.
     const tiers = [
       { r: 0.42, y: 0.55, n: 6, stick: 0.22 },
       { r: 0.68, y: -0.15, n: 8, stick: 0.26 }
@@ -275,10 +314,10 @@
         stick.position.set(cx, tier.y + tier.stick / 2, cz);
         g.add(stick);
         const flame = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: glowTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
+          map: glowTex, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false
         }));
         flame.position.set(cx, tier.y + tier.stick + 0.12, cz);
-        flame.scale.set(0.34, 0.34, 1);
+        flame.scale.set(0.36, 0.36, 1);
         g.add(flame);
       }
     }
@@ -287,23 +326,20 @@
   }
 
   // =========================================================================
-  // 3. MOMENT 1: LUSH IVORY, BEIGE, DARK OLIVE & MAROON DRAPERY SANCTUARY
+  // 3. MOMENT 1: IVORY DRAPERY SANCTUARY & SCULPTURAL BOTANICAL CONSERVATORY
   // =========================================================================
   const m1Group = new THREE.Group();
   scene.add(m1Group);
 
-  // Real Open Arched Drapery Partition at z = -15.2 (meets ceiling seamlessly!)
+  // Open Arched Drapery Wall separating Room 1 & Room 2 (z = -15.2)
   addPlane(m1Group, 'assets/m1_archway_wall.png', 25.0, 14.8, 0, 0.55, -15.2, {
-    transparent: true,
-    alphaTest: 0.02,
-    side: THREE.DoubleSide
+    transparent: true, alphaTest: 0.14, depthWrite: true, side: THREE.DoubleSide, renderOrder: 3
   });
 
-  // Seamless Single-Span Ivory Drapery Side Walls (no mirror seam line!)
-  addPlane(m1Group, 'assets/momen1_akad.jpg', 24.0, 11.8, -6.9, 1.8, -4.5, { transparent: false, rotY: Math.PI / 2 });
-  addPlane(m1Group, 'assets/momen1_akad.jpg', 24.0, 11.8, 6.9, 1.8, -4.5, { transparent: false, rotY: -Math.PI / 2 });
-  // Ceilings & Real Photographic Travertine / Walnut Timber Floors (repeat smoothly!)
-  addPlane(m1Group, 'assets/m1_ivory_canopy.jpg', 15.0, 22.8, 0, 7.2, -4.5, { transparent: false, rotX: Math.PI / 2 });
+  // Seamless Enclosing Ivory Silk Side Walls & Canopy + Travertine Stone Floor
+  addPlane(m1Group, 'assets/momen1_akad.jpg', 24.0, 11.8, -6.9, 1.8, -4.5, { transparent: false, rotY: Math.PI / 2, renderOrder: 0 });
+  addPlane(m1Group, 'assets/momen1_akad.jpg', 24.0, 11.8, 6.9, 1.8, -4.5, { transparent: false, rotY: -Math.PI / 2, renderOrder: 0 });
+  addPlane(m1Group, 'assets/m1_ivory_canopy.jpg', 15.0, 22.8, 0, 7.2, -4.5, { transparent: false, rotX: Math.PI / 2, renderOrder: 0 });
 
   const m1FloorTex = loadTex('assets/m1_floor_stone.jpg');
   m1FloorTex.wrapS = THREE.MirroredRepeatWrapping;
@@ -317,116 +353,130 @@
   m1Floor.position.set(0, -3.8, -4.1);
   m1Group.add(m1Floor);
 
-  // Asymmetric Drapery & Botanical Depth (placed strictly at corridor wings so center vista stays open!)
-  addPlane(m1Group, 'assets/olive_drape.png', 3.8, 8.2, -5.7, 0.4, -6.4, { rotY: 0.34 });
-  addPlane(m1Group, 'assets/olive_drape.png', 3.8, 8.2, 5.7, 0.4, -7.0, { rotY: -0.34 });
-  addPlane(m1Group, 'assets/floral_maroon_sage.png', 2.8, 3.7, -5.1, -1.9, -6.5, { rotY: 0.28 });
-  addPlane(m1Group, 'assets/floral_maroon_sage.png', 2.8, 3.7, 5.9, -2.0, -11.0, { rotY: -0.30 });
-  addPlane(m1Group, 'assets/florals_bottom_left.png', 2.4, 3.7, -2.9, -2.1, -1.8);
-  addPlane(m1Group, 'assets/florals_top_right.png', 2.6, 3.5, 2.8, 2.7, -2.0);
+  // Botanical Garden Sculptural Installations replacing old florals & removed photo frames!
+  // Uses alphaTest: 0.16 + depthWrite: true to eliminate behind-floral sorting glitches.
+  addPlane(m1Group, 'assets/olive_drape.png', 3.8, 8.2, -5.8, 0.4, -6.2, { rotY: 0.34, alphaTest: 0.16, depthWrite: true, renderOrder: 3 });
+  addPlane(m1Group, 'assets/olive_drape.png', 3.8, 8.2, 5.8, 0.4, -6.8, { rotY: -0.34, alphaTest: 0.16, depthWrite: true, renderOrder: 3 });
 
-  // Fase 3: contact shadow di bawah stele & kartu nama (lantai M1 y=-3.8).
+  // Forefront Asymmetric Botanical Sculptures (flush-grounded on floor -3.80!)
+  addPlane(m1Group, 'assets/botanical_calla_vase.png', 1.95, 3.05, -2.95, groundY(3.05), -2.0, { rotY: 0.22, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  addPlane(m1Group, 'assets/botanical_altar_white.png', 2.20, 3.30, 3.10, groundY(3.30), -2.6, { rotY: -0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+
+  // Sculptural Moss Arch beside QS Ar-Rum Mirror (Left Sanctuary)
+  addPlane(m1Group, 'assets/botanical_moss_arch.png', 2.80, 3.15, -5.25, groundY(3.15), -6.6, { rotY: 0.30, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+
+  // Two Sculptural Botanical Plinths replacing removed portrait frames in Room 1 (-10.5)
+  const m1OrchidL = addPlane(m1Group, 'assets/botanical_orchid_stand.png', 2.55, 3.05, -2.75, groundY(3.05), -10.5, { rotY: 0.14, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  addPlane(m1Group, 'assets/botanical_berry_plinth.png', 2.55, 3.15, 2.85, groundY(3.15), -10.5, { rotY: -0.14, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  // Altar Blooms flanking Akad Stele
+  addPlane(m1Group, 'assets/botanical_altar_white.png', 2.30, 3.45, 5.85, groundY(3.45), -11.0, { rotY: -0.30, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+
+  // Delicate swinging Ginkgo stem beside Couple Entrance Zone
+  const m1Ginkgo = addPlane(m1Group, 'assets/ginkgo.png', 1.10, 1.95, -3.75, -0.65, -10.2, { rotY: 0.12, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+
+  addContactShadow(m1Group, -2.95, -2.0, 1.05, 0.65, -3.79);
+  addContactShadow(m1Group, 3.10, -2.6, 1.15, 0.70, -3.79);
+  addContactShadow(m1Group, -5.25, -6.6, 1.35, 0.75, -3.79);
   addContactShadow(m1Group, 4.45, -11.3, 1.5, 0.9, -3.79);
-  addContactShadow(m1Group, -1.85, -3.2, 1.3, 0.8, -3.79);
-  addContactShadow(m1Group, 1.85, -3.3, 1.3, 0.8, -3.79);
+  addContactShadow(m1Group, -2.75, -10.5, 1.25, 0.75, -3.79);
+  addContactShadow(m1Group, 2.85, -10.5, 1.25, 0.75, -3.79);
+  addContactShadow(m1Group, 5.85, -11.0, 1.2, 0.75, -3.79);
   addContactShadow(m1Group, -3.88, -6.8, 1.6, 0.9, -3.79);
+  addContactShadow(m1Group, 0.0, -15.55, 1.65, 0.85, -3.79, 0.72);
 
-  // Asymmetric Left Sanctuary Mirror (hanging mid-corridor so center arch remains visible on arrival!)
-  addPlane(m1Group, 'assets/mirror_sage_oval.png', 3.75, 5.48, -3.9, 0.95, -7.1, { rotY: 0.28 });
-  makeTextPlane(m1Group, 1280, 1720, 2.55, 3.43, -3.88, 0.88, -7.02, 0.28, (ctx, w, h) => {
-    // Backing krem opak: teks cermin butuh latar rata, bukan motif kaca sage
-    drawParchmentCard(ctx, w, h, 0.94);
+  // Left Sanctuary Sage Baroque Oval Mirror (QS. Ar-Rum : 21)
+  addPlane(m1Group, 'assets/mirror_sage_oval.png', 3.75, 5.48, -3.9, 0.95, -7.1, { rotY: 0.28, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  makeTextPlane(m1Group, 1280, 1720, 2.55, 3.43, -3.88, 0.88, -7.00, 0.28, (ctx, w, h) => {
+    drawMirrorGlow(ctx, w, h);
     ctx.textAlign = 'center';
-    ctx.shadowBlur = 0;
     ctx.fillStyle = '#0A0500';
-    ctx.font = '700 56px "Cormorant Garamond", serif';
+    ctx.font = '700 54px "Cormorant Garamond", serif';
     ctx.fillText('FIRMAN ALLAH SWT', w / 2, 230);
 
-    ctx.font = '700 78px "Amiri", serif';
-    ctx.fillStyle = '#0A0500';
+    ctx.font = '700 76px "Amiri", serif';
     ctx.fillText('وَمِنْ اٰيٰتِهٖٓ اَنْ خَلَقَ لَكُمْ مِّنْ اَنْفُسِكُمْ', w / 2, 410);
     ctx.fillText('اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ', w / 2, 520);
     ctx.fillText('مَّوَدَّةً وَّرَحْمَةً', w / 2, 630);
 
-    ctx.fillStyle = '#0A0500';
-    ctx.font = 'italic 600 60px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#180B04';
+    ctx.font = 'italic 600 58px "Cormorant Garamond", serif';
     const nextY = drawWrapped(
       ctx,
       '“Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu agar kamu cenderung dan merasa tenteram kepadanya, serta menjadikan di antaramu rasa kasih dan sayang.”',
-      w / 2, 800, w * 0.76, 80
+      w / 2, 800, w * 0.76, 78
     );
 
-    ctx.fillStyle = '#4A0000';
-    ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 56);
+    ctx.fillStyle = '#5E0000';
+    ctx.font = '700 54px "Cormorant Garamond", serif';
+    ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 54);
   });
 
-  // Moment 1 Opening Title Mesh (compact fits cleanly inside mobile 9:16 margins!)
-  const m1OpeningCue = makeTextPlane(m1Group, 1360, 740, 1.65, 0.89, 0.0, 1.05, -2.6, 0, (ctx, w, h) => {
-    drawParchmentCard(ctx, w, h, 0.90);
+  // Moment 1 Opening Cloud Title (blurs cleanly in on approach, dissolves on pass!)
+  makeTextPlane(m1Group, 1400, 800, 2.60, 1.48, 0.0, 0.95, -2.4, 0, (ctx, w, h) => {
+    drawCloudAura(ctx, w, h, 0.88);
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = '#5E0000';
-    ctx.font = '700 52px "Cormorant Garamond", serif';
-    ctx.fillText('M O M E N  I  ·  A K A D  N I K A H', w / 2, 165);
+    ctx.shadowColor = 'rgba(255, 252, 244, 0.96)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#6A0000';
+    ctx.font = '700 38px "Cormorant Garamond", serif';
+    ctx.fillText('M O M E N  I  ·  A K A D  N I K A H', w / 2, 245);
 
     ctx.fillStyle = '#160B00';
-    ctx.font = '400 155px "Alex Brush", cursive';
-    ctx.fillText('Dina & Zulfan', w / 2, 385);
+    ctx.font = '400 144px "Alex Brush", cursive';
+    ctx.fillText('Dina & Zulfan', w / 2, 425);
 
     ctx.fillStyle = '#3D4D1E';
-    ctx.font = '700 54px "Cormorant Garamond", serif';
-    ctx.fillText('S A B T U ,  1 4  A G U S T U S  2 0 2 7', w / 2, 535);
+    ctx.font = '700 40px "Cormorant Garamond", serif';
+    ctx.fillText('S A B T U ,  1 4  A G U S T U S  2 0 2 7', w / 2, 545);
+  }, {
+    fadeFull: 5.8,
+    fadeStart: 9.8,
+    timeFn: t => smoothstep(1.8, 3.2, t) * (1 - smoothstep(4.8, 6.2, t))
   });
 
-  // Staggered Ornate Portraits of Dina & Zulfan + High-Contrast Ivory Parchment Calligraphic Tablets
-  addPlane(m1Group, 'assets/dina_framed.png', 2.25, 2.69, -1.85, 0.85, -10.4, { rotY: 0.12 });
-  addPlane(m1Group, 'assets/yofi_framed.png', 2.25, 2.69, 1.85, 0.25, -10.4, { rotY: -0.12 });
-  const m1Ginkgo = addPlane(m1Group, 'assets/ginkgo.png', 1.15, 2.04, -3.35, -0.35, -10.6, { rotY: 0.10 });
-
-  makeTextPlane(m1Group, 1280, 680, 2.95, 1.57, -1.85, -1.45, -10.35, 0.12, (ctx, w, h) => {
-    drawParchmentCard(ctx, w, h, 0.94);
+  // Bride & Groom Floating Ethereal White Clouds (No Portraits in Room 1, generous safe margins!)
+  makeTextPlane(m1Group, 1360, 740, 2.68, 1.46, -1.35, 0.28, -9.60, 0.08, (ctx, w, h) => {
+    drawCloudAura(ctx, w, h, 0.90);
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = '#5E0000';
-    ctx.font = '400 132px "Alex Brush", cursive';
-    ctx.fillText('Dina', w / 2, 340);
+    ctx.shadowColor = 'rgba(255, 252, 244, 0.96)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#6A0000';
+    ctx.font = '400 124px "Alex Brush", cursive';
+    ctx.fillText('Dina', w / 2, 245);
 
     ctx.fillStyle = '#160B00';
-    ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 440);
+    ctx.font = '700 40px "Cormorant Garamond", serif';
+    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 345);
 
     ctx.fillStyle = '#20160E';
-    ctx.font = '600 54px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Putri Kedua dari Bapak Yahya Ansari Nasution & Ibu Kartika Maya Dewi', w / 2, 525, w * 0.76, 68);
-  });
+    ctx.font = '600 40px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'Putri Kedua dari Bapak Yahya Ansari Nasution & Ibu Kartika Maya Dewi', w / 2, 425, w * 0.64, 54);
+  }, { fadeFull: 7.4, fadeStart: 10.6 });
 
-  makeTextPlane(m1Group, 1280, 680, 2.95, 1.57, 1.85, -2.05, -10.35, -0.12, (ctx, w, h) => {
-    drawParchmentCard(ctx, w, h, 0.94);
+  makeTextPlane(m1Group, 1360, 740, 2.68, 1.46, 1.35, -0.08, -9.60, -0.08, (ctx, w, h) => {
+    drawCloudAura(ctx, w, h, 0.90);
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = '#5E0000';
-    ctx.font = '400 132px "Alex Brush", cursive';
-    ctx.fillText('Zulfan', w / 2, 340);
+    ctx.shadowColor = 'rgba(255, 252, 244, 0.96)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#6A0000';
+    ctx.font = '400 124px "Alex Brush", cursive';
+    ctx.fillText('Zulfan', w / 2, 245);
 
     ctx.fillStyle = '#160B00';
-    ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('MUHAMMAD ZULFAN FARISY', w / 2, 440);
+    ctx.font = '700 40px "Cormorant Garamond", serif';
+    ctx.fillText('MUHAMMAD ZULFAN FARISY', w / 2, 345);
 
     ctx.fillStyle = '#20160E';
-    ctx.font = '600 54px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Putra Ketiga dari Bapak ... & Ibu ...', w / 2, 525, w * 0.76, 68);
-  });
+    ctx.font = '600 40px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'Putra Ketiga dari Bapak ... & Ibu ...', w / 2, 425, w * 0.64, 54);
+  }, { fadeFull: 7.4, fadeStart: 10.6 });
 
-  // Unobstructed Right Wing: Fluted Limestone Akad Stele + Large Bold Text Physically Mounted on the Stone
-  addPlane(m1Group, 'assets/m1_akad_pedestal.png', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32 });
-  makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.38, 0.45, -11.35, -0.32, (ctx, w, h) => {
+  // Unobstructed Right Wing: Fluted Limestone Akad Stele
+  addPlane(m1Group, 'assets/m1_akad_pedestal.png', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.38, 0.45, -11.30, -0.32, (ctx, w, h) => {
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 14;
     ctx.fillStyle = '#5E0000';
     ctx.font = '700 50px "Cormorant Garamond", serif';
     ctx.fillText('A K A D  N I K A H', w / 2, 330);
@@ -455,61 +505,90 @@
   });
 
   // =========================================================================
-  // 4. MOMENT 2: DARK ELEGANCE DRAPERY HALL & PREWED MIRROR GALLERY
+  // 3B. THRESHOLD CENTERPIECE #1: STANDING COUPLE FIGURE & "DOA & HARAPAN" CLOUD
+  // =========================================================================
+  const thresholdGroup = new THREE.Group();
+  scene.add(thresholdGroup);
+
+  const coupleHaloMat = new THREE.MeshBasicMaterial({
+    map: glowTex, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const coupleHalo = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5.2), coupleHaloMat);
+  coupleHalo.position.set(0.0, -1.35, -15.72);
+  coupleHalo.renderOrder = 5;
+  thresholdGroup.add(coupleHalo);
+
+  const coupleMesh = addPlane(thresholdGroup, 'assets/couple_standing.png', 2.72, 3.84, 0.0, groundY(3.84, 0.02), -15.55, {
+    transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, renderOrder: 6
+  });
+
+  // Ethereal White Cloud "Doa & Harapan" floating directly above the Standing Couple Figure!
+  makeTextPlane(thresholdGroup, 1440, 1120, 3.45, 2.68, 0.0, 1.58, -15.15, 0, (ctx, w, h) => {
+    drawCloudAura(ctx, w, h, 0.90);
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(255, 252, 245, 0.98)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#6A0000';
+    ctx.font = '700 42px "Cormorant Garamond", serif';
+    ctx.fillText('D O A  &  H A R A P A N', w / 2, 265);
+
+    ctx.fillStyle = '#180B04';
+    ctx.font = 'italic 600 48px "Cormorant Garamond", serif';
+    const ny = drawWrapped(
+      ctx,
+      'Merupakan kehormatan besar bagi kami merayakan hari bahagia ini bersama orang-orang terkasih. Atas kehadiran serta doa restu yang tulus, terima kasih.',
+      w / 2, 385, w * 0.64, 66
+    );
+
+    ctx.fillStyle = '#4B320B';
+    ctx.font = '400 122px "Alex Brush", cursive';
+    ctx.fillText('Dina & Zulfan', w / 2, ny + 82);
+  }, {
+    fadeFull: 6.2,
+    fadeStart: 9.8,
+    timeFn: t => smoothstep(26.5, 28.4, t) * (1 - smoothstep(31.8, 33.4, t))
+  });
+
+  // =========================================================================
+  // 4. MOMENT 2: UNIFIED DARK ESPRESSO-MAROON HALL, GALLERY & TWIN SWANS
   // =========================================================================
   const m2Group = new THREE.Group();
   scene.add(m2Group);
 
-  // Parted Velvet Portal Curtains framing the far side of the open archway (z = -16.4)
-  addPlane(m2Group, 'assets/m2_portal_curtains.png', 18.0, 10.12, 0, -0.1, -16.4, { side: THREE.DoubleSide });
+  // Deep Espresso-Maroon Velvet Portal Curtains (z = -16.6)
+  addPlane(m2Group, 'assets/m2_portal_curtains.png', 18.0, 10.12, 0, -0.1, -16.6, { side: THREE.DoubleSide, alphaTest: 0.06, renderOrder: 3 });
 
-  // Seamless Enclosing Moment 2 Velvet Drapery Hall (z = -15.2 down to -55.0)
-  addPlane(m2Group, 'assets/m2_velvet_hall_wide.jpg', 44.0, 24.8, 0, 2.2, -55.0, { transparent: false });
-  // Fase 3: atap M2 dibangun ulang. Foto canopy lama (chandelier tercetak datar
-  // di atap) diganti (a) langit-langit kain gelap polos WARNA FLAT (bukan
-  // tekstur velvet — teksturnya sendiri bergambar lipatan, lihat fix-up),
-  // (b) 3 chandelier gantung 3D yang nyata, (c) strip cove emas di sambungan
-  // atap-dinding. Foto canopy lama tidak lagi dipakai di scene.
-  // Fix-up Fase 3: atap polos WARNA FLAT, bukan tekstur — olive_velvet_wall.jpg
-  // itu sendiri bergambar lipatan + medallion, jadi atap tetap terbaca drapery.
-  // Warna 0x4a4430 = rata-rata tekstur x tint lama, sedikit diangkat supaya
-  // bidang flat tidak terbaca hitam pekat di bawah fog.
+  // Unified Moody Dark Espresso & Burgundy Maroon Enclosing Hall (Left, Right & Back matched!)
+  addPlane(m2Group, 'assets/m2_velvet_hall_wide.jpg', 44.0, 24.8, 0, 2.2, -55.0, { transparent: false, renderOrder: 0 });
+  addPlane(m2Group, 'assets/m2_wall_maroon.jpg', 43.0, 17.5, -10.4, 2.5, -34.8, { transparent: false, rotY: Math.PI / 2, renderOrder: 0 });
+  addPlane(m2Group, 'assets/m2_wall_maroon.jpg', 43.0, 17.5, 10.4, 2.5, -34.8, { transparent: false, rotY: -Math.PI / 2, renderOrder: 0 });
+
+  // Moody Tapestry Alcove accents flanking the far Sanctuary Corners
+  addPlane(m2Group, 'assets/m2_tapestry_alcove.jpg', 7.2, 7.0, -7.8, 0.2, -52.2, { transparent: false, rotY: 0.36, renderOrder: 1 });
+  addPlane(m2Group, 'assets/m2_tapestry_alcove.jpg', 7.2, 7.0, 7.8, 0.2, -52.2, { transparent: false, rotY: -0.36, renderOrder: 1 });
+
+  // Dark Burgundy-Espresso Matte Velvet Ceiling + Subtle Gold Cove Cornice
   const m2Ceil = new THREE.Mesh(
     new THREE.PlaneGeometry(30.0, 41.0),
-    new THREE.MeshBasicMaterial({ color: 0x4a4430 })
+    new THREE.MeshBasicMaterial({ color: 0x261214 })
   );
   m2Ceil.rotation.x = Math.PI / 2;
   m2Ceil.position.set(0, 9.2, -35.0);
   m2Group.add(m2Ceil);
-  // Chandelier gantung di atas lorong — badan y~5 supaya terbaca di frame
-  // lebar (judul, Doa, pull-out); kamera tidak pernah naik di atas y=2.55.
-  // (Panggilan makeChandelier ada di seksi 6, setelah glowTex dibuat.)
-  // Cove emas tipis di sambungan atap-dinding (kiri, kanan, belakang, depan).
-  const coveMat = new THREE.MeshBasicMaterial({ color: 0xD9BC7A });
+
+  const coveMat = new THREE.MeshBasicMaterial({ color: 0xB89352 });
   function addCove(w, x, y, z, rotY) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.18), coveMat);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.16), coveMat);
     m.position.set(x, y, z);
     m.rotation.y = rotY;
     m2Group.add(m);
-    return m;
   }
   addCove(41.0, -10.3, 8.9, -35.0, Math.PI / 2);
   addCove(41.0, 10.3, 8.9, -35.0, -Math.PI / 2);
   addCove(20.6, 0, 8.9, -54.8, 0);
   addCove(20.6, 0, 8.9, -15.4, Math.PI);
-  // Fase 3: contact shadow di bawah cermin kalender, galeri, meja & plaque
-  // (lantai M2 y=-3.81 -> shadow y=-3.80).
-  addContactShadow(m2Group, 0.0, -23.5, 1.8, 0.9, -3.80);
-  addContactShadow(m2Group, -5.6, -32.0, 1.6, 0.9, -3.80);
-  addContactShadow(m2Group, 5.6, -33.6, 1.6, 0.9, -3.80);
-  addContactShadow(m2Group, -5.6, -38.8, 1.6, 0.9, -3.80);
-  addContactShadow(m2Group, 5.6, -40.2, 1.6, 0.9, -3.80);
-  addContactShadow(m2Group, 7.1, -47.6, 2.2, 1.1, -3.80);
-  addContactShadow(m2Group, -4.38, -47.2, 1.5, 0.9, -3.80);
-  addContactShadow(m2Group, 0.0, -47.2, 1.8, 0.9, -3.80);
-  addPlane(m2Group, 'assets/olive_velvet_wall.jpg', 43.0, 17.5, -10.4, 2.5, -34.8, { transparent: false, rotY: Math.PI / 2 });
-  addPlane(m2Group, 'assets/drapery_hall_ref.jpg', 43.0, 17.5, 10.4, 2.5, -34.8, { transparent: false, rotY: -Math.PI / 2 });
 
+  // Dark Walnut Reflection Floor
   const m2FloorTex = loadTex('assets/m2_floor_timber.jpg');
   m2FloorTex.wrapS = THREE.MirroredRepeatWrapping;
   m2FloorTex.wrapT = THREE.MirroredRepeatWrapping;
@@ -522,41 +601,59 @@
   m2Floor.position.set(0, -3.81, -35.7);
   m2Group.add(m2Floor);
 
-  // Station 1: Central Vintage Mirror — Save The Date & Live Countdown + Aug 2027 Calendar (14 Highlighted)
-  addPlane(m2Group, 'assets/monogram_zd_gold.png', 1.42, 1.35, 0.0, 2.65, -23.75);
-  addPlane(m2Group, 'assets/mirror_vintage.png', 3.65, 4.36, 0.0, 0.0, -23.8);
-  const calGlass = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.40, 3.08),
-    new THREE.MeshBasicMaterial({ color: 0x22130b })
-  );
-  calGlass.position.set(0.0, 0.0, -23.82);
-  m2Group.add(calGlass);
+  // Contact Shadows across Room 2 Gallery, Plinths & Swans
+  addContactShadow(m2Group, -5.35, -31.8, 1.4, 0.85, -3.80);
+  addContactShadow(m2Group, 5.35, -34.8, 1.4, 0.85, -3.80);
+  addContactShadow(m2Group, -5.35, -38.0, 1.4, 0.85, -3.80);
+  addContactShadow(m2Group, 5.35, -41.0, 1.4, 0.85, -3.80);
+  addContactShadow(m2Group, -7.2, -30.6, 1.35, 0.80, -3.80);
+  addContactShadow(m2Group, 7.2, -37.2, 1.35, 0.80, -3.80);
+  addContactShadow(m2Group, 7.35, -47.8, 2.4, 1.2, -3.80);
+  addContactShadow(m2Group, 2.1, -47.6, 1.05, 0.65, -3.80);
+  addContactShadow(m2Group, -4.45, -47.6, 1.6, 0.9, -3.80);
+  addContactShadow(m2Group, -3.35, -52.2, 1.3, 0.8, -3.80);
+  addContactShadow(m2Group, 3.35, -52.2, 1.3, 0.8, -3.80);
 
-  const calendarMirrorCue = makeTextPlane(m2Group, 1024, 1320, 2.36, 3.04, 0.0, 0.0, -23.76, 0, (ctx, w, h) => {
-    // Backing gelap opak di dalam kanvas: latar teks jadi rata dan pekat
-    drawDarkCard(ctx, w, h, 0.92);
+  // Station 1: Borderless Floating Calendar & Live Countdown + D-Day '14' Pop Emphasis (No Pigura!)
+  addPlane(m2Group, 'assets/monogram_zd_gold.png', 1.32, 1.25, 0.0, 2.38, -24.15, { alphaTest: 0.05, depthWrite: false, renderOrder: 12 });
+
+  // Broad obsidian smoky backlight halo so borderless crystal calendar floats cleanly with zero backdrop clutter
+  const calAura = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.8, 6.6),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.92, depthWrite: false })
+  );
+  calAura.position.set(0.0, 0.05, -24.28);
+  calAura.renderOrder = 10;
+  m2Group.add(calAura);
+
+  let calAnimPhase = 0;
+  const calendarMirrorCue = makeTextPlane(m2Group, 1024, 1320, 2.75, 3.55, 0.0, 0.05, -24.20, 0, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    // Halo terang menebalkan glif tipis di atas latar gelap
-    ctx.shadowColor = 'rgba(255, 246, 220, 0.85)';
-    ctx.shadowBlur = 8;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.88)';
+    ctx.shadowBlur = 16;
+
     ctx.fillStyle = '#EAD9A0';
-    ctx.font = '700 46px "Cormorant Garamond", serif';
-    ctx.fillText('S A V E  T H E  D A T E', w / 2, 105);
+    ctx.font = '700 44px "Cormorant Garamond", serif';
+    ctx.fillText('S A V E  T H E  D A T E', w / 2, 100);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '400 128px "Alex Brush", cursive';
-    ctx.fillText('August 2027', w / 2, 230);
+    ctx.font = '400 132px "Alex Brush", cursive';
+    ctx.fillText('August 2027', w / 2, 225);
 
-    // Calendar grid for August 2027 (Aug 1 = Sunday; Aug 14 = Saturday!)
     const cols = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    const gx = 90, gw = w - 180, cellW = gw / 7;
-    ctx.font = '700 46px "Cormorant Garamond", serif';
-    ctx.fillStyle = '#EAD9A0';
-    cols.forEach((d, idx) => ctx.fillText(d, gx + cellW * (idx + 0.5), 320));
+    const gx = 92, gw = w - 184, cellW = gw / 7;
+    ctx.font = '700 44px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#C2A265';
+    cols.forEach((d, idx) => ctx.fillText(d, gx + cellW * (idx + 0.5), 315));
 
-    ctx.strokeStyle = 'rgba(234,217,160,0.6)';
+    ctx.strokeStyle = 'rgba(234,217,160,0.45)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(gx, 345); ctx.lineTo(w - gx, 345); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx, 342); ctx.lineTo(w - gx, 342); ctx.stroke();
+
+    // Soft D-Day Pop-Up Accent driven by camera arrival & gentle pulse
+    const pulse = 0.5 + 0.5 * Math.sin(calAnimPhase * 3.0);
+    const focus14 = smoothstep(32.8, 34.4, simTime) * (1 - smoothstep(37.6, 39.0, simTime));
+    const popScale = 1.0 + focus14 * (0.14 + 0.06 * pulse);
 
     const days = [
       [1,2,3,4,5,6,7],
@@ -571,23 +668,34 @@
         if (!num) return;
         const cx = gx + cellW * (cIdx + 0.5);
         if (num === 14) {
-          ctx.fillStyle = '#800000';
-          ctx.beginPath(); ctx.arc(cx, cy - 12, 38, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#C2A265';
-          ctx.lineWidth = 4;
+          ctx.save();
+          ctx.translate(cx, cy - 12);
+          ctx.scale(popScale, popScale);
+          // Radiant outer ring & soft glow halo for 14 Aug D-Day emphasis
+          const rg = ctx.createRadialGradient(0, 0, 12, 0, 0, 72);
+          rg.addColorStop(0, `rgba(218, 42, 42, ${0.42 + 0.22 * focus14})`);
+          rg.addColorStop(1, 'rgba(128, 0, 0, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(0, 0, 72, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = '#8B0000';
+          ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#F2D68A';
+          ctx.lineWidth = 4.5;
           ctx.stroke();
+
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 56px "Cormorant Garamond", serif';
-          ctx.fillText('14', cx, cy + 4);
+          ctx.font = '700 58px "Cormorant Garamond", serif';
+          ctx.fillText('14', 0, 18);
+          ctx.restore();
         } else {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 52px "Cormorant Garamond", serif';
+          ctx.fillStyle = 'rgba(245, 242, 232, 0.86)';
+          ctx.font = '600 48px "Cormorant Garamond", serif';
           ctx.fillText(String(num), cx, cy + 2);
         }
       });
     });
 
-    // Live Countdown inside bottom half of mirror!
     const diff = Math.max(0, WEDDING_TARGET_MS - Date.now());
     const vals = [
       { n: Math.floor(diff / 86400000), l: 'HARI' },
@@ -595,85 +703,79 @@
       { n: Math.floor((diff % 3600000) / 60000), l: 'MENIT' },
       { n: Math.floor((diff % 60000) / 1000), l: 'DETIK' }
     ];
-    ctx.strokeStyle = 'rgba(234,217,160,0.6)';
-    ctx.beginPath(); ctx.moveTo(gx, 890); ctx.lineTo(w - gx, 890); ctx.stroke();
+    ctx.strokeStyle = 'rgba(234,217,160,0.45)';
+    ctx.beginPath(); ctx.moveTo(gx, 885); ctx.lineTo(w - gx, 885); ctx.stroke();
 
     vals.forEach((v, idx) => {
       const vx = gx + (gw / 4) * (idx + 0.5);
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 84px "Cormorant Garamond", serif';
-      ctx.fillText(String(v.n).padStart(2, '0'), vx, 995);
+      ctx.fillText(String(v.n).padStart(2, '0'), vx, 990);
       ctx.fillStyle = '#EAD9A0';
-      ctx.font = '700 38px "Cormorant Garamond", serif';
-      ctx.fillText(v.l, vx, 1045);
+      ctx.font = '700 36px "Cormorant Garamond", serif';
+      ctx.fillText(v.l, vx, 1040);
     });
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#F5F5DC';
+    ctx.font = '700 42px "Cormorant Garamond", serif';
+    ctx.fillText('SABTU, 14 AGUSTUS 2027 · SURABAYA', w / 2, 1170);
+  }, { fadeFull: 8.2, fadeStart: 13.5 });
+
+  // Station 2: Galeri Foto Prewed di Dalam 4 Cermin Antik + Flush-Grounded Botanical Sculptures
+  addPlane(m2Group, 'assets/prewed_mirror_1.png', 2.85, 3.41, -5.35, 0.25, -31.8, { rotY: 0.28, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  addPlane(m2Group, 'assets/prewed_mirror_2.png', 2.85, 3.41, 5.35, 0.05, -34.8, { rotY: -0.28, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  addPlane(m2Group, 'assets/prewed_mirror_3.png', 2.85, 3.41, -5.35, 0.25, -38.0, { rotY: 0.28, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  addPlane(m2Group, 'assets/prewed_mirror_4.png', 2.85, 3.41, 5.35, 0.05, -41.0, { rotY: -0.28, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+
+  // Botanical Sculptures flanking the Mirror Gallery (flush on floor!)
+  addPlane(m2Group, 'assets/botanical_berry_plinth.png', 2.65, 3.25, -7.2, groundY(3.25), -30.6, { rotY: 0.32, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  addPlane(m2Group, 'assets/botanical_moss_arch.png', 2.80, 3.10, 7.2, groundY(3.10), -37.2, { rotY: -0.32, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+
+  makeTextPlane(m2Group, 1360, 520, 3.85, 1.47, 0.0, 2.35, -34.2, 0, (ctx, w, h) => {
+    drawCloudAura(ctx, w, h, 0.90);
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(255, 252, 244, 0.96)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#6A0000';
+    ctx.font = '700 40px "Cormorant Garamond", serif';
+    ctx.fillText('P H O T O  G A L L E R Y', w / 2, 165);
+    ctx.fillStyle = '#160B00';
+    ctx.font = '400 142px "Alex Brush", cursive';
+    ctx.fillText('Our Moments', w / 2, 325);
+  }, { fadeFull: 8.6, fadeStart: 12.8 });
+
+  // Station 3 (Right Wing): Espresso Satin Botanical Table, Red Poppy Lamps & Cloud Resepsi
+  addPlane(m2Group, 'assets/botanical_espresso_table.png', 4.5, 5.63, 7.20, groundY(5.63, 0.05), -47.8, { rotY: -0.22, alphaTest: 0.14, depthWrite: true, renderOrder: 5 });
+  addPlane(m2Group, 'assets/botanical_calla_vase.png', 1.85, 2.75, 1.9, groundY(2.75), -47.6, { rotY: 0.14, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  const m2LampsRed = addPlane(m2Group, 'assets/lamps-red.png', 2.2, 2.88, 7.6, 4.15, -46.8, { rotY: -0.18, alphaTest: 0.12, depthWrite: true, renderOrder: 6 });
+
+  makeTextPlane(m2Group, 1380, 1220, 3.60, 3.18, 4.10, 0.92, -47.4, -0.18, (ctx, w, h) => {
+    drawCloudAura(ctx, w, h, 0.90);
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(255, 252, 244, 0.96)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#6A0000';
+    ctx.font = '700 36px "Cormorant Garamond", serif';
+    ctx.fillText('D A R K  E L E G A N C E  ·  R E S E P S I', w / 2, 275);
+
+    ctx.fillStyle = '#160B00';
+    ctx.font = '400 152px "Alex Brush", cursive';
+    ctx.fillText('Resepsi', w / 2, 435);
+
+    ctx.fillStyle = '#3D4D1E';
     ctx.font = '700 44px "Cormorant Garamond", serif';
-    ctx.fillText('SABTU, 14 AGUSTUS 2027 · SURABAYA', w / 2, 1175);
-  });
+    ctx.fillText('Sabtu, 14 Agustus 2027 · 16.30–18.30 WIB', w / 2, 555);
 
-  // Station 2: Galeri Foto Prewed di Dalam 4 Cermin Antik ("Our Moments") — Spaced Gallery
-  addPlane(m2Group, 'assets/prewed_mirror_1.png', 2.85, 3.41, -5.6, 0.25, -32.2, { rotY: 0.34 });
-  addPlane(m2Group, 'assets/prewed_mirror_2.png', 2.85, 3.41, 5.6, -0.20, -33.8, { rotY: -0.34 });
-  addPlane(m2Group, 'assets/prewed_mirror_3.png', 2.85, 3.41, -5.6, 0.25, -39.0, { rotY: 0.34 });
-  addPlane(m2Group, 'assets/prewed_mirror_4.png', 2.85, 3.41, 5.6, -0.20, -40.4, { rotY: -0.34 });
+    ctx.fillStyle = '#160B00';
+    ctx.font = '700 46px "Cormorant Garamond", serif';
+    ctx.fillText('O L A  S P A C E', w / 2, 660);
 
-  // Florist & Drapery Props flanking the Mirror Gallery
-  addPlane(m2Group, 'assets/floral_maroon_sage.png', 3.0, 4.0, -7.8, -1.7, -30.5, { rotY: 0.35 });
-  addPlane(m2Group, 'assets/floral_pedestal.png', 2.8, 5.0, 7.8, -1.6, -37.2, { rotY: -0.32 });
+    ctx.fillStyle = '#24140B';
+    ctx.font = '600 42px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 735, w * 0.60, 58);
+  }, { fadeFull: 9.2, fadeStart: 13.8 });
 
-  makeTextPlane(m2Group, 1280, 420, 4.2, 1.38, 0.0, 2.85, -35.5, 0, (ctx, w, h) => {
-    drawDarkCard(ctx, w, h, 0.85);
-    ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(15, 8, 3, 0.95)';
-    ctx.shadowBlur = 30;
-    ctx.fillStyle = '#D9BC7A';
-    ctx.font = '700 52px "Cormorant Garamond", serif';
-    ctx.fillText('P H O T O  G A L L E R Y', w / 2, 110);
-    ctx.fillStyle = '#F5F5DC';
-    ctx.font = '400 165px "Alex Brush", cursive';
-    ctx.fillText('Our Moments', w / 2, 275);
-  });
-
-  // Station 3 (Right Wing): Satin Table, Red Poppy Lamps, Resepsi & Clickable 3D Maps Mesh (Past All Mirrors!)
-  addPlane(m2Group, 'assets/satin_table_alt.png', 4.4, 5.86, 7.1, -1.7, -48.0, { rotY: -0.22 });
-  addPlane(m2Group, 'assets/m2_table_florals.png', 3.3, 5.9, 2.1, -1.9, -47.8, { rotY: 0.14 });
-  // Fix-up Fase 3: lampu merah digeser jauh ke kanan + naik (6.6,3.9 -> 7.9,4.2).
-  // Fix 61d6122 cuma ngasih celah tipis: di live (font Cormorant asli, lebih
-  // lebar dari fallback di QA) huruf "I" terakhir RESEPSI masih ketutup shade,
-  // apalagi dari sudut approach (parallax: lampu 0.7 di depan kartu). Tepi kiri
-  // shade kini di x=6.8, ~0.5 clear dari ujung kanan kartu (~6.3).
-  const m2LampsRed = addPlane(m2Group, 'assets/lamps-red.png', 2.2, 2.88, 7.9, 4.2, -46.8, { rotY: -0.18 });
-
-  makeTextPlane(m2Group, 1280, 1150, 3.55, 3.18, 4.4, 1.05, -47.5, -0.18, (ctx, w, h) => {
-    drawDarkCard(ctx, w, h, 0.80);
-    ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(15, 8, 3, 0.96)';
-    ctx.shadowBlur = 30;
-    ctx.fillStyle = '#D9BC7A';
-    ctx.font = '700 54px "Cormorant Garamond", serif';
-    ctx.fillText('D A R K  E L E G A N C E  ·  R E S E P S I', w / 2, 190);
-
-    ctx.fillStyle = '#F5F5DC';
-    ctx.font = '400 170px "Alex Brush", cursive';
-    ctx.fillText('Resepsi', w / 2, 360);
-
-    ctx.fillStyle = '#D9BC7A';
-    ctx.font = '700 64px "Cormorant Garamond", serif';
-    ctx.fillText('Sabtu, 14 Agustus 2027 · 16.30–18.30 WIB', w / 2, 490);
-
-    ctx.fillStyle = '#F5F5DC';
-    ctx.font = '700 62px "Cormorant Garamond", serif';
-    ctx.fillText('O L A  S P A C E', w / 2, 610);
-
-    ctx.fillStyle = '#F3EDE0';
-    ctx.font = '500 54px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 685, w * 0.76, 70);
-  });
-
-  // Dedicated Raycastable 3D Button for Google Maps!
-  const btnMaps3D = makeTextPlane(m2Group, 760, 190, 2.55, 0.64, 4.4, -1.25, -47.2, -0.18, (ctx, w, h) => {
+  const btnMaps3D = makeTextPlane(m2Group, 760, 190, 2.35, 0.59, 4.10, -0.82, -47.15, -0.18, (ctx, w, h) => {
     ctx.fillStyle = '#800000';
     ctx.strokeStyle = '#C2A265';
     ctx.lineWidth = 6;
@@ -685,41 +787,50 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#F5F5DC';
-    ctx.font = '700 52px "Cormorant Garamond", serif';
+    ctx.font = '700 50px "Cormorant Garamond", serif';
     ctx.fillText('📍  LIHAT LOKASI', w / 2, h / 2 + 2);
   });
 
-  // Station 4 (Left Wing): Vintage Silver Plaque (Tanda Kasih) + Green Lamp + Clickable 3D Copy Mesh
-  addPlane(m2Group, 'assets/mandiri_plaque.png', 3.45, 5.73, -4.45, -0.05, -47.6, { rotY: 0.18 });
-  const m2LampGreen = addPlane(m2Group, 'assets/lamp-green.png', 1.85, 2.55, -6.5, 2.95, -46.8, { rotY: 0.18 });
+  // Station 4 (Left Wing): Smoked Filigree Plaque (Tanda Kasih) — High-Contrast Luminous Ivory/Gold over Smoked Glass!
+  addPlane(m2Group, 'assets/mandiri_plaque_smoked.png', 3.45, 5.73, -4.45, -0.05, -47.6, { rotY: 0.18, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  const m2LampGreen = addPlane(m2Group, 'assets/lamp-green.png', 1.85, 2.55, -6.5, 2.95, -46.8, { rotY: 0.18, alphaTest: 0.12, depthWrite: true, renderOrder: 6 });
 
   makeTextPlane(m2Group, 1024, 1300, 2.50, 3.17, -4.38, 0.30, -47.45, 0.18, (ctx, w, h) => {
+    // Deep smoked glass radial vignette directly behind typography so silver glare never washes text out
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.50);
+    ctx.scale(1, (h * 0.38) / (w * 0.36));
+    const rg = ctx.createRadialGradient(0, 0, w * 0.08, 0, 0, w * 0.40);
+    rg.addColorStop(0.0, 'rgba(20, 10, 6, 0.72)');
+    rg.addColorStop(0.76, 'rgba(20, 10, 6, 0.45)');
+    rg.addColorStop(1.0, 'rgba(20, 10, 6, 0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(0, 0, w * 0.40, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = '#5E0000';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 12;
+
+    ctx.fillStyle = '#F2D68A';
     ctx.font = '700 54px "Cormorant Garamond", serif';
     ctx.fillText('T A N D A  K A S I H', w / 2, 290);
 
-    // Fase 4: body italic digelapin + ditebelin — di live sempat samar kena kilau plakat
-    ctx.shadowColor = 'rgba(10, 5, 0, 0.9)';
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = '#0A0500';
-    ctx.font = '600 italic 54px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.76, 66);
-    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
-    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#FFFDF5';
+    ctx.font = '600 italic 50px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.72, 66);
 
-    ctx.fillStyle = '#1b3e7e';
-    ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('BANK MANDIRI', w / 2, 655);
+    ctx.fillStyle = '#F2D68A';
+    ctx.font = '700 52px "Cormorant Garamond", serif';
+    ctx.fillText('BANK MANDIRI', w / 2, 650);
 
-    ctx.fillStyle = '#160B00';
+    ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 88px "Cormorant Garamond", serif';
-    ctx.fillText('1410019016658', w / 2, 775);
+    ctx.fillText('1410019016658', w / 2, 770);
 
-    ctx.font = '700 46px "Cormorant Garamond", serif';
-    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 860);
+    ctx.fillStyle = '#F7EFE0';
+    ctx.font = '700 44px "Cormorant Garamond", serif';
+    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 855);
   });
 
   let copyBtnLabel = 'SALIN REKENING';
@@ -735,39 +846,83 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#F5F5DC';
-    ctx.font = '700 50px "Cormorant Garamond", serif';
+    ctx.font = '700 48px "Cormorant Garamond", serif';
     ctx.fillText(copyBtnLabel, w / 2, h / 2 + 2);
   });
 
-  // Station 5: Upper Velvet Chandelier Canopy — Doa & Harapan
-  makeTextPlane(m2Group, 1400, 1100, 3.85, 3.02, 0.0, 3.20, -47.4, 0, (ctx, w, h) => {
-    // Fase 4: backing digelapin 0.80 -> 0.88 + body ditebelin — di live sempat samar
-    drawDarkCard(ctx, w, h, 0.88);
-    ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(15, 8, 3, 0.96)';
-    ctx.shadowBlur = 30;
-    ctx.fillStyle = '#D9BC7A';
-    ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('D O A  &  H A R A P A N', w / 2, 160);
+  // =========================================================================
+  // 4B. CENTERPIECE #2: TWIN WHITE SWANS ON BLACK MIRROR POOL (FINALE SANCTUARY)
+  // =========================================================================
+  const swanPool = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.8, 3.6),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.94, depthWrite: false })
+  );
+  swanPool.rotation.x = -Math.PI / 2;
+  swanPool.position.set(0.0, -3.79, -51.4);
+  swanPool.renderOrder = 2;
+  m2Group.add(swanPool);
 
-    ctx.fillStyle = '#F5F5DC';
-    ctx.font = '600 italic 64px "Cormorant Garamond", serif';
-    const ny = drawWrapped(
-      ctx,
-      'Merupakan sebuah kehormatan besar bagi kami untuk merayakan hari istimewa ini bersama orang-orang terkasih. Atas kehadiran serta doa restu yang tulus, kami menghaturkan terima kasih yang sebesar-besarnya.',
-      w / 2, 290, w * 0.76, 88
-    );
-
-    ctx.fillStyle = '#D9BC7A';
-    ctx.font = '400 146px "Alex Brush", cursive';
-    ctx.fillText('Dina & Zulfan', w / 2, ny + 125);
+  addPlane(m2Group, 'assets/swans_finale.png', 4.65, 2.08, 0.0, groundY(2.08, 0.14), -51.35, {
+    transparent: true, alphaTest: 0.02, depthWrite: false, renderOrder: 6
   });
+  addPlane(m2Group, 'assets/botanical_altar_white.png', 2.40, 3.58, -3.45, groundY(3.58), -52.2, { rotY: 0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  addPlane(m2Group, 'assets/botanical_berry_plinth.png', 2.45, 3.14, 3.45, groundY(3.14), -52.2, { rotY: -0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+
+  makeTextPlane(m2Group, 1380, 560, 3.65, 1.48, 0.0, 0.40, -50.8, 0, (ctx, w, h) => {
+    drawCloudAura(ctx, w, h, 0.88);
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(255, 252, 245, 0.96)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#6A0000';
+    ctx.font = '700 32px "Cormorant Garamond", serif';
+    ctx.fillText('SAKINAH · MAWADDAH · WARAHMAH', w / 2, 195);
+    ctx.fillStyle = '#160B00';
+    ctx.font = '400 138px "Alex Brush", cursive';
+    ctx.fillText('Dina & Zulfan', w / 2, 345);
+  }, { fadeFull: 8.0, fadeStart: 12.2 });
+
+  // Hanging 3D Chandeliers positioned high & out of Calendar sightlines!
+  makeChandelier(m2Group, 0.0, 5.9, -20.5, 0.95);
+  makeChandelier(m2Group, -5.2, 5.1, -36.0, 0.9);
+  makeChandelier(m2Group, 5.2, 5.2, -44.2, 1.0);
+  makeChandelier(m2Group, 0.0, 5.2, -50.8, 1.05);
+
+  const m2GlowDefs = [
+    [6.1, -2.5, -47.0, 1.4], [7.8, 3.5, -46.5, 2.0], [-6.5, 2.3, -46.5, 1.7],
+    [-2.4, -3.1, -51.4, 1.3], [2.4, -3.1, -51.4, 1.3],
+    [0.0, 4.8, -36.0, 4.2]
+  ];
+  const m2Glows = m2GlowDefs.map(([x, y, z, s], idx) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, transparent: true, opacity: 0.44, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    sp.position.set(x, y, z);
+    sp.scale.set(s, s, 1);
+    m2Group.add(sp);
+    return { sp, base: s, phase: idx * 1.4 };
+  });
+
+  const MOTE_COUNT = 260;
+  const mGeo = new THREE.BufferGeometry();
+  const mPos = new Float32Array(MOTE_COUNT * 3);
+  const mPhase = new Float32Array(MOTE_COUNT);
+  for (let i = 0; i < MOTE_COUNT; i++) {
+    mPos[i * 3 + 0] = (Math.random() - 0.5) * 22.0;
+    mPos[i * 3 + 1] = (Math.random() - 0.5) * 12.0;
+    mPos[i * 3 + 2] = -52.0 + Math.random() * 58.0;
+    mPhase[i] = Math.random() * Math.PI * 2;
+  }
+  mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+  const motes = new THREE.Points(mGeo, new THREE.PointsMaterial({
+    size: 0.14, map: glowTex, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  scene.add(motes);
 
   // =========================================================================
   // 5. THRESHOLD: WALNUT DOUBLE DOORS & SWINGING BRASS BELL
   // =========================================================================
   const DOOR_SCALE = 8.88 / 1376;
-  const doorFrame = addPlane(scene, 'assets/door_frame.png', 4.96, 8.88, 0, 0, 6.00);
+  const doorFrame = addPlane(scene, 'assets/door_frame.png', 4.96, 8.88, 0, 0, 6.00, { alphaTest: 0.08, depthWrite: true, renderOrder: 8 });
 
   const pad = 4 * DOOR_SCALE;
   const doorH = 607 * DOOR_SCALE + pad * 2;
@@ -817,122 +972,63 @@
   );
 
   // =========================================================================
-  // 6. CANDLELIGHT / LAMP GLOW SPRITES & FLOATING MOTES
-  // =========================================================================
-  const glowCanvas = document.createElement('canvas');
-  glowCanvas.width = 64; glowCanvas.height = 64;
-  const gctx = glowCanvas.getContext('2d');
-  const gg = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gg.addColorStop(0.0, 'rgba(255, 248, 214, 1)');
-  gg.addColorStop(0.35, 'rgba(255, 198, 118, 0.52)');
-  gg.addColorStop(1.0, 'rgba(255, 170, 82, 0)');
-  gctx.fillStyle = gg; gctx.fillRect(0, 0, 64, 64);
-  const glowTex = new THREE.CanvasTexture(glowCanvas);
-
-  const m2GlowDefs = [
-    [2.5, -0.8, -47.6, 1.4], [5.8, -0.9, -46.8, 1.3],
-    [5.2, 3.0, -46.5, 1.8], [5.9, 2.2, -46.5, 1.8], [-6.2, 2.4, -46.4, 1.6],
-    [0.0, 4.5, -34.0, 4.5]
-  ];
-  // Phase 1: warm lamp halos just behind each Moment 2 text station, so the
-  // light text sits on light instead of on busy dark velvet. Sized a little
-  // larger than their text panel so a soft rim shows around the dark card.
-  // (z is just behind the text plane, in front of the wall behind it.)
-  addTextHalo(m2Group, 5.6, 2.6, 0.0, 2.85, -35.65, 0.50);   // Our Moments
-  addTextHalo(m2Group, 4.8, 4.2, 4.4, 1.05, -47.65, 0.55);   // Resepsi
-  addTextHalo(m2Group, 3.6, 4.2, -4.38, 0.30, -47.52, 0.35); // Tanda Kasih (light plaque: gentler)
-  addTextHalo(m2Group, 5.2, 4.2, 0.0, 3.20, -47.55, 0.55);   // Doa & Harapan
-
-  // Fase 3: 3 chandelier gantung 3D di atas lorong M2 (di sini karena
-  // makeChandelier memakai glowTex yang baru dibuat di atas).
-  makeChandelier(m2Group, 0.0, 5.0, -28.0, 1.0);
-  makeChandelier(m2Group, -4.5, 4.8, -36.0, 0.9);
-  makeChandelier(m2Group, 4.5, 5.0, -44.0, 1.0);
-
-  const m2Glows = m2GlowDefs.map(([x, y, z, s], idx) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, transparent: true, opacity: 0.44, blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    sp.position.set(x, y, z);
-    sp.scale.set(s, s, 1);
-    m2Group.add(sp);
-    return { sp, base: s, phase: idx * 1.4 };
-  });
-
-  const MOTE_COUNT = 260;
-  const mGeo = new THREE.BufferGeometry();
-  const mPos = new Float32Array(MOTE_COUNT * 3);
-  const mPhase = new Float32Array(MOTE_COUNT);
-  for (let i = 0; i < MOTE_COUNT; i++) {
-    mPos[i * 3 + 0] = (Math.random() - 0.5) * 22.0;
-    mPos[i * 3 + 1] = (Math.random() - 0.5) * 12.0;
-    mPos[i * 3 + 2] = -42.0 + Math.random() * 50.0;
-    mPhase[i] = Math.random() * Math.PI * 2;
-  }
-  mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
-  const motes = new THREE.Points(mGeo, new THREE.PointsMaterial({
-    size: 0.14, map: glowTex, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending
-  }));
-  scene.add(motes);
-
-  // =========================================================================
-  // 7. 71-SECOND 3D CINEMATIC SPLINE (THROUGH REAL ARCHWAY INTO MIRRORS)
+  // 6. 75-SECOND NATURAL STEADICAM 3D SPLINE
   // =========================================================================
   const KEYFRAMES = [
-    // Doors open & fly cleanly into Moment 1 Ivory/Olive Drapery Sanctuary
+    // Enter through Walnut Doors into Botanical Conservatory
     { t: 0.0,  x: 0.0,   y: 0.0,   z: 14.2,  lx: 0.0,   ly: 0.0,   lz: -10.0, door: 0.0 },
-    { t: 2.0,  x: 0.0,   y: 0.0,   z: 8.8,   lx: 0.0,   ly: 0.3,   lz: -12.0, door: 1.0 },
-    { t: 4.5,  x: 0.0,   y: 0.65,  z: 3.4,   lx: 0.0,   ly: 0.90,  lz: -12.0, door: 1.0 },
-    // QS mirror: head-on + closer (jarak 7.7 -> 5.2, teks ~13 -> ~17px di HP)
-    { t: 7.5,  x: -2.12, y: 0.88,  z: -0.90, lx: -3.88, ly: 0.88,  lz: -7.02, door: 1.0 },
-    { t: 10.2, x: -2.12, y: 0.88,  z: -0.90, lx: -3.88, ly: 0.88,  lz: -7.02, door: 1.0 },
-    // Zoom-in to Dina (Left)
-    { t: 12.6, x: -1.65, y: 0.0,   z: -3.3,  lx: -1.85, ly: -0.25, lz: -10.4, door: 1.0 },
-    { t: 14.8, x: -1.65, y: -0.05, z: -3.4,  lx: -1.85, ly: -0.30, lz: -10.4, door: 1.0 },
-    // Pan across to Zulfan (Right)
-    { t: 16.8, x: 1.65,  y: -0.55, z: -3.3,  lx: 1.85,  ly: -0.80, lz: -10.4, door: 1.0 },
-    { t: 19.0, x: 1.65,  y: -0.60, z: -3.4,  lx: 1.85,  ly: -0.85, lz: -10.4, door: 1.0 },
-    // Pull-back Asymmetric Couple Framing (lookAt diangkat: lantai lebih sedikit)
-    { t: 21.0, x: 0.0,   y: 0.10,  z: 1.8,   lx: 0.0,   ly: 0.20,  lz: -10.4, door: 1.0 },
-    // Stele: head-on + closer (jarak 7.1 -> 5.6, teks venue ~10 -> ~14px di HP)
-    { t: 23.6, x: 2.62,  y: 0.45,  z: -6.04, lx: 4.38,  ly: 0.45,  lz: -11.35, door: 1.0 },
-    { t: 26.2, x: 2.62,  y: 0.45,  z: -6.04, lx: 4.38,  ly: 0.45,  lz: -11.35, door: 1.0 },
-    // Center & Fly Straight Through Real Open Arched Portal (z = -15.2) into Moment 2!
-    { t: 28.4, x: 0.0,   y: 0.15,  z: -7.8,  lx: 0.0,   ly: 0.50,  lz: -23.8, door: 1.0 },
-    { t: 30.2, x: 0.0,   y: 0.10,  z: -12.0, lx: 0.0,   ly: 0.50,  lz: -23.8, door: 1.0 },
-    // Moment 2 Station 1: Calendar closer (jarak 7.8 -> 5.2, tanggal ~13 -> ~19px di HP)
-    { t: 34.4, x: 0.0,   y: 0.10,  z: -17.9, lx: 0.0,   ly: 0.10,  lz: -23.8, door: 1.0 },
-    { t: 36.2, x: 0.0,   y: 0.10,  z: -17.9, lx: 0.0,   ly: 0.10,  lz: -23.8, door: 1.0 },
-    // Go AROUND the calendar mirror (kiri, x=-2.6 melewati tepi kirinya -1.825) — dulu TEMBUS di t37.4
-    { t: 37.6, x: -2.6,  y: 0.25,  z: -22.5, lx: -5.6,  ly: 0.25,  lz: -32.2, door: 1.0 },
-    { t: 38.8, x: -2.6,  y: 0.25,  z: -25.0, lx: 0.0,   ly: 2.85,  lz: -35.5, door: 1.0 },
-    // Our Moments title focus FIRST, sebelum galeri prewed
-    { t: 40.4, x: 0.0,   y: 1.60,  z: -25.1, lx: 0.0,   ly: 2.85,  lz: -35.5, door: 1.0 },
-    { t: 42.4, x: 0.0,   y: 1.60,  z: -25.3, lx: 0.0,   ly: 2.85,  lz: -35.5, door: 1.0 },
-    // Station 2: Prewed Mirror Gallery (1..4) — tiap cermin: datang + tahan 1.2 detik
-    { t: 44.0, x: -1.4,  y: 0.25,  z: -28.5, lx: -5.6,  ly: 0.70,  lz: -32.2, door: 1.0 },
-    { t: 45.2, x: -1.4,  y: 0.25,  z: -28.5, lx: -5.6,  ly: 0.70,  lz: -32.2, door: 1.0 },
-    { t: 46.4, x: 1.4,   y: -0.20, z: -29.8, lx: 5.6,   ly: 0.25,  lz: -33.8, door: 1.0 },
-    { t: 47.6, x: 1.4,   y: -0.20, z: -29.8, lx: 5.6,   ly: 0.25,  lz: -33.8, door: 1.0 },
-    { t: 48.8, x: -1.4,  y: 0.25,  z: -32.0, lx: -5.6,  ly: 0.70,  lz: -39.0, door: 1.0 },
-    { t: 50.0, x: -1.4,  y: 0.25,  z: -32.0, lx: -5.6,  ly: 0.70,  lz: -39.0, door: 1.0 },
-    { t: 51.2, x: 1.4,   y: -0.20, z: -33.5, lx: 5.6,   ly: 0.25,  lz: -40.4, door: 1.0 },
-    { t: 52.4, x: 1.4,   y: -0.20, z: -33.5, lx: 5.6,   ly: 0.25,  lz: -40.4, door: 1.0 },
-    // Station 3 (Right Wing): Resepsi head-on + lebih tinggi (dulu miring, kiri kepotong 40%)
-    { t: 54.0, x: 2.81,  y: 1.05,  z: -38.76,lx: 4.4,   ly: 1.05,  lz: -47.5, door: 1.0 },
-    { t: 56.8, x: 2.81,  y: 1.05,  z: -38.76,lx: 4.4,   ly: 1.05,  lz: -47.5, door: 1.0 },
-    // Station 4 (Left Wing): Tanda Kasih head-on + closer (jarak 8.4 -> 6.5, body ~12.5 -> ~16px)
-    { t: 59.4, x: -3.22, y: 0.30,  z: -41.05,lx: -4.38, ly: 0.30,  lz: -47.45,door: 1.0 },
-    { t: 62.2, x: -3.22, y: 0.30,  z: -41.05,lx: -4.38, ly: 0.30,  lz: -47.45,door: 1.0 },
-    // Station 5: Rise to Doa in two steps (heading tidak lagi terpotong di atas)
-    { t: 63.2, x: 0.0,   y: 1.00,  z: -39.8, lx: 0.0,   ly: 1.60,  lz: -47.4, door: 1.0 },
-    { t: 65.0, x: 0.0,   y: 2.35,  z: -37.9, lx: 0.0,   ly: 3.00,  lz: -47.4, door: 1.0 },
-    { t: 67.0, x: 0.0,   y: 2.40,  z: -37.8, lx: 0.0,   ly: 3.05,  lz: -47.4, door: 1.0 },
-    // Grand Pull-Out: swing LEFT around the calendar mirror (dulu TEMBUS lagi di t63.1)
-    { t: 68.0, x: -2.8,  y: 1.00,  z: -25.0, lx: 0.0,   ly: 1.00,  lz: -35.0, door: 1.0 },
-    { t: 69.0, x: 0.0,   y: 0.10,  z: -13.5, lx: 0.0,   ly: 0.50,  lz: -24.0, door: 1.0 },
-    { t: 70.0, x: 0.0,   y: 0.02,  z: 7.4,   lx: 0.0,   ly: 0.20,  lz: -10.0, door: 1.0 },
-    { t: 71.0, x: 0.0,   y: 0.0,   z: 14.2,  lx: 0.0,   ly: 0.0,   lz: -10.0, door: 0.0 }
+    { t: 2.0,  x: 0.0,   y: 0.0,   z: 8.8,   lx: 0.0,   ly: 0.35,  lz: -12.0, door: 1.0 },
+    { t: 4.5,  x: 0.0,   y: 0.60,  z: 3.6,   lx: 0.0,   ly: 0.85,  lz: -12.0, door: 1.0 },
+    // Left Wing: Sage Baroque Oval Mirror (QS. Ar-Rum : 21)
+    { t: 7.5,  x: -2.10, y: 0.88,  z: -0.95, lx: -3.88, ly: 0.88,  lz: -7.02, door: 1.0 },
+    { t: 10.2, x: -2.10, y: 0.88,  z: -0.95, lx: -3.88, ly: 0.88,  lz: -7.02, door: 1.0 },
+    // Glide across Dina & Botanical Orchid Cloud (clean margin, centered cloud!)
+    { t: 12.6, x: -1.25, y: 0.25,  z: -2.5,  lx: -1.35, ly: 0.25,  lz: -9.60, door: 1.0 },
+    { t: 14.8, x: -1.25, y: 0.25,  z: -2.6,  lx: -1.35, ly: 0.25,  lz: -9.60, door: 1.0 },
+    // Glide smoothly to Zulfan & Botanical Berry Cloud
+    { t: 16.8, x: 1.25,  y: -0.05, z: -2.5,  lx: 1.35,  ly: -0.08, lz: -9.60, door: 1.0 },
+    { t: 19.0, x: 1.25,  y: -0.05, z: -2.6,  lx: 1.35,  ly: -0.08, lz: -9.60, door: 1.0 },
+    // Wide Conservatory Vista + Glimpse of Archway Couple Ahead
+    { t: 21.0, x: 0.0,   y: 0.15,  z: 1.2,   lx: 0.0,   ly: 0.0,   lz: -14.5, door: 1.0 },
+    // Fluted Limestone Akad Stele (head-on)
+    { t: 23.6, x: 2.62,  y: 0.45,  z: -6.04, lx: 4.38,  ly: 0.45,  lz: -11.30, door: 1.0 },
+    { t: 26.0, x: 2.62,  y: 0.45,  z: -6.04, lx: 4.38,  ly: 0.45,  lz: -11.30, door: 1.0 },
+    // Centerpiece #1: Standing Bridal Couple Figure & Floating "Doa & Harapan" Cloud in Transition!
+    { t: 28.0, x: 0.0,   y: -0.15, z: -8.6,  lx: 0.0,   ly: -0.15, lz: -15.55, door: 1.0 },
+    { t: 30.8, x: 0.0,   y: 0.35,  z: -10.0, lx: 0.0,   ly: 0.40,  lz: -15.40, door: 1.0 },
+    // Graceful Arc Right Around Couple Figure through Open Velvet Archway into Room 2!
+    { t: 32.5, x: 1.75,  y: 0.15,  z: -15.6, lx: 0.45,  ly: 0.15,  lz: -24.2, door: 1.0 },
+    // Station 1: Borderless Save The Date & D-Day '14' Pop Emphasis (ease gently closer!)
+    { t: 34.4, x: 0.0,   y: 0.05,  z: -18.2, lx: 0.0,   ly: 0.05,  lz: -24.2, door: 1.0 },
+    { t: 37.2, x: 0.0,   y: 0.05,  z: -17.3, lx: 0.0,   ly: 0.05,  lz: -24.2, door: 1.0 },
+    // Steadicam Curve Left Around Borderless Calendar -> Enter Dark Gallery Aisle
+    { t: 38.8, x: -2.2,  y: 0.35,  z: -23.0, lx: 0.0,   ly: 2.15,  lz: -34.2, door: 1.0 },
+    // "Our Moments" Luminous Cloud Title Hold
+    { t: 40.4, x: 0.0,   y: 1.25,  z: -25.8, lx: 0.0,   ly: 2.25,  lz: -34.2, door: 1.0 },
+    { t: 41.8, x: 0.0,   y: 1.25,  z: -26.0, lx: 0.0,   ly: 2.25,  lz: -34.2, door: 1.0 },
+    // Smooth Sinuous Forward Glide Through 4 Prewed Mirrors (natural center-aisle flow, zero clipping!)
+    { t: 43.4, x: -1.60, y: 0.25,  z: -27.2, lx: -5.35, ly: 0.28,  lz: -31.8, door: 1.0 },
+    { t: 44.6, x: -1.55, y: 0.25,  z: -27.6, lx: -5.35, ly: 0.28,  lz: -31.8, door: 1.0 },
+    { t: 46.2, x: 1.60,  y: 0.05,  z: -30.2, lx: 5.35,  ly: 0.08,  lz: -34.8, door: 1.0 },
+    { t: 47.4, x: 1.55,  y: 0.05,  z: -30.6, lx: 5.35,  ly: 0.08,  lz: -34.8, door: 1.0 },
+    { t: 49.0, x: -1.60, y: 0.25,  z: -33.4, lx: -5.35, ly: 0.28,  lz: -38.0, door: 1.0 },
+    { t: 50.2, x: -1.55, y: 0.25,  z: -33.8, lx: -5.35, ly: 0.28,  lz: -38.0, door: 1.0 },
+    { t: 51.8, x: 1.60,  y: 0.05,  z: -36.4, lx: 5.35,  ly: 0.08,  lz: -41.0, door: 1.0 },
+    { t: 53.0, x: 1.55,  y: 0.05,  z: -36.8, lx: 5.35,  ly: 0.08,  lz: -41.0, door: 1.0 },
+  // Advance cleanly past Mirror 4 -> Station 3 (Right Wing): Resepsi Cloud + Red Poppy Lamps + Maps Button
+    { t: 54.6, x: 3.90,  y: 0.72,  z: -42.3, lx: 4.10,  ly: 0.72,  lz: -47.5, door: 1.0 },
+    { t: 57.2, x: 3.90,  y: 0.72,  z: -42.3, lx: 4.10,  ly: 0.72,  lz: -47.5, door: 1.0 },
+    // Station 4 (Left Wing): Smoked Filigree Plaque (Tanda Kasih)
+    { t: 59.0, x: -3.60, y: 0.28,  z: -42.2, lx: -4.38, ly: 0.28,  lz: -47.45, door: 1.0 },
+    { t: 61.6, x: -3.60, y: 0.28,  z: -42.2, lx: -4.38, ly: 0.28,  lz: -47.45, door: 1.0 },
+    // Centerpiece #2: Twin White Swans on Dark Reflection Pool (Finale!)
+    { t: 63.4, x: 0.0,   y: -0.45, z: -44.2, lx: 0.0,   ly: -1.45, lz: -51.4, door: 1.0 },
+    { t: 66.8, x: 0.0,   y: -0.35, z: -44.6, lx: 0.0,   ly: -1.40, lz: -51.4, door: 1.0 },
+    // Grand Pull-Out: Swing smoothly around Calendar & Couple -> Close Doors
+    { t: 69.2, x: -2.6,  y: 0.70,  z: -25.0, lx: 0.0,   ly: 0.75,  lz: -36.0, door: 1.0 },
+    { t: 71.2, x: 1.75,  y: 0.15,  z: -15.6, lx: 0.0,   ly: 0.35,  lz: -24.0, door: 1.0 },
+    { t: 73.2, x: 0.0,   y: 0.02,  z: 7.4,   lx: 0.0,   ly: 0.20,  lz: -10.0, door: 1.0 },
+    { t: 75.0, x: 0.0,   y: 0.0,   z: 14.2,  lx: 0.0,   ly: 0.0,   lz: -10.0, door: 0.0 }
   ];
 
   function smoothstep(e0, e1, x) {
@@ -954,12 +1050,6 @@
     const k2 = KEYFRAMES[i + 1];
     const k3 = KEYFRAMES[Math.min(KEYFRAMES.length - 1, i + 2)];
     const u = smoothstep(0, 1, (t - k1.t) / Math.max(0.001, k2.t - k1.t));
-    // Position rides the Catmull-Rom spline (smooth flight path), but the
-    // lookAt is a plain eased lerp. Catmull-Rom on the lookAt OVERSHOOTS during
-    // holds (measured: up to 1.4 world on the gallery mirrors, 0.5 on Resepsi),
-    // so the subject visibly drifts and clips mid-hold even though the camera
-    // is meant to be still. With a lerp the lookAt is exactly the keyframe
-    // value for the whole hold, and eases monotonically between stations.
     return {
       x:  catmullRom(k0.x,  k1.x,  k2.x,  k3.x,  u),
       y:  catmullRom(k0.y,  k1.y,  k2.y,  k3.y,  u),
@@ -972,7 +1062,7 @@
   }
 
   // =========================================================================
-  // 8. RAYCASTING FOR CLICKABLE 3D BUTTONS (MAPS & COPY REKENING)
+  // 7. RAYCASTING FOR CLICKABLE 3D BUTTONS (MAPS & COPY REKENING)
   // =========================================================================
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
@@ -1018,7 +1108,7 @@
   });
 
   // =========================================================================
-  // 9. AUDIO & STATE MACHINE + SKIP FOR REPEAT VISITORS
+  // 8. AUDIO & BULLETPROOF MUTE + STATE MACHINE + SKIP FOR REPEAT VISITORS
   // =========================================================================
   let audioCtx = null;
   let nasheedAudio = null;
@@ -1058,20 +1148,23 @@
       nasheedAudio.preload = 'auto';
       nasheedAudio.loop = true;
     }
+    nasheedAudio.muted = muted;
     return nasheedAudio;
   }
 
   function syncAudioVolume(t) {
     if (!nasheedAudio) return;
-    if (muted) { nasheedAudio.volume = 0; return; }
+    nasheedAudio.muted = muted;
+    if (muted) {
+      nasheedAudio.volume = 0;
+      if (!nasheedAudio.paused) nasheedAudio.pause();
+      return;
+    }
     const fadeIn = smoothstep(0.9, 2.8, t);
     const fadeOut = 1 - smoothstep(TOTAL_DURATION - 3.2, TOTAL_DURATION - 0.2, t);
     nasheedAudio.volume = Math.max(0, Math.min(1, fadeIn * fadeOut * 0.8));
   }
 
-  // 'IDLE' | 'BELL_RING' | 'PLAYING' | 'PAUSED' | 'ENDED'
-  let appState = 'IDLE';
-  let simTime = 0;
   let bellAnimAge = 0;
   let bellTriggerElapsed = 0;
   let lastMs = performance.now();
@@ -1118,68 +1211,124 @@
     e.stopPropagation();
     muted = !muted;
     btnMute.textContent = muted ? '🔇' : '🔊';
-    syncAudioVolume(simTime);
+    if (audioCtx) {
+      try { muted ? audioCtx.suspend() : audioCtx.resume(); } catch (_) {}
+    }
+    const audio = ensureNasheed();
+    if (muted) {
+      audio.muted = true;
+      audio.pause();
+      showToast('Suara Dimatikan');
+    } else {
+      audio.muted = false;
+      syncAudioVolume(simTime);
+      if (appState === 'PLAYING' || appState === 'BELL_RING') {
+        audio.play().catch(() => {});
+      }
+      showToast('Suara Aktif');
+    }
   });
 
-  // Wheel & Touch Gestures
+  // =========================================================================
+  // 9. SMOOTH KINETIC SCROLL + SWIPE + INTERACTIVE SCRUBBER
+  // =========================================================================
   let touchStartY = null;
   let touchStartX = null;
+  let touchLastY = null;
+  let touchLastX = null;
+  let touchLastMs = 0;
   let touchMoved = false;
+  let scrubVelocity = 0;
+
+  function applySimDelta(deltaSec) {
+    simTime = Math.max(2.0, Math.min(TOTAL_DURATION, simTime + deltaSec));
+    if (simTime >= TOTAL_DURATION && appState !== 'ENDED') {
+      scrubVelocity = 0;
+      finishTourToEndSheet();
+    } else if (simTime < TOTAL_DURATION && appState === 'ENDED') {
+      endSheet.classList.remove('visible');
+      appState = 'PAUSED';
+      ambientControls.classList.add('visible');
+      updateSkipVisibility();
+    }
+  }
 
   stageWrap.addEventListener('wheel', e => {
     if (appState === 'IDLE' || appState === 'BELL_RING') return;
     if (e.target.closest('.wishes-list, .end-panel')) return;
     e.preventDefault();
     const clampedDelta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120);
-    simTime = Math.max(2.0, Math.min(TOTAL_DURATION, simTime + clampedDelta * 0.008));
-    if (simTime >= TOTAL_DURATION && appState !== 'ENDED') {
-      finishTourToEndSheet();
-    } else if (simTime < TOTAL_DURATION && appState === 'ENDED') {
-      endSheet.classList.remove('visible');
-      appState = 'PAUSED';
-      ambientControls.classList.add('visible');
-      updateSkipVisibility();
-    }
+    applySimDelta(clampedDelta * 0.0055);
   }, { passive: false });
 
   stageWrap.addEventListener('touchstart', e => {
     if (appState === 'IDLE' || appState === 'BELL_RING') return;
-    if (e.target.closest('.wishes-list, .end-panel, input, textarea, select')) return;
-    touchStartY = e.touches[0].clientY;
-    touchStartX = e.touches[0].clientX;
+    if (e.target.closest('.wishes-list, .end-panel, input, textarea, select, #moment-thread, button')) return;
+    touchStartY = touchLastY = e.touches[0].clientY;
+    touchStartX = touchLastX = e.touches[0].clientX;
+    touchLastMs = performance.now();
     touchMoved = false;
+    scrubVelocity = 0;
   }, { passive: true });
 
   stageWrap.addEventListener('touchmove', e => {
     if (touchStartY === null) return;
-    if (e.target.closest('.wishes-list, .end-panel, input, textarea, select')) return;
-    const dy = touchStartY - e.touches[0].clientY;
-    const dx = touchStartX - e.touches[0].clientX;
-    if (Math.abs(dy) > 6 || Math.abs(dx) > 6) touchMoved = true;
+    if (e.target.closest('.wishes-list, .end-panel, input, textarea, select, #moment-thread')) return;
+    const cy = e.touches[0].clientY;
+    const cx = e.touches[0].clientX;
+    const totalDy = touchStartY - cy;
+    const totalDx = touchStartX - cx;
+    if (!touchMoved && Math.abs(totalDy) < 10 && Math.abs(totalDx) < 10) return;
+    touchMoved = true;
+
+    const dy = touchLastY - cy;
+    const dx = touchLastX - cx;
     const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
-    simTime = Math.max(2.0, Math.min(TOTAL_DURATION, simTime + delta * 0.038));
-    touchStartY = e.touches[0].clientY;
-    touchStartX = e.touches[0].clientX;
-    if (simTime >= TOTAL_DURATION && appState !== 'ENDED') {
-      finishTourToEndSheet();
-    } else if (simTime < TOTAL_DURATION && appState === 'ENDED') {
-      endSheet.classList.remove('visible');
-      appState = 'PAUSED';
-      ambientControls.classList.add('visible');
-      updateSkipVisibility();
-    }
+    const stepSec = delta * 0.015; // Tuned calmer scroll & swipe sensitivity
+    applySimDelta(stepSec);
+
+    const now = performance.now();
+    const elapsed = Math.max(0.008, (now - touchLastMs) / 1000);
+    scrubVelocity = Math.max(-8.0, Math.min(8.0, (stepSec / elapsed) * 0.55));
+    touchLastY = cy;
+    touchLastX = cx;
+    touchLastMs = now;
   }, { passive: true });
 
   stageWrap.addEventListener('touchend', () => {
-    touchStartY = null;
-    touchStartX = null;
+    touchStartY = touchLastY = null;
+    touchStartX = touchLastX = null;
   });
+
+  // Direct Scrubber on the Right Moment Thread (I — II)
+  let scrubbingThread = false;
+  let snapCameraLook = false;
+  function scrubFromClientY(clientY) {
+    const rect = threadTrack.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+    simTime = 1.8 + ratio * (TOTAL_DURATION - 1.8);
+    scrubVelocity = 0;
+    snapCameraLook = true;
+  }
+  if (threadTrack) {
+    threadTrack.parentElement.addEventListener('pointerdown', e => {
+      if (appState === 'IDLE' || appState === 'BELL_RING') return;
+      e.stopPropagation();
+      scrubbingThread = true;
+      scrubFromClientY(e.clientY);
+    });
+    window.addEventListener('pointermove', e => {
+      if (!scrubbingThread) return;
+      scrubFromClientY(e.clientY);
+    });
+    window.addEventListener('pointerup', () => { scrubbingThread = false; });
+  }
 
   // Tap Stage: First check 3D Raycaster buttons (Maps / Copy Rekening), else Toggle Play/Pause
   stageWrap.addEventListener('click', e => {
     if (appState !== 'PLAYING' && appState !== 'PAUSED') return;
     if (touchMoved) { touchMoved = false; return; }
-    if (e.target.closest('button, a, input, textarea, select, form, #door-ui, #end-sheet')) return;
+    if (e.target.closest('button, a, input, textarea, select, form, #door-ui, #end-sheet, #moment-thread')) return;
 
     setPointer(e.clientX, e.clientY);
     raycaster.setFromCamera(pointerNDC, camera);
@@ -1211,6 +1360,7 @@
   document.getElementById('btn-replay').addEventListener('click', () => {
     endSheet.classList.remove('visible');
     simTime = 0;
+    scrubVelocity = 0;
     appState = 'IDLE';
     bellAnimAge = 0;
     markVisited();
@@ -1230,7 +1380,7 @@
   }
 
   // =========================================================================
-  // 10. RSVP & WISHES + LIVE 3D CALENDAR COUNTDOWN REFRESH
+  // 10. RSVP & WISHES (WITH SENDER-ONLY DELETE) + LIVE CALENDAR D-DAY REFRESH
   // =========================================================================
   const rsvpForm = document.getElementById('rsvp-form');
   const rsvpName = document.getElementById('rsvp-name');
@@ -1250,20 +1400,45 @@
     try { return JSON.parse(localStorage.getItem(WISHES_KEY) || '[]'); } catch (_) { return []; }
   }
 
+  function saveWishes(list) {
+    try { localStorage.setItem(WISHES_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+
   function renderWishes() {
     const items = loadWishes();
     if (!items.length) {
       wishesList.innerHTML = `<div class="wish-item" style="opacity:0.7;">Jadilah yang pertama menuliskan doa restu untuk Dina &amp; Zulfan.</div>`;
       return;
     }
-    wishesList.innerHTML = items.slice(0, 12).map(w => `
-      <div class="wish-item">
-        <div style="font-weight:700; color:#C2A265;">${escapeHtml(w.name)} · <span style="font-weight:400; font-size:10.5px; opacity:0.85;">${escapeHtml(w.status)}</span></div>
-        <div style="margin-top:2px; color:rgba(245,245,220,0.9);">${escapeHtml(w.wish)}</div>
-      </div>
-    `).join('');
+    wishesList.innerHTML = items.slice(0, 14).map((w, idx) => {
+      const canDelete = Boolean(w.ownerId && w.ownerId === myOwnerId);
+      const wid = w.id || `${w.ts || idx}`;
+      return `
+        <div class="wish-item">
+          <div class="wish-head">
+            <div style="font-weight:700; color:#e4cb8e;">${escapeHtml(w.name)} · <span style="font-weight:400; font-size:11px; opacity:0.84;">${escapeHtml(w.status)}</span></div>
+            ${canDelete ? `<button type="button" class="wish-del-btn" data-del-id="${escapeHtml(wid)}" aria-label="Hapus ucapan">Hapus</button>` : ''}
+          </div>
+          <div style="margin-top:3px; color:rgba(245,245,220,0.92); line-height:1.4;">${escapeHtml(w.wish)}</div>
+        </div>
+      `;
+    }).join('');
   }
   renderWishes();
+
+  wishesList.addEventListener('click', e => {
+    const delBtn = e.target.closest('.wish-del-btn');
+    if (!delBtn) return;
+    const delId = delBtn.getAttribute('data-del-id');
+    const updated = loadWishes().filter((w, idx) => {
+      const wid = w.id || `${w.ts || idx}`;
+      const isMine = w.ownerId && w.ownerId === myOwnerId;
+      return !(isMine && String(wid) === delId);
+    });
+    saveWishes(updated);
+    renderWishes();
+    showToast('Ucapan Dihapus');
+  });
 
   rsvpForm.addEventListener('submit', e => {
     e.preventDefault();
@@ -1272,8 +1447,9 @@
     const wish = rsvpWish.value.trim();
     if (!name || !wish) return;
     const list = loadWishes();
-    list.unshift({ name, status, wish, ts: Date.now() });
-    try { localStorage.setItem(WISHES_KEY, JSON.stringify(list)); } catch (_) {}
+    const id = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    list.unshift({ id, ownerId: myOwnerId, name, status, wish, ts: Date.now() });
+    saveWishes(list);
     rsvpWish.value = '';
     renderWishes();
     showToast('Ucapan Tersimpan');
@@ -1287,7 +1463,6 @@
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   });
 
-  // Redraw all 3D typography textures once Google Fonts finish loading!
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       dynamicCanvases.forEach(fn => fn());
@@ -1298,15 +1473,18 @@
   }, 1000);
 
   // =========================================================================
-  // 11. RENDER & ANIMATION LOOP
+  // 11. RENDER & ANIMATION LOOP (WITH SMOOTHED LOOKAT & PROXIMITY CLOUD FADE)
   // =========================================================================
   const bellProjVec = new THREE.Vector3();
+  const smoothLookVec = new THREE.Vector3(0, 0, -10);
+  let lastDdayRedrawMs = 0;
 
   function animate(nowMs) {
     requestAnimationFrame(animate);
     const dt = Math.min(0.14, (nowMs - lastMs) / 1000);
     lastMs = nowMs;
     const wc = nowMs * 0.001;
+    calAnimPhase = wc;
 
     if (appState === 'BELL_RING') {
       bellTriggerElapsed += dt;
@@ -1329,6 +1507,12 @@
       }
     }
 
+    // Apply kinetic glide inertia after touch swipe/scroll lift
+    if (Math.abs(scrubVelocity) > 0.02 && touchStartY === null && (appState === 'PLAYING' || appState === 'PAUSED')) {
+      applySimDelta(scrubVelocity * dt);
+      scrubVelocity *= Math.exp(-dt * 6.5);
+    }
+
     // Swinging Brass Bell Physics
     let bellAngle = Math.sin(wc * 1.4) * 0.025;
     if (bellAnimAge > 0 && bellAnimAge < 3.8) {
@@ -1337,17 +1521,24 @@
     }
     bellPivot.rotation.z = bellAngle;
 
-    // 3D Camera Spline & Dynamic LookAt
+    // Smooth Steadicam Camera Pose & Gentle Eased LookAt
     const pose = sampleCamera(simTime);
     camera.position.set(pose.x, pose.y, pose.z);
-    camera.lookAt(pose.lx, pose.ly, pose.lz);
+    if (appState === 'PLAYING' && !snapCameraLook) {
+      const alphaLook = 1 - Math.exp(-dt * 8.0);
+      smoothLookVec.lerp({ x: pose.lx, y: pose.ly, z: pose.lz }, alphaLook);
+      camera.lookAt(smoothLookVec);
+    } else {
+      snapCameraLook = false;
+      smoothLookVec.set(pose.lx, pose.ly, pose.lz);
+      camera.lookAt(pose.lx, pose.ly, pose.lz);
+    }
 
-    // Double Door 3D Swing
+    // Double Door 3D Swing & Entrance Fade
     const swingAngle = pose.door * 1.50;
     pivotLeft.rotation.y = swingAngle;
     pivotRight.rotation.y = -swingAngle;
 
-    // Threshold Doorway Fade as Camera Enters/Exits
     const doorAlpha = smoothstep(5.8, 8.6, pose.z);
     const doorVisible = doorAlpha > 0.01;
     doorFrame.visible = doorVisible;
@@ -1367,28 +1558,47 @@
       bellHotspot.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight).toFixed(1)}px`;
     }
 
-    // Physical Room Visibility: Momen I visible while camera is in front of archway; Momen II always visible behind the open arch!
-    m1Group.visible = pose.z > -16.6;
-    m2Group.visible = true;
-    m1OpeningCue.mat.opacity = smoothstep(2.0, 3.6, simTime) * (1 - smoothstep(4.2, 5.2, simTime));
+    // Room Visibility, Fog Depth Veil & Couple Threshold Smooth Dissolution
+    const doorsClosed = pose.door < 0.02 && pose.z > 12.2;
+    m1Group.visible = !doorsClosed && pose.z > -16.8;
+    m2Group.visible = !doorsClosed;
+    thresholdGroup.visible = !doorsClosed && pose.z > -19.8;
+
+    const m2Mix = smoothstep(-14.5, -18.5, pose.z);
+    scene.fog.near = 10.5 + 4.5 * m2Mix;
+    scene.fog.far = 25.0 + 13.0 * m2Mix;
+
+    coupleMesh.material.opacity = smoothstep(-19.2, -16.2, pose.z);
+    coupleHaloMat.opacity = 0.68 * coupleMesh.material.opacity;
+
+    // Distance-Driven Ethereal Cloud Auto-Reveal / Auto-Fade
+    for (const node of cloudFadeNodes) {
+      const dist = camera.position.distanceTo(node.pos);
+      let op = 1 - smoothstep(node.fadeFull, node.fadeStart, dist);
+      if (node.timeFn) op *= node.timeFn(simTime);
+      node.mat.opacity = Math.max(0, Math.min(1, op));
+      node.mesh.visible = node.mat.opacity > 0.015;
+    }
+
+    // Smooth D-Day '14' pulse refresh while looking at Calendar
+    if (simTime >= 32.5 && simTime <= 39.2 && (nowMs - lastDdayRedrawMs > 90)) {
+      lastDdayRedrawMs = nowMs;
+      calendarMirrorCue.redraw();
+    }
 
     const inMoment2 = pose.z < -15.4;
     stageWrap.classList.toggle('mode-dark', inMoment2);
 
     // Subtle Living Motion on Botanicals & Pendant Lamps
     m1Ginkgo.rotation.z = Math.sin(wc * 0.95) * 0.03;
-    m2LampsRed.rotation.z = Math.sin(wc * 0.6) * 0.016;
-    m2LampGreen.rotation.z = Math.cos(wc * 0.55) * 0.02;
+    m1OrchidL.rotation.z = Math.sin(wc * 0.65) * 0.012;
+    m2LampsRed.rotation.z = Math.sin(wc * 0.6) * 0.015;
+    m2LampGreen.rotation.z = Math.cos(wc * 0.55) * 0.018;
 
     m2Glows.forEach(g => {
       const f = 0.88 + 0.12 * Math.sin(wc * 5.4 + g.phase) + 0.06 * Math.cos(wc * 11.2 + g.phase);
       g.sp.scale.set(g.base * f, g.base * f, 1);
       g.sp.material.opacity = 0.42 * f;
-    });
-
-    // Text halos breathe very gently so reading stays calm
-    textHalos.forEach(g => {
-      g.mat.opacity = g.baseOp * (0.96 + 0.04 * Math.sin(wc * 2.2 + g.phase));
     });
 
     const posAttr = mGeo.attributes.position;
