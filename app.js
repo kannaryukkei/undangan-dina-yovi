@@ -302,15 +302,15 @@
     ctx.shadowBlur = 16;
     ctx.fillStyle = '#5E0000';
     ctx.font = '400 132px "Alex Brush", cursive';
-    ctx.fillText('Dina', w / 2, 245);
+    ctx.fillText('Dina', w / 2, 340);
 
     ctx.fillStyle = '#160B00';
     ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 345);
+    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 440);
 
     ctx.fillStyle = '#20160E';
     ctx.font = '600 54px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Putri Kedua dari Bapak Yahya Ansari Nasution & Ibu Kartika Maya Dewi', w / 2, 430, w * 0.76, 68);
+    drawWrapped(ctx, 'Putri Kedua dari Bapak Yahya Ansari Nasution & Ibu Kartika Maya Dewi', w / 2, 525, w * 0.76, 68);
   });
 
   makeTextPlane(m1Group, 1280, 680, 2.95, 1.57, 1.85, -2.05, -10.35, -0.12, (ctx, w, h) => {
@@ -320,20 +320,20 @@
     ctx.shadowBlur = 16;
     ctx.fillStyle = '#5E0000';
     ctx.font = '400 132px "Alex Brush", cursive';
-    ctx.fillText('Zulfan', w / 2, 245);
+    ctx.fillText('Zulfan', w / 2, 340);
 
     ctx.fillStyle = '#160B00';
     ctx.font = '700 56px "Cormorant Garamond", serif';
-    ctx.fillText('Z U L F A N', w / 2, 345);
+    ctx.fillText('Z U L F A N', w / 2, 440);
 
     ctx.fillStyle = '#20160E';
     ctx.font = '600 54px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Putra Ketiga dari Bapak ... & Ibu ...', w / 2, 430, w * 0.76, 68);
+    drawWrapped(ctx, 'Putra Ketiga dari Bapak ... & Ibu ...', w / 2, 525, w * 0.76, 68);
   });
 
   // Unobstructed Right Wing: Fluted Limestone Akad Stele + Large Bold Text Physically Mounted on the Stone
   addPlane(m1Group, 'assets/m1_akad_pedestal.png', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32 });
-  makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.38, 0.95, -11.35, -0.32, (ctx, w, h) => {
+  makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.38, 0.45, -11.35, -0.32, (ctx, w, h) => {
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
     ctx.shadowBlur = 16;
