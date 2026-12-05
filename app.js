@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const TOTAL_DURATION = 66.0;
+  const TOTAL_DURATION = 71.0;
   const WEDDING_TARGET_MS = new Date('2027-08-14T15:00:00+07:00').getTime();
   const VISIT_KEY = 'dina_zulfan_visited_v1';
   const WISHES_KEY = 'dina_zulfan_wishes_v1';
@@ -730,53 +730,63 @@
   scene.add(motes);
 
   // =========================================================================
-  // 7. 66-SECOND 3D CINEMATIC SPLINE (THROUGH REAL ARCHWAY INTO MIRRORS)
+  // 7. 71-SECOND 3D CINEMATIC SPLINE (THROUGH REAL ARCHWAY INTO MIRRORS)
   // =========================================================================
   const KEYFRAMES = [
     // Doors open & fly cleanly into Moment 1 Ivory/Olive Drapery Sanctuary
     { t: 0.0,  x: 0.0,   y: 0.0,   z: 14.2,  lx: 0.0,   ly: 0.0,   lz: -10.0, door: 0.0 },
     { t: 2.0,  x: 0.0,   y: 0.0,   z: 8.8,   lx: 0.0,   ly: 0.3,   lz: -12.0, door: 1.0 },
     { t: 4.5,  x: 0.0,   y: 0.65,  z: 3.4,   lx: 0.0,   ly: 0.90,  lz: -12.0, door: 1.0 },
-    // Left Wing: Sage Baroque Oval Mirror (QS. Ar-Rum : 21)
-    { t: 7.5,  x: -1.6,  y: 0.95,  z: 0.4,   lx: -3.9,  ly: 0.95,  lz: -7.1,  door: 1.0 },
-    { t: 10.2, x: -1.6,  y: 0.95,  z: 0.3,   lx: -3.9,  ly: 0.95,  lz: -7.1,  door: 1.0 },
+    // QS mirror: head-on + closer (jarak 7.7 -> 5.2, teks ~13 -> ~17px di HP)
+    { t: 7.5,  x: -2.12, y: 0.88,  z: -0.90, lx: -3.88, ly: 0.88,  lz: -7.02, door: 1.0 },
+    { t: 10.2, x: -2.12, y: 0.88,  z: -0.90, lx: -3.88, ly: 0.88,  lz: -7.02, door: 1.0 },
     // Zoom-in to Dina (Left)
     { t: 12.6, x: -1.65, y: 0.0,   z: -3.3,  lx: -1.85, ly: -0.25, lz: -10.4, door: 1.0 },
     { t: 14.8, x: -1.65, y: -0.05, z: -3.4,  lx: -1.85, ly: -0.30, lz: -10.4, door: 1.0 },
     // Pan across to Zulfan (Right)
     { t: 16.8, x: 1.65,  y: -0.55, z: -3.3,  lx: 1.85,  ly: -0.80, lz: -10.4, door: 1.0 },
     { t: 19.0, x: 1.65,  y: -0.60, z: -3.4,  lx: 1.85,  ly: -0.85, lz: -10.4, door: 1.0 },
-    // Pull-back Asymmetric Couple Framing (full width clear!)
-    { t: 21.0, x: 0.0,   y: -0.15, z: 1.8,   lx: 0.0,   ly: -0.35, lz: -10.4, door: 1.0 },
-    // Pan Right Wing -> Unobstructed Fluted Limestone Akad Stele
-    { t: 23.6, x: 1.9,   y: 0.50,  z: -4.4,  lx: 4.4,   ly: 0.45,  lz: -11.5, door: 1.0 },
-    { t: 26.2, x: 1.9,   y: 0.48,  z: -4.5,  lx: 4.4,   ly: 0.42,  lz: -11.5, door: 1.0 },
+    // Pull-back Asymmetric Couple Framing (lookAt diangkat: lantai lebih sedikit)
+    { t: 21.0, x: 0.0,   y: 0.10,  z: 1.8,   lx: 0.0,   ly: 0.20,  lz: -10.4, door: 1.0 },
+    // Stele: head-on + closer (jarak 7.1 -> 5.6, teks venue ~10 -> ~14px di HP)
+    { t: 23.6, x: 2.62,  y: 0.45,  z: -6.04, lx: 4.38,  ly: 0.45,  lz: -11.35, door: 1.0 },
+    { t: 26.2, x: 2.62,  y: 0.45,  z: -6.04, lx: 4.38,  ly: 0.45,  lz: -11.35, door: 1.0 },
     // Center & Fly Straight Through Real Open Arched Portal (z = -15.2) into Moment 2!
-    { t: 28.4, x: 0.0,   y: 0.15,  z: -7.8,  lx: 0.0,   ly: 0.10,  lz: -23.8, door: 1.0 },
-    { t: 30.2, x: 0.0,   y: 0.10,  z: -12.0, lx: 0.0,   ly: 0.10,  lz: -23.8, door: 1.0 },
-    // Moment 2 Station 1: Vintage Mirror Save The Date + Calendar 14 Aug 2027
-    { t: 34.4, x: 0.0,   y: 0.10,  z: -16.2, lx: 0.0,   ly: 0.10,  lz: -23.8, door: 1.0 },
-    { t: 36.2, x: 0.0,   y: 0.10,  z: -16.3, lx: 0.0,   ly: 0.10,  lz: -23.8, door: 1.0 },
-    // Waypoint stepping Left AROUND calendarMirror (-23.8) into Deep Center Aisle!
-    { t: 37.6, x: -1.4,  y: 0.25,  z: -24.2, lx: -5.6,  ly: 0.25,  lz: -32.2, door: 1.0 },
-    // Station 2: Prewed Mirror Gallery (1..4) along Center Aisle with ZERO side-mirror clipping!
-    { t: 38.8, x: -1.4,  y: 0.25,  z: -25.0, lx: -5.6,  ly: 0.25,  lz: -32.2, door: 1.0 },
-    { t: 41.4, x: 1.4,   y: -0.20, z: -26.5, lx: 5.6,   ly: -0.20, lz: -33.8, door: 1.0 },
-    { t: 44.0, x: -1.4,  y: 0.25,  z: -31.8, lx: -5.6,  ly: 0.25,  lz: -39.0, door: 1.0 },
-    { t: 46.6, x: 1.4,   y: -0.20, z: -33.2, lx: 5.6,   ly: -0.20, lz: -40.4, door: 1.0 },
-    // Station 3 (Right Wing): Resepsi & OLA SPACE + Candlelit Table
-    { t: 49.2, x: 3.3,   y: 0.05,  z: -39.0, lx: 4.4,   ly: 0.05,  lz: -47.5, door: 1.0 },
-    { t: 52.0, x: 3.3,   y: 0.02,  z: -39.1, lx: 4.4,   ly: 0.02,  lz: -47.5, door: 1.0 },
-    // Station 4 (Left Wing): Silver Filigree Plaque Tanda Kasih Mandiri
-    { t: 54.6, x: -3.3,  y: -0.10, z: -39.0, lx: -4.4,  ly: -0.10, lz: -47.5, door: 1.0 },
-    { t: 57.4, x: -3.3,  y: -0.12, z: -39.1, lx: -4.4,  ly: -0.12, lz: -47.5, door: 1.0 },
-    // Station 5: Rise to Upper Olive Velvet Chandelier Canopy (Doa & Harapan)
-    { t: 59.8, x: 0.0,   y: 2.35,  z: -38.4, lx: 0.0,   ly: 3.10,  lz: -47.4, door: 1.0 },
-    { t: 62.0, x: 0.0,   y: 2.40,  z: -38.3, lx: 0.0,   ly: 3.15,  lz: -47.4, door: 1.0 },
-    // Grand Pull-Out Back Through Open Archway & Doorway
-    { t: 63.8, x: 0.0,   y: 0.10,  z: -13.5, lx: 0.0,   ly: 0.0,   lz: -24.0, door: 1.0 },
-    { t: 65.0, x: 0.0,   y: 0.02,  z: 7.4,   lx: 0.0,   ly: 0.0,   lz: -10.0, door: 1.0 },
-    { t: 66.0, x: 0.0,   y: 0.0,   z: 14.2,  lx: 0.0,   ly: 0.0,   lz: -10.0, door: 0.0 }
+    { t: 28.4, x: 0.0,   y: 0.15,  z: -7.8,  lx: 0.0,   ly: 0.50,  lz: -23.8, door: 1.0 },
+    { t: 30.2, x: 0.0,   y: 0.10,  z: -12.0, lx: 0.0,   ly: 0.50,  lz: -23.8, door: 1.0 },
+    // Moment 2 Station 1: Calendar closer (jarak 7.8 -> 5.2, tanggal ~13 -> ~19px di HP)
+    { t: 34.4, x: 0.0,   y: 0.10,  z: -17.9, lx: 0.0,   ly: 0.10,  lz: -23.8, door: 1.0 },
+    { t: 36.2, x: 0.0,   y: 0.10,  z: -17.9, lx: 0.0,   ly: 0.10,  lz: -23.8, door: 1.0 },
+    // Go AROUND the calendar mirror (kiri, x=-2.6 melewati tepi kirinya -1.825) — dulu TEMBUS di t37.4
+    { t: 37.6, x: -2.6,  y: 0.25,  z: -22.5, lx: -5.6,  ly: 0.25,  lz: -32.2, door: 1.0 },
+    { t: 38.8, x: -2.6,  y: 0.25,  z: -25.0, lx: 0.0,   ly: 2.85,  lz: -35.5, door: 1.0 },
+    // Our Moments title focus FIRST, sebelum galeri prewed
+    { t: 40.4, x: 0.0,   y: 1.60,  z: -25.1, lx: 0.0,   ly: 2.85,  lz: -35.5, door: 1.0 },
+    { t: 42.4, x: 0.0,   y: 1.60,  z: -25.3, lx: 0.0,   ly: 2.85,  lz: -35.5, door: 1.0 },
+    // Station 2: Prewed Mirror Gallery (1..4) — tiap cermin: datang + tahan 1.2 detik
+    { t: 44.0, x: -1.4,  y: 0.25,  z: -28.5, lx: -5.6,  ly: 0.70,  lz: -32.2, door: 1.0 },
+    { t: 45.2, x: -1.4,  y: 0.25,  z: -28.5, lx: -5.6,  ly: 0.70,  lz: -32.2, door: 1.0 },
+    { t: 46.4, x: 1.4,   y: -0.20, z: -29.8, lx: 5.6,   ly: 0.25,  lz: -33.8, door: 1.0 },
+    { t: 47.6, x: 1.4,   y: -0.20, z: -29.8, lx: 5.6,   ly: 0.25,  lz: -33.8, door: 1.0 },
+    { t: 48.8, x: -1.4,  y: 0.25,  z: -32.0, lx: -5.6,  ly: 0.70,  lz: -39.0, door: 1.0 },
+    { t: 50.0, x: -1.4,  y: 0.25,  z: -32.0, lx: -5.6,  ly: 0.70,  lz: -39.0, door: 1.0 },
+    { t: 51.2, x: 1.4,   y: -0.20, z: -33.5, lx: 5.6,   ly: 0.25,  lz: -40.4, door: 1.0 },
+    { t: 52.4, x: 1.4,   y: -0.20, z: -33.5, lx: 5.6,   ly: 0.25,  lz: -40.4, door: 1.0 },
+    // Station 3 (Right Wing): Resepsi head-on + lebih tinggi (dulu miring, kiri kepotong 40%)
+    { t: 54.0, x: 2.81,  y: 1.05,  z: -38.76,lx: 4.4,   ly: 1.05,  lz: -47.5, door: 1.0 },
+    { t: 56.8, x: 2.81,  y: 1.05,  z: -38.76,lx: 4.4,   ly: 1.05,  lz: -47.5, door: 1.0 },
+    // Station 4 (Left Wing): Tanda Kasih head-on + closer (jarak 8.4 -> 6.5, body ~12.5 -> ~16px)
+    { t: 59.4, x: -3.22, y: 0.30,  z: -41.05,lx: -4.38, ly: 0.30,  lz: -47.45,door: 1.0 },
+    { t: 62.2, x: -3.22, y: 0.30,  z: -41.05,lx: -4.38, ly: 0.30,  lz: -47.45,door: 1.0 },
+    // Station 5: Rise to Doa in two steps (heading tidak lagi terpotong di atas)
+    { t: 63.2, x: 0.0,   y: 1.00,  z: -39.8, lx: 0.0,   ly: 1.60,  lz: -47.4, door: 1.0 },
+    { t: 65.0, x: 0.0,   y: 2.35,  z: -37.9, lx: 0.0,   ly: 3.00,  lz: -47.4, door: 1.0 },
+    { t: 67.0, x: 0.0,   y: 2.40,  z: -37.8, lx: 0.0,   ly: 3.05,  lz: -47.4, door: 1.0 },
+    // Grand Pull-Out: swing LEFT around the calendar mirror (dulu TEMBUS lagi di t63.1)
+    { t: 68.0, x: -2.8,  y: 1.00,  z: -25.0, lx: 0.0,   ly: 1.00,  lz: -35.0, door: 1.0 },
+    { t: 69.0, x: 0.0,   y: 0.10,  z: -13.5, lx: 0.0,   ly: 0.50,  lz: -24.0, door: 1.0 },
+    { t: 70.0, x: 0.0,   y: 0.02,  z: 7.4,   lx: 0.0,   ly: 0.20,  lz: -10.0, door: 1.0 },
+    { t: 71.0, x: 0.0,   y: 0.0,   z: 14.2,  lx: 0.0,   ly: 0.0,   lz: -10.0, door: 0.0 }
   ];
 
   function smoothstep(e0, e1, x) {
@@ -798,13 +808,19 @@
     const k2 = KEYFRAMES[i + 1];
     const k3 = KEYFRAMES[Math.min(KEYFRAMES.length - 1, i + 2)];
     const u = smoothstep(0, 1, (t - k1.t) / Math.max(0.001, k2.t - k1.t));
+    // Position rides the Catmull-Rom spline (smooth flight path), but the
+    // lookAt is a plain eased lerp. Catmull-Rom on the lookAt OVERSHOOTS during
+    // holds (measured: up to 1.4 world on the gallery mirrors, 0.5 on Resepsi),
+    // so the subject visibly drifts and clips mid-hold even though the camera
+    // is meant to be still. With a lerp the lookAt is exactly the keyframe
+    // value for the whole hold, and eases monotonically between stations.
     return {
       x:  catmullRom(k0.x,  k1.x,  k2.x,  k3.x,  u),
       y:  catmullRom(k0.y,  k1.y,  k2.y,  k3.y,  u),
       z:  catmullRom(k0.z,  k1.z,  k2.z,  k3.z,  u),
-      lx: catmullRom(k0.lx, k1.lx, k2.lx, k3.lx, u),
-      ly: catmullRom(k0.ly, k1.ly, k2.ly, k3.ly, u),
-      lz: catmullRom(k0.lz, k1.lz, k2.lz, k3.lz, u),
+      lx: k1.lx + (k2.lx - k1.lx) * u,
+      ly: k1.ly + (k2.ly - k1.ly) * u,
+      lz: k1.lz + (k2.lz - k1.lz) * u,
       door: k1.door + (k2.door - k1.door) * u
     };
   }
@@ -1208,7 +1224,7 @@
     // Physical Room Visibility: Momen I visible while camera is in front of archway; Momen II always visible behind the open arch!
     m1Group.visible = pose.z > -16.6;
     m2Group.visible = true;
-    m1OpeningCue.mat.opacity = smoothstep(2.0, 3.6, simTime) * (1 - smoothstep(5.5, 7.0, simTime));
+    m1OpeningCue.mat.opacity = smoothstep(2.0, 3.6, simTime) * (1 - smoothstep(4.2, 5.2, simTime));
 
     const inMoment2 = pose.z < -15.4;
     stageWrap.classList.toggle('mode-dark', inMoment2);
