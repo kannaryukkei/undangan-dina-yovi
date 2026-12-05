@@ -64,6 +64,10 @@
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x160c05);
+  // Fase 3: fog — dinding jauh meredup, stasiun dekat menonjol. Near 18: kartu
+  // teks (jarak 6-15 dari kamera) tidak tersentuh; far 55: dinding belakang
+  // (jarak 40-69 dari pintu masuk) larut ke latar. Warna = background.
+  scene.fog = new THREE.Fog(0x160c05, 18, 55);
 
   const camera = new THREE.PerspectiveCamera(54, 9 / 16, 0.1, 180);
   camera.position.set(0, 0, 14.2);
@@ -204,6 +208,84 @@
     return mesh;
   }
 
+  // Fase 3: contact shadow palsu — elips gelap transparan di lantai di bawah
+  // objek, supaya kartu/cermin/meja yang mengambang terasa menapak di lantai.
+  // (MeshBasicMaterial tidak punya bayangan; ini trik paling murah.)
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = 256; shadowCanvas.height = 256;
+  const sctx = shadowCanvas.getContext('2d');
+  const sg = sctx.createRadialGradient(128, 128, 8, 128, 128, 126);
+  sg.addColorStop(0.0, 'rgba(0, 0, 0, 0.55)');
+  sg.addColorStop(0.6, 'rgba(0, 0, 0, 0.28)');
+  sg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+  sctx.fillStyle = sg; sctx.fillRect(0, 0, 256, 256);
+  const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+  function addContactShadow(parent, x, z, rx, rz, y, opacity = 1.0) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: shadowTex, transparent: true, opacity, depthWrite: false
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2, rz * 2), mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  }
+
+  // Fase 3: chandelier gantung 3D — batang dari atap + 2 tingkat lengan lilin
+  // dengan api glow. Geometri asli (bukan foto), jadi ber-parallax saat kamera
+  // bergerak; api memakai glowTex yang sama dengan lampu lain.
+  const goldMat = new THREE.MeshBasicMaterial({ color: 0xC2A265 });
+  const bronzeMat = new THREE.MeshBasicMaterial({ color: 0x4A3220 });
+  const flameMat = new THREE.MeshBasicMaterial({ color: 0xFFF6DC });
+  function makeChandelier(parent, x, bodyY, z, scale = 1.0) {
+    const g = new THREE.Group();
+    g.position.set(x, bodyY, z);
+    g.scale.setScalar(scale);
+    const rodLen = 9.2 - bodyY - 0.8; // atap y=9.2 sampai puncak chandelier
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, rodLen, 6), bronzeMat);
+    rod.position.y = 0.8 + rodLen / 2;
+    g.add(rod);
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), goldMat);
+    canopy.position.y = 0.8 + rodLen;
+    g.add(canopy);
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.3, 8), goldMat);
+    column.position.y = 0.15;
+    g.add(column);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), goldMat);
+    finial.position.y = -0.62;
+    g.add(finial);
+    const drop = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.28, 8), goldMat);
+    drop.position.y = -0.82;
+    drop.rotation.x = Math.PI;
+    g.add(drop);
+    // Dua tingkat lengan: ring + lilin + api glow di sekelilingnya.
+    const tiers = [
+      { r: 0.42, y: 0.55, n: 6, stick: 0.22 },
+      { r: 0.68, y: -0.15, n: 8, stick: 0.26 }
+    ];
+    for (const tier of tiers) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(tier.r, 0.035, 6, 24), goldMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = tier.y;
+      g.add(ring);
+      for (let i = 0; i < tier.n; i++) {
+        const a = (i / tier.n) * Math.PI * 2;
+        const cx = Math.cos(a) * tier.r, cz = Math.sin(a) * tier.r;
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, tier.stick, 6), flameMat);
+        stick.position.set(cx, tier.y + tier.stick / 2, cz);
+        g.add(stick);
+        const flame = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        flame.position.set(cx, tier.y + tier.stick + 0.12, cz);
+        flame.scale.set(0.34, 0.34, 1);
+        g.add(flame);
+      }
+    }
+    parent.add(g);
+    return g;
+  }
+
   // =========================================================================
   // 3. MOMENT 1: LUSH IVORY, BEIGE, DARK OLIVE & MAROON DRAPERY SANCTUARY
   // =========================================================================
@@ -242,6 +324,12 @@
   addPlane(m1Group, 'assets/floral_maroon_sage.png', 2.8, 3.7, 5.9, -2.0, -11.0, { rotY: -0.30 });
   addPlane(m1Group, 'assets/florals_bottom_left.png', 2.4, 3.7, -2.9, -2.1, -1.8);
   addPlane(m1Group, 'assets/florals_top_right.png', 2.6, 3.5, 2.8, 2.7, -2.0);
+
+  // Fase 3: contact shadow di bawah stele & kartu nama (lantai M1 y=-3.8).
+  addContactShadow(m1Group, 4.45, -11.3, 1.5, 0.9, -3.79);
+  addContactShadow(m1Group, -1.85, -3.2, 1.3, 0.8, -3.79);
+  addContactShadow(m1Group, 1.85, -3.3, 1.3, 0.8, -3.79);
+  addContactShadow(m1Group, -3.88, -6.8, 1.6, 0.9, -3.79);
 
   // Asymmetric Left Sanctuary Mirror (hanging mid-corridor so center arch remains visible on arrival!)
   addPlane(m1Group, 'assets/mirror_sage_oval.png', 3.75, 5.48, -3.9, 0.95, -7.1, { rotY: 0.28 });
@@ -377,7 +465,47 @@
 
   // Seamless Enclosing Moment 2 Velvet Drapery Hall (z = -15.2 down to -55.0)
   addPlane(m2Group, 'assets/m2_velvet_hall_wide.jpg', 44.0, 24.8, 0, 2.2, -55.0, { transparent: false });
-  addPlane(m2Group, 'assets/m2_chandelier_canopy.jpg', 30.0, 41.0, 0, 9.2, -35.0, { transparent: false, rotX: Math.PI / 2 });
+  // Fase 3: atap M2 dibangun ulang. Foto canopy lama (chandelier tercetak datar
+  // di atap) diganti (a) langit-langit kain gelap polos dari olive velvet,
+  // (b) 3 chandelier gantung 3D yang nyata, (c) strip cove emas di sambungan
+  // atap-dinding. Foto canopy lama tidak lagi dipakai di scene.
+  const m2CeilTex = loadTex('assets/olive_velvet_wall.jpg');
+  m2CeilTex.wrapS = THREE.MirroredRepeatWrapping;
+  m2CeilTex.wrapT = THREE.MirroredRepeatWrapping;
+  m2CeilTex.repeat.set(2, 3);
+  const m2Ceil = new THREE.Mesh(
+    new THREE.PlaneGeometry(30.0, 41.0),
+    new THREE.MeshBasicMaterial({ map: m2CeilTex, color: 0x8a7a66 })
+  );
+  m2Ceil.rotation.x = Math.PI / 2;
+  m2Ceil.position.set(0, 9.2, -35.0);
+  m2Group.add(m2Ceil);
+  // Chandelier gantung di atas lorong — badan y~5 supaya terbaca di frame
+  // lebar (judul, Doa, pull-out); kamera tidak pernah naik di atas y=2.55.
+  // (Panggilan makeChandelier ada di seksi 6, setelah glowTex dibuat.)
+  // Cove emas tipis di sambungan atap-dinding (kiri, kanan, belakang, depan).
+  const coveMat = new THREE.MeshBasicMaterial({ color: 0xD9BC7A });
+  function addCove(w, x, y, z, rotY) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.18), coveMat);
+    m.position.set(x, y, z);
+    m.rotation.y = rotY;
+    m2Group.add(m);
+    return m;
+  }
+  addCove(41.0, -10.3, 8.9, -35.0, Math.PI / 2);
+  addCove(41.0, 10.3, 8.9, -35.0, -Math.PI / 2);
+  addCove(20.6, 0, 8.9, -54.8, 0);
+  addCove(20.6, 0, 8.9, -15.4, Math.PI);
+  // Fase 3: contact shadow di bawah cermin kalender, galeri, meja & plaque
+  // (lantai M2 y=-3.81 -> shadow y=-3.80).
+  addContactShadow(m2Group, 0.0, -23.5, 1.8, 0.9, -3.80);
+  addContactShadow(m2Group, -5.6, -32.0, 1.6, 0.9, -3.80);
+  addContactShadow(m2Group, 5.6, -33.6, 1.6, 0.9, -3.80);
+  addContactShadow(m2Group, -5.6, -38.8, 1.6, 0.9, -3.80);
+  addContactShadow(m2Group, 5.6, -40.2, 1.6, 0.9, -3.80);
+  addContactShadow(m2Group, 7.1, -47.6, 2.2, 1.1, -3.80);
+  addContactShadow(m2Group, -4.38, -47.2, 1.5, 0.9, -3.80);
+  addContactShadow(m2Group, 0.0, -47.2, 1.8, 0.9, -3.80);
   addPlane(m2Group, 'assets/olive_velvet_wall.jpg', 43.0, 17.5, -10.4, 2.5, -34.8, { transparent: false, rotY: Math.PI / 2 });
   addPlane(m2Group, 'assets/drapery_hall_ref.jpg', 43.0, 17.5, 10.4, 2.5, -34.8, { transparent: false, rotY: -Math.PI / 2 });
 
@@ -702,6 +830,12 @@
   addTextHalo(m2Group, 4.8, 4.2, 4.4, 1.05, -47.65, 0.55);   // Resepsi
   addTextHalo(m2Group, 3.6, 4.2, -4.38, 0.30, -47.52, 0.35); // Tanda Kasih (light plaque: gentler)
   addTextHalo(m2Group, 5.2, 4.2, 0.0, 3.20, -47.55, 0.55);   // Doa & Harapan
+
+  // Fase 3: 3 chandelier gantung 3D di atas lorong M2 (di sini karena
+  // makeChandelier memakai glowTex yang baru dibuat di atas).
+  makeChandelier(m2Group, 0.0, 5.0, -28.0, 1.0);
+  makeChandelier(m2Group, -4.5, 4.8, -36.0, 0.9);
+  makeChandelier(m2Group, 4.5, 5.0, -44.0, 1.0);
 
   const m2Glows = m2GlowDefs.map(([x, y, z, s], idx) => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
