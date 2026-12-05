@@ -246,27 +246,29 @@
   // Asymmetric Left Sanctuary Mirror (hanging mid-corridor so center arch remains visible on arrival!)
   addPlane(m1Group, 'assets/mirror_sage_oval.png', 3.75, 5.48, -3.9, 0.95, -7.1, { rotY: 0.28 });
   makeTextPlane(m1Group, 1280, 1720, 2.55, 3.43, -3.88, 0.88, -7.02, 0.28, (ctx, w, h) => {
+    // Backing krem opak: teks cermin butuh latar rata, bukan motif kaca sage
+    drawParchmentCard(ctx, w, h, 0.94);
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 248, 230, 0.9)';
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = '#160B00';
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#0A0500';
     ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('FIRMAN ALLAH SWT', w / 2, 230);
 
     ctx.font = '700 78px "Amiri", serif';
+    ctx.fillStyle = '#0A0500';
     ctx.fillText('وَمِنْ اٰيٰتِهٖٓ اَنْ خَلَقَ لَكُمْ مِّنْ اَنْفُسِكُمْ', w / 2, 410);
     ctx.fillText('اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ', w / 2, 520);
     ctx.fillText('مَّوَدَّةً وَّرَحْمَةً', w / 2, 630);
 
-    ctx.fillStyle = '#20160E';
-    ctx.font = 'italic 60px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#0A0500';
+    ctx.font = 'italic 600 60px "Cormorant Garamond", serif';
     const nextY = drawWrapped(
       ctx,
       '“Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu agar kamu cenderung dan merasa tenteram kepadanya, serta menjadikan di antaramu rasa kasih dan sayang.”',
       w / 2, 800, w * 0.76, 80
     );
 
-    ctx.fillStyle = '#5E0000';
+    ctx.fillStyle = '#4A0000';
     ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 56);
   });
