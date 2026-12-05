@@ -176,6 +176,34 @@
     ctx.restore();
   }
 
+  // Dark backing card so light serif/script ink stays crisp over dark velvet (Moment 2, Phase 1)
+  function drawDarkCard(ctx, w, h, alpha = 0.80) {
+    ctx.save();
+    ctx.fillStyle = `rgba(24, 13, 5, ${alpha})`;
+    ctx.strokeStyle = 'rgba(194, 162, 101, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(10, 10, w - 20, h - 20, 30);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Warm lamp halo anchored just behind a text station (Phase 1).
+  // A flat additive plane (not a sprite) so its shape can match the text panel.
+  const textHalos = [];
+  function addTextHalo(parent, w, h, x, y, z, opacity = 0.55) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: glowTex, transparent: true, opacity,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    textHalos.push({ mat, baseOp: opacity, phase: textHalos.length * 1.7 });
+    return mesh;
+  }
+
   // =========================================================================
   // 3. MOMENT 1: LUSH IVORY, BEIGE, DARK OLIVE & MAROON DRAPERY SANCTUARY
   // =========================================================================
@@ -220,25 +248,25 @@
   makeTextPlane(m1Group, 1280, 1720, 2.55, 3.43, -3.88, 0.88, -7.02, 0.28, (ctx, w, h) => {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#2B1700';
-    ctx.font = '700 44px "Cormorant Garamond", serif';
+    ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('FIRMAN ALLAH SWT', w / 2, 230);
 
-    ctx.font = '700 66px "Amiri", serif';
+    ctx.font = '700 78px "Amiri", serif';
     ctx.fillText('وَمِنْ اٰيٰتِهٖٓ اَنْ خَلَقَ لَكُمْ مِّنْ اَنْفُسِكُمْ', w / 2, 410);
     ctx.fillText('اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ', w / 2, 520);
     ctx.fillText('مَّوَدَّةً وَّرَحْمَةً', w / 2, 630);
 
     ctx.fillStyle = '#3A2C28';
-    ctx.font = 'italic 46px "Cormorant Garamond", serif';
+    ctx.font = 'italic 60px "Cormorant Garamond", serif';
     const nextY = drawWrapped(
       ctx,
       '“Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu agar kamu cenderung dan merasa tenteram kepadanya, serta menjadikan di antaramu rasa kasih dan sayang.”',
-      w / 2, 790, w * 0.78, 66
+      w / 2, 800, w * 0.76, 80
     );
 
     ctx.fillStyle = '#800000';
-    ctx.font = '700 44px "Cormorant Garamond", serif';
-    ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 46);
+    ctx.font = '700 56px "Cormorant Garamond", serif';
+    ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 56);
   });
 
   // Moment 1 Opening Title Mesh (compact fits cleanly inside mobile 9:16 margins!)
@@ -246,7 +274,7 @@
     drawParchmentCard(ctx, w, h, 0.90);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#800000';
-    ctx.font = '700 40px "Cormorant Garamond", serif';
+    ctx.font = '700 52px "Cormorant Garamond", serif';
     ctx.fillText('M O M E N  I  ·  A K A D  N I K A H', w / 2, 165);
 
     ctx.fillStyle = '#2B1700';
@@ -254,7 +282,7 @@
     ctx.fillText('Dina & Zulfan', w / 2, 385);
 
     ctx.fillStyle = '#556B2F';
-    ctx.font = '700 42px "Cormorant Garamond", serif';
+    ctx.font = '700 54px "Cormorant Garamond", serif';
     ctx.fillText('S A B T U ,  1 4  A G U S T U S  2 0 2 7', w / 2, 535);
   });
 
@@ -271,12 +299,12 @@
     ctx.fillText('Dina', w / 2, 175);
 
     ctx.fillStyle = '#2B1700';
-    ctx.font = '700 43px "Cormorant Garamond", serif';
+    ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 275);
 
     ctx.fillStyle = '#3A2C28';
-    ctx.font = '600 39px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Putri Kedua dari Bapak Yahya Ansari Nasution & Ibu Kartika Maya Dewi', w / 2, 360, w * 0.84, 54);
+    ctx.font = '600 54px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'Putri Kedua dari Bapak Yahya Ansari Nasution & Ibu Kartika Maya Dewi', w / 2, 360, w * 0.76, 68);
   });
 
   makeTextPlane(m1Group, 1280, 680, 2.95, 1.57, 1.85, -2.05, -10.35, -0.12, (ctx, w, h) => {
@@ -287,20 +315,20 @@
     ctx.fillText('Zulfan', w / 2, 175);
 
     ctx.fillStyle = '#2B1700';
-    ctx.font = '700 43px "Cormorant Garamond", serif';
+    ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('Z U L F A N', w / 2, 275);
 
     ctx.fillStyle = '#3A2C28';
-    ctx.font = '600 39px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Putra Ketiga dari Bapak ... & Ibu ...', w / 2, 360, w * 0.84, 54);
+    ctx.font = '600 54px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'Putra Ketiga dari Bapak ... & Ibu ...', w / 2, 360, w * 0.76, 68);
   });
 
   // Unobstructed Right Wing: Fluted Limestone Akad Stele + Large Bold Text Physically Mounted on the Stone
   addPlane(m1Group, 'assets/m1_akad_pedestal.png', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32 });
-  makeTextPlane(m1Group, 1024, 1400, 2.25, 3.08, 4.38, 0.95, -11.35, -0.32, (ctx, w, h) => {
+  makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.38, 0.95, -11.35, -0.32, (ctx, w, h) => {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#800000';
-    ctx.font = '700 46px "Cormorant Garamond", serif';
+    ctx.font = '700 58px "Cormorant Garamond", serif';
     ctx.fillText('A K A D  N I K A H', w / 2, 210);
 
     ctx.fillStyle = '#2B1700';
@@ -312,18 +340,18 @@
     ctx.beginPath(); ctx.moveTo(w * 0.28, 445); ctx.lineTo(w * 0.72, 445); ctx.stroke();
 
     ctx.fillStyle = '#2B1700';
-    ctx.font = '700 58px "Cormorant Garamond", serif';
+    ctx.font = '700 68px "Cormorant Garamond", serif';
     ctx.fillText('Sabtu, 14 Agustus 2027', w / 2, 560);
 
     ctx.fillStyle = '#556B2F';
-    ctx.font = '700 54px "Cormorant Garamond", serif';
+    ctx.font = '700 64px "Cormorant Garamond", serif';
     ctx.fillText('15.00 – 16.00 WIB', w / 2, 650);
 
     ctx.fillStyle = '#3A2C28';
-    ctx.font = '700 46px "Cormorant Garamond", serif';
+    ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('O L A  S P A C E', w / 2, 795);
-    ctx.font = '500 40px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'The GreenLake ClubHouse, Lidah Kulon, Surabaya', w / 2, 875, w * 0.82, 54);
+    ctx.font = '500 48px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'The GreenLake ClubHouse, Lidah Kulon, Surabaya', w / 2, 875, w * 0.76, 62);
   });
 
   // =========================================================================
@@ -366,17 +394,17 @@
   const calendarMirrorCue = makeTextPlane(m2Group, 1024, 1320, 2.36, 3.04, 0.0, 0.0, -23.76, 0, (ctx, w, h) => {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#C2A265';
-    ctx.font = '700 36px "Cormorant Garamond", serif';
+    ctx.font = '700 46px "Cormorant Garamond", serif';
     ctx.fillText('S A V E  T H E  D A T E', w / 2, 105);
 
     ctx.fillStyle = '#F5F5DC';
-    ctx.font = '400 120px "Alex Brush", cursive';
+    ctx.font = '400 128px "Alex Brush", cursive';
     ctx.fillText('August 2027', w / 2, 230);
 
     // Calendar grid for August 2027 (Aug 1 = Sunday; Aug 14 = Saturday!)
     const cols = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     const gx = 90, gw = w - 180, cellW = gw / 7;
-    ctx.font = '700 34px "Cormorant Garamond", serif';
+    ctx.font = '700 46px "Cormorant Garamond", serif';
     ctx.fillStyle = '#C2A265';
     cols.forEach((d, idx) => ctx.fillText(d, gx + cellW * (idx + 0.5), 320));
 
@@ -403,11 +431,11 @@
           ctx.lineWidth = 4;
           ctx.stroke();
           ctx.fillStyle = '#F5F5DC';
-          ctx.font = '700 44px "Cormorant Garamond", serif';
+          ctx.font = '700 56px "Cormorant Garamond", serif';
           ctx.fillText('14', cx, cy + 4);
         } else {
           ctx.fillStyle = 'rgba(245,245,220,0.88)';
-          ctx.font = '600 40px "Cormorant Garamond", serif';
+          ctx.font = '600 52px "Cormorant Garamond", serif';
           ctx.fillText(String(num), cx, cy + 2);
         }
       });
@@ -427,15 +455,15 @@
     vals.forEach((v, idx) => {
       const vx = gx + (gw / 4) * (idx + 0.5);
       ctx.fillStyle = '#F5F5DC';
-      ctx.font = '700 72px "Cormorant Garamond", serif';
+      ctx.font = '700 84px "Cormorant Garamond", serif';
       ctx.fillText(String(v.n).padStart(2, '0'), vx, 995);
       ctx.fillStyle = '#C2A265';
-      ctx.font = '700 28px "Cormorant Garamond", serif';
+      ctx.font = '700 38px "Cormorant Garamond", serif';
       ctx.fillText(v.l, vx, 1045);
     });
 
     ctx.fillStyle = '#F3EDE0';
-    ctx.font = '600 34px "Cormorant Garamond", serif';
+    ctx.font = '600 44px "Cormorant Garamond", serif';
     ctx.fillText('SABTU, 14 AGUSTUS 2027 · SURABAYA', w / 2, 1175);
   });
 
@@ -450,11 +478,12 @@
   addPlane(m2Group, 'assets/floral_pedestal.png', 2.8, 5.0, 7.8, -1.6, -37.2, { rotY: -0.32 });
 
   makeTextPlane(m2Group, 1280, 420, 4.2, 1.38, 0.0, 2.85, -35.5, 0, (ctx, w, h) => {
+    drawDarkCard(ctx, w, h, 0.62);
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(15, 8, 3, 0.95)';
     ctx.shadowBlur = 22;
     ctx.fillStyle = '#C2A265';
-    ctx.font = '700 40px "Cormorant Garamond", serif';
+    ctx.font = '700 52px "Cormorant Garamond", serif';
     ctx.fillText('P H O T O  G A L L E R Y', w / 2, 110);
     ctx.fillStyle = '#F5F5DC';
     ctx.font = '400 165px "Alex Brush", cursive';
@@ -467,11 +496,12 @@
   const m2LampsRed = addPlane(m2Group, 'assets/lamps-red.png', 2.5, 3.27, 5.5, 3.25, -46.8, { rotY: -0.18 });
 
   makeTextPlane(m2Group, 1280, 1150, 3.55, 3.18, 4.4, 1.05, -47.5, -0.18, (ctx, w, h) => {
+    drawDarkCard(ctx, w, h, 0.80);
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(15, 8, 3, 0.96)';
     ctx.shadowBlur = 24;
     ctx.fillStyle = '#C2A265';
-    ctx.font = '700 42px "Cormorant Garamond", serif';
+    ctx.font = '700 54px "Cormorant Garamond", serif';
     ctx.fillText('D A R K  E L E G A N C E  ·  R E S E P S I', w / 2, 130);
 
     ctx.fillStyle = '#F5F5DC';
@@ -479,16 +509,16 @@
     ctx.fillText('Resepsi', w / 2, 300);
 
     ctx.fillStyle = '#C2A265';
-    ctx.font = '700 52px "Cormorant Garamond", serif';
+    ctx.font = '700 64px "Cormorant Garamond", serif';
     ctx.fillText('Sabtu, 14 Agustus 2027 · 16.30–18.30 WIB', w / 2, 430);
 
     ctx.fillStyle = '#F5F5DC';
-    ctx.font = '700 50px "Cormorant Garamond", serif';
+    ctx.font = '700 62px "Cormorant Garamond", serif';
     ctx.fillText('O L A  S P A C E', w / 2, 550);
 
     ctx.fillStyle = '#F3EDE0';
-    ctx.font = '500 42px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 625, w * 0.84, 58);
+    ctx.font = '500 54px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 625, w * 0.76, 70);
   });
 
   // Dedicated Raycastable 3D Button for Google Maps!
@@ -504,7 +534,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#F5F5DC';
-    ctx.font = '700 46px "Cormorant Garamond", serif';
+    ctx.font = '700 52px "Cormorant Garamond", serif';
     ctx.fillText('📍  LIHAT LOKASI', w / 2, h / 2 + 2);
   });
 
@@ -515,23 +545,23 @@
   makeTextPlane(m2Group, 1024, 1300, 2.50, 3.17, -4.38, 0.30, -47.45, 0.18, (ctx, w, h) => {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#800000';
-    ctx.font = '700 42px "Cormorant Garamond", serif';
+    ctx.font = '700 54px "Cormorant Garamond", serif';
     ctx.fillText('T A N D A  K A S I H', w / 2, 180);
 
     ctx.fillStyle = '#3A2C28';
-    ctx.font = 'italic 38px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 275, w * 0.80, 50);
+    ctx.font = 'italic 52px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 275, w * 0.76, 66);
 
     ctx.fillStyle = '#1b3e7e';
-    ctx.font = '700 44px "Cormorant Garamond", serif';
-    ctx.fillText('BANK MANDIRI', w / 2, 515);
+    ctx.font = '700 56px "Cormorant Garamond", serif';
+    ctx.fillText('BANK MANDIRI', w / 2, 545);
 
     ctx.fillStyle = '#2B1700';
-    ctx.font = '700 76px "Cormorant Garamond", serif';
-    ctx.fillText('1410019016658', w / 2, 635);
+    ctx.font = '700 88px "Cormorant Garamond", serif';
+    ctx.fillText('1410019016658', w / 2, 665);
 
-    ctx.font = '700 38px "Cormorant Garamond", serif';
-    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 720);
+    ctx.font = '700 46px "Cormorant Garamond", serif';
+    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 750);
   });
 
   let copyBtnLabel = 'SALIN REKENING';
@@ -547,25 +577,26 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#F5F5DC';
-    ctx.font = '700 44px "Cormorant Garamond", serif';
+    ctx.font = '700 50px "Cormorant Garamond", serif';
     ctx.fillText(copyBtnLabel, w / 2, h / 2 + 2);
   });
 
   // Station 5: Upper Velvet Chandelier Canopy — Doa & Harapan
   makeTextPlane(m2Group, 1400, 1100, 3.85, 3.02, 0.0, 3.20, -47.4, 0, (ctx, w, h) => {
+    drawDarkCard(ctx, w, h, 0.80);
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(15, 8, 3, 0.96)';
     ctx.shadowBlur = 24;
     ctx.fillStyle = '#C2A265';
-    ctx.font = '700 44px "Cormorant Garamond", serif';
+    ctx.font = '700 56px "Cormorant Garamond", serif';
     ctx.fillText('D O A  &  H A R A P A N', w / 2, 160);
 
     ctx.fillStyle = '#F5F5DC';
-    ctx.font = 'italic 50px "Cormorant Garamond", serif';
+    ctx.font = 'italic 64px "Cormorant Garamond", serif';
     const ny = drawWrapped(
       ctx,
       'Merupakan sebuah kehormatan besar bagi kami untuk merayakan hari istimewa ini bersama orang-orang terkasih. Atas kehadiran serta doa restu yang tulus, kami menghaturkan terima kasih yang sebesar-besarnya.',
-      w / 2, 290, w * 0.84, 72
+      w / 2, 290, w * 0.76, 88
     );
 
     ctx.fillStyle = '#C2A265';
@@ -644,6 +675,15 @@
     [5.2, 3.0, -46.5, 1.8], [5.9, 2.2, -46.5, 1.8], [-6.2, 2.4, -46.4, 1.6],
     [0.0, 4.5, -34.0, 4.5]
   ];
+  // Phase 1: warm lamp halos just behind each Moment 2 text station, so the
+  // light text sits on light instead of on busy dark velvet. Sized a little
+  // larger than their text panel so a soft rim shows around the dark card.
+  // (z is just behind the text plane, in front of the wall behind it.)
+  addTextHalo(m2Group, 5.6, 2.6, 0.0, 2.85, -35.65, 0.50);   // Our Moments
+  addTextHalo(m2Group, 4.8, 4.2, 4.4, 1.05, -47.65, 0.55);   // Resepsi
+  addTextHalo(m2Group, 3.6, 4.2, -4.38, 0.30, -47.52, 0.35); // Tanda Kasih (light plaque: gentler)
+  addTextHalo(m2Group, 5.2, 4.2, 0.0, 3.20, -47.55, 0.55);   // Doa & Harapan
+
   const m2Glows = m2GlowDefs.map(([x, y, z, s], idx) => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: glowTex, transparent: true, opacity: 0.44, blending: THREE.AdditiveBlending, depthWrite: false
@@ -1163,6 +1203,11 @@
       const f = 0.88 + 0.12 * Math.sin(wc * 5.4 + g.phase) + 0.06 * Math.cos(wc * 11.2 + g.phase);
       g.sp.scale.set(g.base * f, g.base * f, 1);
       g.sp.material.opacity = 0.42 * f;
+    });
+
+    // Text halos breathe very gently so reading stays calm
+    textHalos.forEach(g => {
+      g.mat.opacity = g.baseOp * (0.96 + 0.04 * Math.sin(wc * 2.2 + g.phase));
     });
 
     const posAttr = mGeo.attributes.position;
