@@ -129,11 +129,13 @@
     { t:  0.0, fog: '#EDE4D3', bg: '#FAF6EE', wall: '#F8F3EA', floor: '#EFE5D4', ceil: '#FAF6EE', glow: '#FFE7BD', dark: 0.0 },
     { t: 15.5, fog: '#ECE2CE', bg: '#F8F2E4', wall: '#F5EEE0', floor: '#EDE2CF', ceil: '#F8F2E7', glow: '#FFE6B8', dark: 0.0 },
     // M2 lifted ~22% (rev(m2)): walls/floor/fog readable, still far darker than M1.
-    { t: 22.0, fog: '#472B21', bg: '#362018', wall: '#865547', floor: '#6E4834', ceil: '#604236', glow: '#FFCEA0', dark: 0.72 },
-    { t: 33.5, fog: '#3E261D', bg: '#2E1C16', wall: '#7C4E41', floor: '#694432', ceil: '#5C3E33', glow: '#FFDA9E', dark: 0.85 },
-    { t: 45.0, fog: '#362E26', bg: '#29221C', wall: '#715C48', floor: '#5F4837', ceil: '#524438', glow: '#D9F0C7', dark: 0.88 },
-    { t: 52.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#5A2430', floor: '#70303C', ceil: '#2A0F14', glow: '#FFE6A3', dark: 1.0 },
-    { t: 60.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#5A2430', floor: '#70303C', ceil: '#2A0F14', glow: '#FFE6A3', dark: 1.0 }
+    // rev(mood): M2 + finale wall/floor/ceil x0.80 -- moody darkness with pools
+    // of light; M1 stops untouched, fog/bg/glow/dark untouched.
+    { t: 22.0, fog: '#472B21', bg: '#362018', wall: '#6B4439', floor: '#583A2A', ceil: '#4D352B', glow: '#FFCEA0', dark: 0.72 },
+    { t: 33.5, fog: '#3E261D', bg: '#2E1C16', wall: '#633E34', floor: '#543628', ceil: '#4A3229', glow: '#FFDA9E', dark: 0.85 },
+    { t: 45.0, fog: '#362E26', bg: '#29221C', wall: '#5A4A3A', floor: '#4C3A2C', ceil: '#42362D', glow: '#D9F0C7', dark: 0.88 },
+    { t: 52.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 },
+    { t: 60.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 }
   ].map(c => ({
     t: c.t,
     fog: new THREE.Color(c.fog),
@@ -675,9 +677,19 @@
     ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
     ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 54);
   });
+  // rev(mood): warm ambience glow behind the QS mirror, riding its fade --
+  // the mirror appears with its own pool of light; between moments the room
+  // stays dark. Sprite faces the camera; the opaque mirror occludes its
+  // centre, so only the halo ring shows around the mirror.
+  const qsGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  qsGlow.position.set(-3.9, 0.9, -7.3);
+  qsGlow.scale.set(4.6, 4.6, 1);
+  m1Group.add(qsGlow);
   // Round-2: QS mirror fades in as the camera approaches its moment (2.5s)
   // and out as it leaves (9.5s) — no spoiler from the doorway.
-  registerFloatFade([qsMirrorMesh, qsText.mesh], 1.5, 2.5, 9.5, 10.5);
+  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], 1.5, 2.5, 9.5, 10.5);
 
   // Right Wing Conservatory: Limestone Akad Pedestal
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
@@ -1086,8 +1098,9 @@
 
   // Warm halo already anchored the card at ~1.5x its size; strengthened to match
   // the enlarged card below instead of adding a duplicate sprite.
+  // rev(mood): 0.60 -> 0.70 -- the darkened finale needs a stronger anchor.
   const finaleHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex, transparent: true, opacity: 0.60, blending: THREE.AdditiveBlending, depthWrite: false
+    map: glowTex, transparent: true, opacity: 0.70, blending: THREE.AdditiveBlending, depthWrite: false
   }));
   finaleHalo.position.set(0.0, -0.45, -0.45);
   finaleHalo.scale.set(5.0, 5.8, 1);
@@ -1130,8 +1143,24 @@
 
   const m2GlowDefs = [
     [-3.5, 0.4, -21.0, 2.4], [3.5, 0.4, -24.0, 2.4], [-3.5, 0.4, -27.0, 2.4], [3.5, 0.4, -30.0, 2.4],
-    [0.0, 1.0, -35.8, 3.2], [3.4, 0.6, -37.2, 2.8], [-3.4, 0.6, -37.2, 2.8],
+    [0.0, 1.0, -35.8, 3.2], [3.4, 0.6, -37.2, 2.8], [-3.55, 0.3, -40.0, 6.0],
     [0.0, 1.2, -45.2, 3.2], [0.0, 1.8, -55.0, 4.8]
+  ];
+  // rev(mood): the kasih glow (idx 6) sits BEHIND the whole plaque
+  // (z -40.0, 2.7 behind the plaque plane, scale 6.0 -- larger than the
+  // 3.25x5.40 plaque) so it reads as a room halo, NOT a glow on the panel
+  // (that read as a maroon oval and was removed in the follow-up).
+  // rev(mood): every M2 glow rides its moment's fade -- calendar, plaques,
+  // closing mirror and finale glows appear with their element and die with
+  // it, so the darkened room reads as pools of light instead of empty space.
+  // (Gallery glows already fade per-mirror since the follow-up.)
+  const GLOW_FADE_WINDOWS = [
+    ...GALLERY_FADE_WINDOWS,
+    [34.0, 35.0, 39.0, 40.0],   // 4: calendar
+    [38.0, 39.0, 42.5, 43.5],   // 5: resepsi plaque
+    [41.5, 42.5, 46.0, 47.0],   // 6: kasih plaque
+    [45.0, 46.0, 51.5, 52.5],   // 7: closing mirror
+    [50.5, 51.5, 57.5, 58.5]    // 8: finale
   ];
   const m2Glows = m2GlowDefs.map(([x, y, z, s], idx) => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -1141,7 +1170,7 @@
     // Follow-up: the first four glows sit exactly at the gallery mirrors --
     // without a fade they would telegraph the mirror positions from the
     // threshold even once the mirrors themselves fade per-mirror.
-    return { sp, base: s, phase: idx * 1.1, fadeWin: idx < 4 ? GALLERY_FADE_WINDOWS[idx] : null };
+    return { sp, base: s, phase: idx * 1.1, fadeWin: GLOW_FADE_WINDOWS[idx] };
   });
 
   const MOTE_COUNT = 260;
@@ -1853,8 +1882,9 @@
       const f = prefersReducedMotion ? 0.94 : (0.88 + 0.12 * Math.sin(wc * 5.4 + g.phase));
       g.sp.scale.set(g.base * f, g.base * f, 1);
       g.sp.material.color.copy(temp.glow);
-      // Follow-up: gallery glows fade with their mirror (same window); the
-      // other glows (calendar, plaques, closing, finale) stay always-on.
+      // rev(mood): every glow rides its moment's fade window (gallery glows
+      // per-mirror since the follow-up); no M2 glow stays always-on, so
+      // nothing telegraphs a moment from afar.
       const fo = g.fadeWin ? smoothstep(g.fadeWin[0], g.fadeWin[1], simTime) * (1 - smoothstep(g.fadeWin[2], g.fadeWin[3], simTime)) : 1;
       g.sp.material.opacity = 0.42 * f * fo;
       g.sp.visible = fo > 0.015;
