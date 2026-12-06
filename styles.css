@@ -120,6 +120,17 @@ html, body {
   /* rev(r12): frameless (LESS UI) -- no border/background pill; the text
      alone shows, kept readable by the text-shadow. Padding kept so the
      tap target stays generous. */
+  /* rev(r13): r12 deleted the pill declarations above but wrote no
+     explicit neutrals, so the browser's user-agent default button face
+     (white/grey pill + grey border) showed through. Mirror #btn-replay:
+     neutralise it explicitly, incl. the iOS appearance guard. */
+  border: none;
+  background: transparent;
+  background-image: none;
+  border-radius: 0;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
   color: var(--cream);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6), 0 0 12px rgba(0, 0, 0, 0.4);
   font-family: var(--font-body);
