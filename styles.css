@@ -117,12 +117,11 @@ html, body {
   left: 14px;
   z-index: 21;
   padding: 8px 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(194, 162, 101, 0.65);
-  background: rgba(58, 43, 30, 0.84);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  /* rev(r12): frameless (LESS UI) -- no border/background pill; the text
+     alone shows, kept readable by the text-shadow. Padding kept so the
+     tap target stays generous. */
   color: var(--cream);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6), 0 0 12px rgba(0, 0, 0, 0.4);
   font-family: var(--font-body);
   font-size: var(--fs-kicker);
   font-weight: 700;
@@ -130,7 +129,6 @@ html, body {
   text-transform: uppercase;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow: 0 6px 16px rgba(58, 43, 30, 0.22);
 }
 
 /* =========================================================================
@@ -971,7 +969,12 @@ html, body {
 
 #gesture-hint {
   position: absolute;
-  top: 14px;
+  /* rev(r12): moved down (top 14px -> 52px) so it never overlaps the
+     #state-toast ("Jeda") label at top 16px -- the two are centred on
+     the same axis and used to sit on top of each other when the tour
+     was paused in its first ~5s. Toast occupies ~16-41px; the hint at
+     52px leaves a clear ~11px gap. */
+  top: 52px;
   bottom: auto;
   left: 50%;
   transform: translateX(-50%);
@@ -979,12 +982,10 @@ html, body {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--cream);
-  background: rgba(58, 43, 30, 0.80);
+  /* rev(r12): frameless (LESS UI) -- no border/background pill; the text
+     alone shows, kept readable by the text-shadow. Padding kept. */
   padding: 4px 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(194, 162, 101, 0.42);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6), 0 0 12px rgba(0, 0, 0, 0.4);
   white-space: nowrap;
   opacity: 0;
   transition: opacity 0.4s ease;
@@ -1001,10 +1002,12 @@ html, body {
   transform: translateX(-50%);
   z-index: 22;
   padding: 4px 14px;
-  border-radius: 999px;
-  background: rgba(58, 43, 30, 0.86);
-  border: 1px solid rgba(194, 162, 101, 0.50);
+  /* rev(r12): frameless (LESS UI) -- no border/background pill; the text
+     alone shows ("Jeda", "Putar", and the other transient labels),
+     kept readable by the text-shadow. Padding kept. Position unchanged
+     (top 16px); the gesture hint moved down instead (see #gesture-hint). */
   color: var(--gold);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6), 0 0 12px rgba(0, 0, 0, 0.4);
   font-size: var(--fs-kicker);
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1346,6 +1349,17 @@ html, body {
   bottom: 14px;
   right: 14px;
   z-index: 19;
+  /* rev(r12): frameless (LESS UI) -- the frame comes from
+     .btn-editorial.ghost, which is shared with #end-copy-rek and
+     #btn-wa-rsvp, so strip it here only (the shared class is untouched).
+     The end sheet behind it is dark espresso, so the starlight text
+     stays readable with the text-shadow. */
+  border: none;
+  background: transparent;
+  background-image: none;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6), 0 0 12px rgba(0, 0, 0, 0.4);
 }
 
 .rsvp-note {
