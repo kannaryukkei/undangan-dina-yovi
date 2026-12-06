@@ -1327,7 +1327,13 @@
   const bellPivot = new THREE.Group(); bellPivot.position.set((544 - 384) * DOOR_SCALE, (688 - 462) * DOOR_SCALE, 6.08); scene.add(bellPivot);
   const bellMesh = new THREE.Mesh(new THREE.PlaneGeometry(bellW, bellH), new THREE.MeshBasicMaterial({ map: loadTex('assets/bell.png'), transparent: true, alphaTest: 0.02 }));
   bellMesh.position.set(0, -bellH * 0.44, 0); bellPivot.add(bellMesh);
-  const bellWorldCenter = new THREE.Vector3(bellPivot.position.x, bellPivot.position.y - bellH * 0.52, bellPivot.position.z);
+  // fix(bell): anchor = the brass bell BODY's visual centre, not the plane's.
+  // bell.png body spans texture rows ~335-515 of 600 (centre ~0.708 down);
+  // the plane's top sits +0.06*bellH above the pivot, so the body centre is
+  // (0.708-0.06) = 0.65*bellH below it. The old 0.52 put the hotspot/bubble
+  // ~20px above the bell's visual centre, so the bubble's gold border nearly
+  // coincided with the hotspot's own gold ring (the clash the user saw).
+  const bellWorldCenter = new THREE.Vector3(bellPivot.position.x, bellPivot.position.y - bellH * 0.65, bellPivot.position.z);
 
   // =========================================================================
   // 7. 66.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!)
