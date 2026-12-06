@@ -800,9 +800,28 @@
   }
 
   // ZONE 2B: CEREMONIAL PAVILION — OPAQUE SAVE THE DATE MONOLITH + RESEPSI SATIN TABLE + TANDA KASIH MANDIRI
-  const pavBackMat = new THREE.MeshBasicMaterial({ map: wallMaroonTex, color: 0x5A342B }); // lifted ~22% (rev(m2))
-  const pavBackWall = new THREE.Mesh(new THREE.BoxGeometry(3.85, 5.10, 0.24), pavBackMat);
+  // Slim soft-edged pillar behind the transparent calendar (was a hard 3.85-wide
+  // box that read as a rectangle and killed the calendar's transparency): the
+  // radial falloff dissolves the pillar into the fog instead of ending in a line.
+  // Core colour matches the lifted wall tint 0x5A342B (rev(m2)); opaque across the
+  // calendar's text area, fading to fully transparent at every edge.
+  const pavBackTex = makeCanvasTex(256, 512, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(0.58, 1.0);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 220);
+    g.addColorStop(0.0, 'rgba(90, 52, 43, 1)');
+    g.addColorStop(0.80, 'rgba(90, 52, 43, 1)');
+    g.addColorStop(1.0, 'rgba(90, 52, 43, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(-w, -h, w * 2, h * 2);
+    ctx.restore();
+  });
+  const pavBackMat = new THREE.MeshBasicMaterial({ map: pavBackTex, transparent: true, alphaTest: 0.05, depthWrite: true });
+  const pavBackWall = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 5.10), pavBackMat);
   pavBackWall.position.set(0.0, 0.10, -36.12);
+  pavBackWall.renderOrder = 2;
   m2Group.add(pavBackWall);
   addPlane(m2Group, 'assets/monogram_zd_gold.png', 1.24, 1.18, 0.0, 2.38, -35.80, { alphaTest: 0.05, depthWrite: false, renderOrder: 12 });
   let calAnimPhase = 0;
@@ -1014,11 +1033,13 @@
   starryDome.position.set(0, 1.0, 0);
   finaleGroup.add(starryDome);
 
+  // Warm halo already anchored the card at ~1.5x its size; strengthened to match
+  // the enlarged card below instead of adding a duplicate sprite.
   const finaleHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex, transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false
+    map: glowTex, transparent: true, opacity: 0.60, blending: THREE.AdditiveBlending, depthWrite: false
   }));
   finaleHalo.position.set(0.0, -0.45, -0.45);
-  finaleHalo.scale.set(4.5, 5.2, 1);
+  finaleHalo.scale.set(5.0, 5.8, 1);
   finaleGroup.add(finaleHalo);
 
   // Soft twilight starlight pool ground so sky dome blends into floor without horizontal brown cut line
@@ -1029,15 +1050,15 @@
   finalePool.renderOrder = 3;
   finaleGroup.add(finalePool);
 
-  // Feathered starlight couple card (pre-masked seamless indigo starfield glow — ZERO hard rectangle line!)
-  addPlane(finaleGroup, 'assets/crop-finale-couple-900x1200.webp', 2.68, 3.57, 0.0, -0.38, -0.15, {
+  // Feathered starlight couple card (pre-masked seamless maroon starfield glow — ZERO hard rectangle line!)
+  addPlane(finaleGroup, 'assets/crop-finale-couple-900x1200.webp', 3.00, 4.00, 0.0, -0.38, -0.15, {
     transparent: true, alphaTest: 0.04, depthWrite: true, renderOrder: 7
   });
-  addPlane(finaleGroup, 'assets/swans_finale.png', 2.75, 1.22, 0.0, -2.02, 1.75, {
+  addPlane(finaleGroup, 'assets/swans_finale.png', 2.75, 1.22, 0.0, -2.02, 1.30, {
     transparent: true, alphaTest: 0.04, depthWrite: false, renderOrder: 9
   });
-  addPlane(finaleGroup, 'assets/botanical_altar_white.png', 2.20, 3.25, -2.75, groundY(3.25, 0.25), -0.3, { rotY: 0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-  addPlane(finaleGroup, 'assets/botanical_berry_plinth.png', 2.25, 2.88, 2.75, groundY(2.88, 0.25), -0.3, { rotY: -0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  addPlane(finaleGroup, 'assets/botanical_altar_white.png', 2.20, 3.25, -2.35, groundY(3.25, 0.25), -0.3, { rotY: 0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  addPlane(finaleGroup, 'assets/botanical_berry_plinth.png', 2.25, 2.88, 2.35, groundY(2.88, 0.25), -0.3, { rotY: -0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
