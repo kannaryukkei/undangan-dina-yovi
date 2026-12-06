@@ -708,8 +708,10 @@
   // Threshold Portal Centerpiece (Couple Standing + Personal Doa Cloud)
   const thresholdGroup = new THREE.Group();
   scene.add(thresholdGroup);
+  // Soft warm glow framing the threshold couple photo (reuses glowTex; the
+  // solid gold panel behind the photo was removed -- see below).
   const coupleHaloMat = new THREE.MeshBasicMaterial({
-    map: glowTex, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false
+    map: glowTex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false
   });
   const coupleHalo = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5.2), coupleHaloMat);
   coupleHalo.position.set(0.0, -1.35, -15.72);
@@ -717,26 +719,18 @@
   thresholdGroup.add(coupleHalo);
 
   // Round-2: threshold couple photo enlarged ~15% (2.72x3.84 -> 3.13x4.42;
-  // fits the 3.30-wide frame at its station, z=-9.8) with a thin gold frame
-  // backing behind it so it reads as a distinct framed object. NOTE: the
-  // photo is a transparent cutout, so the gold shows through its clear areas
-  // as a gold backdrop panel behind the couple, not just a border.
-  // Fix(threshold): the cutout's real silhouette is only 2.42 x 3.58 (opaque
-  // x 0.114-0.886, y 0.115-0.926 of the 808x1088 image; centre 0.09 below the
-  // photo centre), so the old 3.37 x 4.66 backing read as a big flat gold
-  // block. The backing is now 2.66 wide (silhouette + 0.12 border each side)
-  // and runs from 0.12 above the heads down to the floor (bottom -3.82, the
-  // same 0.02 sink as the photo) so it hugs the couple like a thin frame on
-  // a small plinth base and never floats. A literal 3.82-tall backing centred
-  // on the silhouette would float 0.19 above the floor (feet sit at -3.49).
+  // fits the 3.30-wide frame at its station, z=-9.8). NOTE: the photo is a
+  // transparent cutout, so any solid rectangular backing behind it shows
+  // through its clear areas as a big flat gold panel -- a rectangle can
+  // never hug the irregular 2.42 x 3.58 silhouette (live check of 5b3bdfe0
+  // confirmed even the tightened 2.66 x 4.05 backing still read as a gold
+  // block). The solid gold backing was therefore removed entirely (user's
+  // choice) and the couple is now framed only by the soft warm glow of
+  // coupleHalo above: a radial gradient fading to transparent at every
+  // edge, no hard rectangle.
   const coupleMesh = addPlane(thresholdGroup, 'assets/couple_standing.webp', 3.13, 4.42, 0.0, groundY(4.42, 0.02), -15.55, {
     transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, renderOrder: 6
   });
-  const coupleBackingMat = new THREE.MeshBasicMaterial({ color: 0xE9C97B, side: THREE.DoubleSide, transparent: true });
-  const coupleBacking = new THREE.Mesh(new THREE.PlaneGeometry(2.66, 4.05), coupleBackingMat);
-  coupleBacking.position.set(0.0, -1.79, -15.58);
-  coupleBacking.renderOrder = 5;
-  thresholdGroup.add(coupleBacking);
   // Heavy Parting Velvet Portal Curtains shielding Room 2 until crossing Threshold (t = 18.0..21.8)
   const portalVeilTex = loadTex('assets/m2_wall_maroon.jpg');
   const portalCurtainMatL = new THREE.MeshBasicMaterial({ map: portalVeilTex, color: 0x62362E, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true });
@@ -1785,11 +1779,9 @@
 
     // Round-2: threshold photo also fades IN on approach (14.5-15.5s) so it is
     // not visible from the doorway; it still fades out as the camera passes
-    // through the portal (pose.z), and the gold backing follows the photo.
+    // through the portal (pose.z), and the soft glow follows the photo.
     coupleMesh.material.opacity = smoothstep(-19.2, -16.2, pose.z) * smoothstep(14.5, 15.5, simTime);
-    coupleBackingMat.opacity = coupleMesh.material.opacity;
-    coupleBacking.visible = coupleMesh.material.opacity > 0.015;
-    coupleHaloMat.opacity = 0.68 * coupleMesh.material.opacity;
+    coupleHaloMat.opacity = 0.35 * coupleMesh.material.opacity;
     const portalOpen = smoothstep(-10.2, -16.2, pose.z);
     portalCurtainL.position.x = -(2.2 + portalOpen * 5.6);
     portalCurtainR.position.x =  (2.2 + portalOpen * 5.6);
