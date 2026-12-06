@@ -327,7 +327,22 @@
   // (up to ~15% at 2.9 units, dimmed) but it sits off-frame at every
   // station, so no spoiler. The fade is SEEN during the approach and the
   // departure, in frame, instead of finishing before the camera arrives
-  // (the time windows it replaces). The mesh is hidden while fully faded
+  // (the time windows it replaces). rev(r11): that r10 retune made it
+  // WORSE on the phone -- the fades vanished almost entirely. A sim of
+  // the real camera path (33 keyframes, portrait 9:16, FOV 54 deg)
+  // measured it: the visible fade (element prominent in frame AND
+  // 0.2 < op < 0.8) was 0.00-0.25s at every station (finale 0.70s) --
+  // the in-band is crossed at 2-6 u/s so op goes 0.2->0.8 in ~0.2s
+  // BEFORE the element is prominent, and the 0.3-wide out-band dissolves
+  // in ~0.1s AFTER the camera has already turned away. The distance fade
+  // therefore stays ONLY as the anti-spoiler safety net, and a dwell TIME
+  // ENVELOPE does the visible work: `timeEnv` = [tIn0, tIn1, tOut0, tOut1];
+  // op is multiplied by smoothstep(tIn0, tIn1, t) * (1 -
+  // smoothstep(tOut0, tOut1, t)), so each group ramps 0->1 over
+  // [arrive-0.3, arrive+0.7] and 1->0 over [leave-0.7, leave+0.3] -- both
+  // fades happen IN FRAME, at the dwell, while the camera sits and faces
+  // the element. Simulated visible fade with the envelope: 0.83s at
+  // every station (0.42s in + 0.42s out). The mesh is hidden while fully faded
   // so it cannot catch raycasts or cost a draw call. Materials get
   // transparent:true so opacity takes effect (each mesh already owns its
   // material -- no cloning). `timeOut` is an optional {t0, t1} time-based
@@ -351,7 +366,7 @@
       m.material.transparent = true;
       items.push({ mesh: m, mat: m.material, base: m.material.opacity, baseColor: m.material.color ? m.material.color.clone() : null, dim });
     }
-    if (items.length) floatFades.push({ items, anchor, group: opts.group || null, timeOut: opts.timeOut || null, latchAfter: opts.latchAfter || null, op: 0, prevDist: null });
+    if (items.length) floatFades.push({ items, anchor, group: opts.group || null, timeOut: opts.timeOut || null, latchAfter: opts.latchAfter || null, timeEnv: opts.timeEnv || null, op: 0, prevDist: null });
   }
 
   function makeTextPlane(parent, cw, ch, worldW, worldH, x, y, z, rotY, drawFn, fadeOpts = null) {
@@ -736,7 +751,7 @@
   // to the bride/groom -- seen in frame, instead of a time window that
   // finished before the camera arrived. No dimming (M1 -- the dimming
   // applies to Room 2 only).
-  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], new THREE.Vector3(-1.1, 0.70, -1.0), false, { group: 'qs' });
+  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], new THREE.Vector3(-1.1, 0.70, -1.0), false, { group: 'qs', timeEnv: [3.9, 4.9, 7.1, 8.1] });
 
   // Right Wing Conservatory: Limestone Akad Pedestal
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
@@ -933,12 +948,15 @@
   // the old time windows, which each finished ~1s BEFORE the camera arrived
   // at that mirror's station (browser checks were fooled: the camera passing
   // mirrors in sequence looks identical with or without fades).
+  // rev(r11): dwell time envelopes (see registerFloatFade) -- in
+  // [arr-0.3, arr+0.7], out [leave-0.7, leave+0.3] per mirror.
+  const GAL_ENVS = [[24.9, 25.9, 26.7, 27.7], [28.5, 29.5, 29.9, 30.9], [31.5, 32.5, 32.9, 33.9], [34.5, 35.5, 35.9, 36.9]];
   GALLERY_FRAMES.forEach((gf, i) => {
     registerFloatFade([
       addPlane(m2Group, silverFrameTex, 2.52, 3.14, gf.x, 0.35, gf.z - 0.04, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 4 }),
       addPlane(m2Group, gf.photo, 2.18, 2.72, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }),
       addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79)
-    ], new THREE.Vector3(...gf.cam), true, { group: 'gal' + (i + 1) });
+    ], new THREE.Vector3(...gf.cam), true, { group: 'gal' + (i + 1), timeEnv: GAL_ENVS[i] });
   });
 
   // ZONE 2B: CEREMONIAL PAVILION — OPAQUE SAVE THE DATE MONOLITH + RESEPSI SATIN TABLE + TANDA KASIH MANDIRI
@@ -1032,7 +1050,7 @@
   // so latching at 44.0 is invisible and the calendar can never
   // reappear afterwards. Its normal appearance at its own station
   // (t 37-41) is untouched; the glow rides the same latched value.
-  registerFloatFade([calendarMirrorCue.mesh, calMonogram], new THREE.Vector3(0.0, 0.15, -30.0), true, { group: 'cal', latchAfter: 44.0 });
+  registerFloatFade([calendarMirrorCue.mesh, calMonogram], new THREE.Vector3(0.0, 0.15, -30.0), true, { group: 'cal', latchAfter: 44.0, timeEnv: [37.9, 38.9, 39.9, 40.9] });
 
   // Right Ceremonial Wing (x = +3.5, z = -37.2, rotY = -0.34): Draped Espresso Satin Table beside Opaque Cream Resepsi Stationery Plaque
   addPlane(m2Group, 'assets/botanical_espresso_table.webp', 2.55, 3.19, 5.15, groundY(3.19, 0.02), -37.8, { rotY: -0.36, alphaTest: 0.22, depthWrite: true, renderOrder: 5 }); // thinned x0.75 (rev(m2))
@@ -1072,7 +1090,7 @@
   }), 8);
   // rev(r3): Resepsi plaque + button ride the distance fade (anchor: the
   // resepsi dwell camera pose).
-  registerFloatFade([resepsiPlaque.mesh, btnMaps3D.mesh], new THREE.Vector3(1.45, 0.15, -31.2), true, { group: 'res' });
+  registerFloatFade([resepsiPlaque.mesh, btnMaps3D.mesh], new THREE.Vector3(1.89, 0.18, -32.61), true, { group: 'res', timeEnv: [41.7, 42.7, 45.3, 46.3] });
 
   // Left Ceremonial Wing (x = -3.5, z = -37.2, rotY = +0.34): Botanical Ivory Gift Backdrop + Mandiri Plaque + Clickable Copy
   const kasihPlaqueMesh = addPlane(m2Group, 'assets/mandiri_plaque_smoked.webp', 3.25, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
@@ -1178,7 +1196,7 @@
   m2Group.add(kasihRing);
   // rev(r3): plaque + text + button + ring ride the distance fade (anchor:
   // the kasih dwell camera pose).
-  registerFloatFade([kasihPlaqueMesh, kasihText.mesh, btnCopy3D.mesh, kasihRing], new THREE.Vector3(-1.35, 0.15, -31.8), true, { group: 'kasih' });
+  registerFloatFade([kasihPlaqueMesh, kasihText.mesh, btnCopy3D.mesh, kasihRing], new THREE.Vector3(-1.35, 0.15, -31.8), true, { group: 'kasih', timeEnv: [47.1, 48.1, 48.7, 49.7] });
 
   // ZONE 2C: CLOSING SILVER MIRROR UNDER GREEN GLASS FLOWER LAMP + SHEER LACE CURTAINS (kak_dina Slide 8!)
   const closingMirrorGroup = new THREE.Group();
@@ -1187,41 +1205,43 @@
   addPlane(closingMirrorGroup, 'assets/closing_mirror_lace.webp', 5.2, 6.4, 0.0, 0.35, 0.0, {
     transparent: true, alphaTest: 0.04, depthWrite: true, renderOrder: 6
   });
-  // rev(r8): ROUNDED-RECTANGLE backdrop (replaces the r7 ellipse). The user
-  // asked for a BOX following the illustrated picture frame's inner
-  // opening, not a round shape. The mirror's inner opening measures
-  // x 0.234-0.772 / y 0.316-0.881 of the image (2.80 x 3.62 world on the
-  // 5.2 x 6.4 plane, centre (0.02, -0.28) in group coords), so the rect is
-  // 2.7 x 3.45 at (0.02, -0.25, 0.04) -- fully inside the opening with a
-  // small margin on every side, never touching the silver lace frame.
-  // Corners slightly rounded (r 0.12 in unit space); the same radial
-  // gradient as the ellipse feathers the edges to fully transparent at the
-  // rim, so no hard edge can read as overlapping the frame. Dark maroon
-  // family (#2A0F14 -> #1F0B10 -> #1A0A0C, as before -- no green), no
-  // border, no shimmer. The opaque core (gradient to 0.62) covers the
-  // text block (~1.65 x 1.9) with room to spare. Same depth (0.04,
-  // between mirror z 0 and text z 0.06), same fade wiring, same colours;
-  // text unchanged. rev(r10): the rect STILL read as round on the phone
-  // -- the radial gradient faded the sides out well before the rect's
-  // boundary, so the visible shape was a blob. Now unmistakably a box:
-  // corners squarer (r 0.12 -> 0.06) and the gradient steepened
-  // (opaque core to 0.86, edge fade only 0.86-1.00), so the sides read
-  // as clean straight lines. Size/position/depth unchanged.
+  // rev(r11): RECTANGULAR backdrop -- the r8/r10 "rectangle" was still a
+  // RADIAL gradient clipped to a roundRect, so the visible dark region
+  // was always a disc (the gradient falls off toward the sides/top long
+  // before the rect's boundary) no matter the stops or corner radius.
+  // Now the alpha is a true rounded-rectangle SIGNED DISTANCE function,
+  // computed per pixel (ImageData, 512x640): opaque inside the rect,
+  // fading to transparent only in a short 14px band OUTSIDE its
+  // boundary, so the visible shape has straight vertical sides, a
+  // straight top/bottom, and squarer corners (r 15px). The colour is a
+  // rectangular (Chebyshev) falloff #2A0F14 -> #1F0B10 -> #1A0A0C, so
+  // the tint follows the rect, not a circle. Same plane (2.7 x 3.45 at
+  // (0.02, -0.25, 0.04)), fully inside the frame opening, same depth
+  // (0.04), same dark maroon, no green/border/shimmer, same fade wiring,
+  // text unchanged. Verified by replicating the SDF in Python/PIL:
+  // alpha stays 1 across the FULL width at mid-height and the FULL
+  // height at mid-width (a radial gradient would fall off).
   const closingBackdropTex = makeCanvasTex(512, 640, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.save();
-    ctx.translate(w / 2, h / 2);
-    ctx.scale(w / 2 * 0.98, h / 2 * 0.98);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0.00, 'rgba(42, 15, 20, 1)');
-    g.addColorStop(0.86, 'rgba(31, 11, 16, 1)');
-    g.addColorStop(0.94, 'rgba(26, 10, 12, 0.85)');
-    g.addColorStop(1.00, 'rgba(26, 10, 12, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.roundRect(-1, -1, 2, 2, 0.06);
-    ctx.fill();
-    ctx.restore();
+    const cx = w / 2, cy = h / 2, hw = w / 2 * 0.98, hh = h / 2 * 0.98;
+    const R = 15, F = 14; // corner radius px, edge fade band px
+    const img = ctx.createImageData(w, h);
+    const px = img.data;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = Math.abs(x + 0.5 - cx) - (hw - R);
+        const dy = Math.abs(y + 0.5 - cy) - (hh - R);
+        const qx = Math.max(dx, 0), qy = Math.max(dy, 0);
+        const d = Math.sqrt(qx * qx + qy * qy) + Math.min(Math.max(dx, dy), 0) - R;
+        let a = 1;
+        if (d > 0) { if (d >= F) a = 0; else { const t = d / F; a = 1 - t * t * (3 - 2 * t); } }
+        // rectangular colour falloff: 0 centre -> 1 edge (Chebyshev)
+        const tc = Math.min(1, Math.max(Math.abs(x + 0.5 - cx) / hw, Math.abs(y + 0.5 - cy) / hh));
+        const cr = 42 + (26 - 42) * tc, cg = 15 + (10 - 15) * tc, cb = 20 + (12 - 20) * tc;
+        const i = (y * w + x) * 4;
+        px[i] = cr; px[i + 1] = cg; px[i + 2] = cb; px[i + 3] = Math.round(a * 255);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
   });
   addPlane(closingMirrorGroup, closingBackdropTex, 2.7, 3.45, 0.02, -0.25, 0.04, {
     transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 6
@@ -1256,7 +1276,7 @@
   }), 7);
   // rev(r3): closing mirror rides the distance fade (anchor: the closing
   // dwell camera pose).
-  registerFloatFade(closingMirrorGroup.children, new THREE.Vector3(0.0, 0.28, -39.2), true, { group: 'closing' });
+  registerFloatFade(closingMirrorGroup.children, new THREE.Vector3(0.0, 0.28, -39.2), true, { group: 'closing', timeEnv: [51.3, 52.3, 55.9, 56.9] });
   // rev(r3): FAR-END BACKDROP -- with the fades, the rearmost background of
   // Room 2 read empty. Two tall draped curtain panels (the same drape fabric
   // as the entrance archway) flank the closing mirror at z -44, framing it
@@ -1359,7 +1379,7 @@
   // rev(r7): finale exit 63.8-64.5 -> 63.9-64.5 (0.7s -> 0.6s), the same
   // small step as the distance fade-out band; the card is still fully
   // gone 1.5s before the tour ends, so no pop at the end-sheet transition.
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -47.2), true, { group: 'finale', timeOut: { t0: 63.9, t1: 64.5 } });
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -47.2), true, { group: 'finale', timeOut: { t0: 63.9, t1: 64.5 }, timeEnv: [58.7, 59.7, 62.5, 63.5] });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
@@ -1460,7 +1480,7 @@
     { id: 'gallery-3',           tStart: 31.0, tEnd: 34.0, tDwell: 32.4, label: 'Galeri · Jaga Jarak',  pos: [-0.28, 0.20, -22.0], look: [-3.4, 0.20, -27.0] },
     { id: 'gallery-4',           tStart: 34.0, tEnd: 37.0, tDwell: 35.4, label: 'Galeri · Lamaran',     pos: [0.28, 0.20, -25.0],  look: [3.4, 0.20, -30.0] },
     { id: 'wing-savedate',       tStart: 37.0, tEnd: 41.0, tDwell: 38.8, label: 'Save The Date · 14 Ags', pos: [0.0, 0.15, -30.0], look: [0.0, 0.10, -35.9] },
-    { id: 'wing-resepsi',        tStart: 41.0, tEnd: 46.5, tDwell: 42.6, label: 'Resepsi · OLA SPACE',  pos: [1.45, 0.15, -31.2],  look: [3.25, 0.12, -37.0] },
+    { id: 'wing-resepsi',        tStart: 41.0, tEnd: 46.5, tDwell: 42.6, label: 'Resepsi · OLA SPACE',  pos: [1.89, 0.18, -32.61],  look: [3.25, 0.27, -37.0] }, // rev(r11): dolly in -- was 6.09 units from the plaque, now 4.6 (plaque ~63% -> ~82% of frame width); look recentred on the plaque+button group centre
     { id: 'wing-tandakasih',     tStart: 46.5, tEnd: 50.0, tDwell: 48.2, label: 'Tanda Kasih Mandiri',  pos: [-1.35, 0.15, -31.8], look: [-3.45, 0.10, -37.1] },
     { id: 'closing-mirror',      tStart: 50.0, tEnd: 57.5, tDwell: 52.5, label: 'Cermin Terima Kasih',  pos: [0.0, 0.28, -39.2],   look: [0.0, 0.25, -45.2] },
     { id: 'finale-starry',       tStart: 57.5, tEnd: 63.5, tDwell: 60.5, label: 'Starry Sanctuary',     pos: [0.0, -0.05, -47.2],  look: [0.0, -0.25, -55.0] },
@@ -1489,8 +1509,8 @@
     { t: 36.6, x:  0.28, y:  0.20, z: -25.00, lx:  3.40, ly:  0.20, lz: -30.0, door: 1.0, stationId: 'gallery-4' },
     { t: 38.2, x:  0.00, y:  0.15, z: -30.00, lx:  0.00, ly:  0.10, lz: -35.9, door: 1.0, stationId: 'wing-savedate' },
     { t: 40.6, x:  0.00, y:  0.15, z: -30.00, lx:  0.00, ly:  0.10, lz: -35.9, door: 1.0, stationId: 'wing-savedate' },
-    { t: 42.0, x:  1.45, y:  0.15, z: -31.20, lx:  3.25, ly:  0.12, lz: -37.0, door: 1.0, stationId: 'wing-resepsi' },
-    { t: 46.0, x:  1.45, y:  0.15, z: -31.20, lx:  3.25, ly:  0.12, lz: -37.0, door: 1.0, stationId: 'wing-resepsi' },
+    { t: 42.0, x:  1.89, y:  0.18, z: -32.61, lx:  3.25, ly:  0.27, lz: -37.0, door: 1.0, stationId: 'wing-resepsi' },
+    { t: 46.0, x:  1.89, y:  0.18, z: -32.61, lx:  3.25, ly:  0.27, lz: -37.0, door: 1.0, stationId: 'wing-resepsi' },
     { t: 47.4, x: -1.35, y:  0.15, z: -31.80, lx: -3.45, ly:  0.10, lz: -37.1, door: 1.0, stationId: 'wing-tandakasih' },
     { t: 49.4, x: -1.35, y:  0.15, z: -31.80, lx: -3.45, ly:  0.10, lz: -37.1, door: 1.0, stationId: 'wing-tandakasih' },
     { t: 50.4, x: -2.75, y:  0.22, z: -36.40, lx: -0.60, ly:  0.22, lz: -43.5, door: 1.0, stationId: 'closing-mirror' },
@@ -2139,7 +2159,9 @@
       // semi-transparent. rev(r10): fade-in widened to 0.6-3.6 and
       // fade-out narrowed to 0.6-0.9 -- the phone caught neither fade
       // (fade-in too fast, fade-out too slow); see the note above
-      // registerFloatFade for the rates.
+      // registerFloatFade for the rates. rev(r11): the bands stay, but
+      // they are now only the anti-spoiler safety net -- the visible
+      // fade is the dwell TIME ENVELOPE below (f.timeEnv).
       // Direction flips only at dwells (dist ~ 0, op = 1 under either
       // band), so the switch is continuous -- no pop on turnaround.
       const leaving = f.prevDist !== null && dist > f.prevDist;
@@ -2147,6 +2169,9 @@
       const far = leaving ? DIST_FADE_OUT_FAR : DIST_FADE_FAR;
       let op = 1 - smoothstep(DIST_FADE_NEAR, far, dist);
       if (f.timeOut) op *= 1 - smoothstep(f.timeOut.t0, f.timeOut.t1, simTime);
+      // rev(r11): dwell TIME ENVELOPE -- ramps the group in over
+      // [tIn0, tIn1] and out over [tOut0, tOut1] (see registerFloatFade).
+      if (f.timeEnv) op *= smoothstep(f.timeEnv[0], f.timeEnv[1], simTime) * (1 - smoothstep(f.timeEnv[2], f.timeEnv[3], simTime));
       // rev(r10): optional fade-out LATCH -- once simTime passes
       // f.latchAfter the group stays gone even if the camera's path
       // later dips back inside its fade-in band (see the calendar).

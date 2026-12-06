@@ -206,8 +206,8 @@ html, body {
 
 #bell-hotspot {
   position: absolute;
-  width: 74px; /* fallback -- JS overrides from the bell's projected size */
-  height: 84px; /* fallback -- JS overrides (disc x 1.3 / 1.45) */
+  width: 62px; /* rev(r11) fallback -- JS overrides from the bell's projected size; was 74px, which matches the measured ~70px dark circle when the JS sizing had not applied (stale app.js) */
+  height: 69px; /* rev(r11) fallback -- JS overrides (disc x 1.3 / 1.45); was 84px */
   transform: translate(-50%, -45%);
   border-radius: 50%;
   border: none; /* fix(bell): static gold ring removed -- the 74x84px hotspot
@@ -215,10 +215,10 @@ html, body {
     read as a thin static ring hugging the disc edge. Explicit none (not
     deleted): this is a <button>, so the UA default outset border would
     otherwise appear. The ::after ripple is now the single gold outline. */
-  background: radial-gradient(circle, rgba(194, 162, 101, 0.26) 0%, rgba(107, 35, 55, 0.06) 65%, transparent 100%);
+  background: transparent; /* rev(r11): the radial-gradient halo is gone -- it was a suspect for the ~70px circle behind the bell (its footprint matches the measured circle) and it buys nothing: a gold wash over the dark door. The ripple is the only outline now. */
   cursor: pointer;
   pointer-events: auto;
-  animation: bellGlow 2.2s ease-in-out infinite;
+  animation: none; /* rev(r11): bellGlow box-shadow removed -- its 12/22px gold blur sprawled past the small bell; the ripple is the single outline. */
 }
 
 #bell-hotspot::after {
@@ -231,11 +231,7 @@ html, body {
   animation: bellRipple 2.2s ease-out infinite;
 }
 
-@keyframes bellGlow {
-  0%, 100% { box-shadow: 0 0 12px rgba(194, 162, 101, 0.42); }
-  50% { box-shadow: 0 0 22px rgba(194, 162, 101, 0.84); }
-} /* fix(bell): tighter glow (was 18/34px) so the halo does not sprawl
-  past the small projected bell on narrow phones */
+/* rev(r11): @keyframes bellGlow deleted with the animation -- the ripple is the single outline. */
 
 @keyframes bellRipple {
   0% { transform: scale(0.86); opacity: 0.85; }
@@ -260,14 +256,19 @@ html, body {
    font = disc x 0.28, hotspot = disc x 1.3/1.45. The 72px/17px/74x84px
    values below are pre-JS fallbacks only. Ripple peak tightened 1.48 ->
    1.20 and bellGlow blur 18/34 -> 12/22px so neither sprawls past the
-   bell on narrow phones. */
+   bell on narrow phones.
+   rev(r11): fallbacks now MATCH the JS sizes (disc 48px / font 13px /
+   hotspot 62x69px) -- the old 72px/17px/74x84px fallbacks ARE the ~70px
+   dark circle the browser re-check measured (stale app.js, JS sizing
+   never applied: the 17px font is the giveaway). The hotspot gradient
+   and bellGlow are removed outright; the ripple is the single outline. */
 #bell-prompt {
   position: absolute;
   left: 50%;
   top: 0;
   transform: translate(-50%, -50%);
-  width: 72px; /* fallback -- JS overrides from the bell's projected size */
-  height: 72px; /* fallback -- JS overrides (disc = min(bodyW, bodyH) x 1.05) */
+  width: 48px; /* rev(r11) fallback -- JS overrides from the bell's projected size; was 72px, which IS the measured ~70px dark circle when the JS sizing has not applied (stale app.js) -- the fallback now matches the JS size so the disc can never be 72px again */
+  height: 48px; /* rev(r11) fallback -- JS overrides (disc = min(bodyW, bodyH) x 1.05); was 72px */
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -280,7 +281,7 @@ html, body {
   pointer-events: auto;
   cursor: pointer;
   font-family: var(--font-body);
-  font-size: 17px; /* fallback -- JS overrides (disc x 0.28) */
+  font-size: 13px; /* rev(r11) fallback -- JS overrides (disc x 0.28); was 17px, matching the stale-JS measurement */
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
