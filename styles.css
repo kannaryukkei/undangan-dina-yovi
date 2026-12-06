@@ -210,7 +210,11 @@ html, body {
   height: 84px;
   transform: translate(-50%, -45%);
   border-radius: 50%;
-  border: 1.5px solid rgba(194, 162, 101, 0.86);
+  border: none; /* fix(bell): static gold ring removed -- the 74x84px hotspot
+    ellipse nearly coincides with the 72px Tap! disc, so this 1.5px border
+    read as a thin static ring hugging the disc edge. Explicit none (not
+    deleted): this is a <button>, so the UA default outset border would
+    otherwise appear. The ::after ripple is now the single gold outline. */
   background: radial-gradient(circle, rgba(194, 162, 101, 0.26) 0%, rgba(107, 35, 55, 0.06) 65%, transparent 100%);
   cursor: pointer;
   pointer-events: auto;
@@ -239,10 +243,12 @@ html, body {
 /* fix(bell): the "Tap!" bubble is a BORDERLESS dark disc centred on the
    brass bell body's visual centre (JS anchor bellWorldCenter, 0.65*bellH
    below the pivot; offset 0, translate -50%/-50%). Its gold border was
-   removed -- it nearly coincided with the bell hotspot's own glowing gold
-   ring (74x84px) and the two outlines clashed. The bell's original
-   outline/glow/ripple is untouched and is now the single gold ring around
-   the bell. Fill lightened 0.35 -> 0.30 and the gold glow dropped from the
+   removed, and the bell hotspot's own 1.5px gold border was removed too --
+   the 74x84px hotspot ellipse nearly coincides with the 72px disc, so its
+   border read as a static gold ring hugging the disc edge. The hotspot
+   element (size/position/click) and its glow + ::after ripple are
+   untouched; the ripple is now the single gold outline around the bell.
+   Fill lightened 0.35 -> 0.30 and the gold glow dropped from the
    box-shadow so the brass bell still reads through the disc. */
 #bell-prompt {
   position: absolute;
