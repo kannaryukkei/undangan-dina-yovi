@@ -313,12 +313,19 @@
   // catch raycasts or cost a draw call. Materials get transparent:true so
   // opacity takes effect (each mesh already owns its material — no cloning).
   const floatFades = [];
-  function registerFloatFade(meshes, tIn0, tIn1, tOut0, tOut1) {
+  // fix(r2): fades also DIM the element -- the darkened room only changed
+  // wall/floor/ceil mood colours, but textured planes (photos, plaques) use
+  // MeshBasicMaterial with maps, which the mood tint never touches, so they
+  // stayed bright in a dark room. Each faded mesh's material colour is now
+  // driven by the same fade value: ~0.25 grey when faded out, full white
+  // (exact base colour) at full fade-in. `dim=false` opts a group out
+  // (the QS mirror, M1 -- no M1 changes).
+  function registerFloatFade(meshes, tIn0, tIn1, tOut0, tOut1, dim = true) {
     const items = [];
     for (const m of meshes) {
       if (!m || !m.material) continue;
       m.material.transparent = true;
-      items.push({ mesh: m, mat: m.material, base: m.material.opacity });
+      items.push({ mesh: m, mat: m.material, base: m.material.opacity, baseColor: m.material.color ? m.material.color.clone() : null, dim });
     }
     if (items.length) floatFades.push({ items, tIn0, tIn1, tOut0, tOut1 });
   }
@@ -687,9 +694,13 @@
   qsGlow.position.set(-3.9, 0.9, -7.3);
   qsGlow.scale.set(4.6, 4.6, 1);
   m1Group.add(qsGlow);
-  // Round-2: QS mirror fades in as the camera approaches its moment (2.5s)
-  // and out as it leaves (9.5s) — no spoiler from the doorway.
-  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], 1.5, 2.5, 9.5, 10.5);
+  // fix(r2): QS fade-in moved to 3.7-4.7s -- the old 1.5-2.5s window finished
+  // 1.7s before the camera arrived at the QS station (4.2s) and ran while
+  // the mirror was outside the portrait frame, so the fade was never seen.
+  // The new window completes 0.5s after the camera settles; fade-out
+  // (9.5-10.5s) already overlapped the departure, unchanged. No dimming
+  // (M1 -- the dimming applies to Room 2 only).
+  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], 3.7, 4.7, 9.5, 10.5, false);
 
   // Right Wing Conservatory: Limestone Akad Pedestal
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
@@ -834,18 +845,24 @@
     { x: -3.55, z: -27.0, rotY:  0.38, photo: 'assets/crop-gallery-3-800x1000.webp' },
     { x:  3.55, z: -30.0, rotY: -0.38, photo: 'assets/crop-gallery-4-800x1000.webp' }
   ];
+  // fix(r2): each gallery mirror fades in so the fade is SEEN -- the old
+  // windows (21-22, 25-26, 28-29, 31-32s) each finished ~1s BEFORE the
+  // camera arrived at that mirror's station, while the mirror was outside
+  // the portrait frame, so on the user's phone the mirrors simply were
+  // already there (browser checks were fooled: the camera passing mirrors
+  // in sequence looks identical with or without fades). Each fade-in now
+  // overlaps the camera's arrival and completes 0.5s AFTER it settles.
   // Follow-up: each gallery mirror (frame + PHOTO + shadow) fades in on its
   // OWN approach. Round-2 registered all four photos in ONE window (21-22s),
   // so all four photos lit up together while the camera was still at the
   // threshold ~10-19 units away -- a spoiler, which is what the user reported
-  // ("the photos don't fade"). Each mirror now fades in ~1s before its own
-  // station; all fade out together at 35-36s, so the wide gallery view stays
-  // intact once you are inside it.
+  // ("the photos don't fade"). All fade out together at 35-36s, so the wide
+  // gallery view stays intact once you are inside it.
   const GALLERY_FADE_WINDOWS = [
-    [21.0, 22.0, 35.0, 36.0],  // mirror 1, station gallery-1 22-26s
-    [25.0, 26.0, 35.0, 36.0],  // mirror 2, station gallery-2 26-29s
-    [28.0, 29.0, 35.0, 36.0],  // mirror 3, station gallery-3 29-32s
-    [31.0, 32.0, 35.0, 36.0]   // mirror 4, station gallery-4 32-35s
+    [22.7, 23.7, 35.0, 36.0],  // mirror 1, camera settles gallery-1 23.2s
+    [26.3, 27.3, 35.0, 36.0],  // mirror 2, camera settles gallery-2 26.8s
+    [29.3, 30.3, 35.0, 36.0],  // mirror 3, camera settles gallery-3 29.8s
+    [32.3, 33.3, 35.0, 36.0]   // mirror 4, camera settles gallery-4 32.8s
   ];
   GALLERY_FRAMES.forEach((gf, i) => {
     registerFloatFade([
@@ -932,10 +949,14 @@
   }), 6, 0.10); // alphaTest 0.10 (was 0.35): keep antialiased glyph edges
   // Round-2: calendar + monogram fade in as the camera approaches the pavilion
   // (35s) and out as it leaves (39s).
-  registerFloatFade([calendarMirrorCue.mesh, calMonogram], 34.0, 35.0, 39.0, 40.0);
+  registerFloatFade([calendarMirrorCue.mesh, calMonogram], 35.7, 36.7, 39.0, 40.0);
 
   // Right Ceremonial Wing (x = +3.5, z = -37.2, rotY = -0.34): Draped Espresso Satin Table beside Opaque Cream Resepsi Stationery Plaque
   addPlane(m2Group, 'assets/botanical_espresso_table.webp', 2.55, 3.19, 5.15, groundY(3.19, 0.02), -37.8, { rotY: -0.36, alphaTest: 0.22, depthWrite: true, renderOrder: 5 }); // thinned x0.75 (rev(m2))
+  // fix(r2): the left wing had only the small ginkgo leaf while the right
+  // wing had this table -- mirror the table to the left so both wings read
+  // equally dressed. Architecture (like the other M2 florals): unfaded.
+  addPlane(m2Group, 'assets/botanical_espresso_table.webp', 2.55, 3.19, -5.15, groundY(3.19, 0.02), -37.8, { rotY: 0.36, alphaTest: 0.22, depthWrite: true, renderOrder: 5 });
   const resepsiPlaque = solidifyCard(makeTextPlane(m2Group, 1140, 960, 2.24, 1.88, 3.25, 0.62, -37.00, -0.34, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.beginPath(); ctx.roundRect(22, 22, w - 44, h - 44, 38);
@@ -967,11 +988,11 @@
     ctx.fillText('📍  LIHAT LOKASI', w / 2, h / 2 + 2);
   }), 8);
   // Round-2: Resepsi plaque + button fade in (38-39s) and out (42.5-43.5s).
-  registerFloatFade([resepsiPlaque.mesh, btnMaps3D.mesh], 38.0, 39.0, 42.5, 43.5);
+  registerFloatFade([resepsiPlaque.mesh, btnMaps3D.mesh], 39.5, 40.5, 42.5, 43.5);
 
   // Left Ceremonial Wing (x = -3.5, z = -37.2, rotY = +0.34): Botanical Ivory Gift Backdrop + Mandiri Plaque + Clickable Copy
   const kasihPlaqueMesh = addPlane(m2Group, 'assets/mandiri_plaque_smoked.webp', 3.25, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
-  addPlane(m2Group, 'assets/ginkgo.png', 1.0, 1.76, -5.20, -1.24, -36.8, { rotY: 0.36, alphaTest: 0.14, renderOrder: 5 }); // thinned x0.75 (rev(m2))
+  addPlane(m2Group, 'assets/ginkgo.png', 1.0, 1.76, -5.35, -1.24, -35.4, { rotY: 0.36, alphaTest: 0.14, renderOrder: 5 }); // thinned x0.75 (rev(m2)); fix(r2): moved forward so it does not overlap the new left table
   // Round-2: the dark oval vignette is GONE — the plaque text is now dark.
   // Follow-up: the plaque image itself carries a big dark smoked oval, so a
   // flat light-silver inner panel (kasihInnerPanel, below) covers it and the
@@ -1007,9 +1028,15 @@
   // ~(61,44,36), spans ~x 0.15-0.85 / y 0.15-0.88 of the image, measured
   // with PIL), so deleting the glow alone would NOT remove it. A flat
   // light-silver inner panel is therefore mounted inside the ornate frame,
-  // covering the oval fully (2.6 x 4.3, centred on the oval at image frac
+  // covering the oval fully (2.35 x 4.05, centred on the oval at image frac
   // 0.50/0.52 -> world (-3.55, -0.16)) and giving the dark text a clean
   // light ground. The ornate frame stays untouched.
+  // fix(r2): panel shrunk 2.6x4.3 -> 2.35x4.05 -- the plaque image is an
+  // arched cartouche (its opaque x-range narrows to 0.15-0.85 at the top
+  // and bottom), so the old panel's corners poked out past the ornate
+  // outline. Measured from the image, 2.35x4.05 is the largest rectangle
+  // centred on the oval (0.50/0.52) that fits inside the opaque silhouette,
+  // and it still covers the whole baked-in oval (x 0.15-0.85, y 0.15-0.88).
   const kasihInnerTex = makeCanvasTex(512, 832, (ctx, w, h) => {
     const gr = ctx.createLinearGradient(0, 0, 0, h);
     gr.addColorStop(0, '#E6DDCE');
@@ -1020,9 +1047,23 @@
     ctx.strokeStyle = '#8A7660'; ctx.lineWidth = 4;
     ctx.strokeRect(10, 10, w - 20, h - 20);
   });
-  const kasihInnerPanel = addPlane(m2Group, kasihInnerTex, 2.6, 4.3, -3.55, -0.16, -37.22, { rotY: 0.34, alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
-  // Round-2: Kasih plaque + inner panel + text + button fade in (41.5-42.5s) and out (46-47s).
-  registerFloatFade([kasihPlaqueMesh, kasihInnerPanel, kasihText.mesh, btnCopy3D.mesh], 41.5, 42.5, 46.0, 47.0);
+  const kasihInnerPanel = addPlane(m2Group, kasihInnerTex, 2.35, 4.05, -3.55, -0.16, -37.22, { rotY: 0.34, alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
+  // fix(r2): the Kasih halo is a PLANE, not a sprite -- the old m2Glows idx-6
+  // sprite was centred behind the plaque, but from the dwell camera (off to
+  // the plaque's right) its bright core peeked out only on the right side,
+  // so no ring ever read (verified live at 63a2b77d: glow only in the upper
+  // right drapes + a thin right strip). A plane parallel to the plaque
+  // (same rotY 0.34, centred on it, 0.4 behind it) wraps uniformly from
+  // every front angle. 6.5 x 7.5: ring ~1.6 on the sides, ~0.8 top/bottom.
+  const kasihHaloMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.60, blending: THREE.AdditiveBlending, depthWrite: false });
+  const kasihHalo = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 7.5), kasihHaloMat);
+  kasihHalo.position.set(-3.55, -0.05, -37.7);
+  kasihHalo.rotation.y = 0.34;
+  kasihHalo.renderOrder = 3;
+  m2Group.add(kasihHalo);
+  // fix(r2): Kasih fade-in moved to 42.9-43.9s (camera settles 43.4s) so the
+  // fade is seen on arrival; fade-out (46-47s) already overlapped departure.
+  registerFloatFade([kasihPlaqueMesh, kasihInnerPanel, kasihText.mesh, btnCopy3D.mesh, kasihHalo], 42.9, 43.9, 46.0, 47.0);
 
   // ZONE 2C: CLOSING SILVER MIRROR UNDER GREEN GLASS FLOWER LAMP + SHEER LACE CURTAINS (kak_dina Slide 8!)
   const closingMirrorGroup = new THREE.Group();
@@ -1034,16 +1075,19 @@
   solidifyCard(makeTextPlane(closingMirrorGroup, 1000, 1180, 2.75, 3.24, 0.0, -0.05, 0.06, 0, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     // 100% opaque smoked antique mirror interior reflection so Starry Finale never bleeds through before passing!
+    // fix(r2): the old dark-green gradient (#2E3528) clashed with the silver
+    // lace frame and the maroon room -- the panel is now dark maroon, in
+    // the same family as the finale dome/fog/pool. Text colours unchanged.
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0.0, '#2E3528');
-    bg.addColorStop(0.28, '#2C1E17');
-    bg.addColorStop(1.0, '#221510');
+    bg.addColorStop(0.0, '#2A0F14');
+    bg.addColorStop(0.28, '#1F0B10');
+    bg.addColorStop(1.0, '#1A0A0C');
     ctx.beginPath(); ctx.roundRect(36, 36, w - 72, h - 72, 22);
     ctx.fillStyle = bg; ctx.fill();
     ctx.strokeStyle = 'rgba(233, 201, 123, 0.38)'; ctx.lineWidth = 4; ctx.stroke();
     const shimmer = ctx.createRadialGradient(w * 0.5, h * 0.22, 10, w * 0.5, h * 0.35, w * 0.55);
-    shimmer.addColorStop(0.0, 'rgba(217, 240, 199, 0.16)');
-    shimmer.addColorStop(1.0, 'rgba(217, 240, 199, 0)');
+    shimmer.addColorStop(0.0, 'rgba(233, 201, 123, 0.16)');
+    shimmer.addColorStop(1.0, 'rgba(233, 201, 123, 0)');
     ctx.fillStyle = shimmer; ctx.fillRect(36, 36, w - 72, h - 72);
     ctx.textAlign = 'center';
     const kicker = fpx(w, 'kicker'), script = fpx(w, 'script'),
@@ -1061,8 +1105,8 @@
     ctx.fillStyle = '#FAF6EE'; ctx.font = '400 ' + script + 'px "Alex Brush", cursive';
     ctx.fillText('Dina & Zulfan', w / 2, ny + 150);
   }), 7);
-  // Round-2: closing mirror fades in (45-46s) and out (51.5-52.5s).
-  registerFloatFade(closingMirrorGroup.children, 45.0, 46.0, 51.5, 52.5);
+  // fix(r2): closing mirror fades in (45.9-46.9s, camera settles 46.4s) and out (51.5-52.5s).
+  registerFloatFade(closingMirrorGroup.children, 45.9, 46.9, 51.5, 52.5);
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -55.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   const finaleGroup = new THREE.Group();
@@ -1130,11 +1174,14 @@
   const finaleSwansMesh = addPlane(finaleGroup, 'assets/swans_finale.png', 2.75, 1.22, 0.0, -2.02, 1.30, {
     transparent: true, alphaTest: 0.04, depthWrite: false, renderOrder: 9
   });
-  const finaleFloralL = addPlane(finaleGroup, 'assets/botanical_altar_white.png', 2.20, 3.25, -2.35, groundY(3.25, 0.25), -0.3, { rotY: 0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-  const finaleFloralR = addPlane(finaleGroup, 'assets/botanical_berry_plinth.png', 2.25, 2.88, 2.35, groundY(2.88, 0.25), -0.3, { rotY: -0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-  // Round-2: finale card + swans + florals + halo fade in (50.5-51.5s) and out
+  // fix(r2): florals moved from z -0.3 (BEHIND the card) to z +0.5 -- the
+  // depth order is now swans (+1.30, front) -> flowers (+0.5) -> card and
+  // backing (-0.15/-0.18, back). x/y/sizes unchanged.
+  const finaleFloralL = addPlane(finaleGroup, 'assets/botanical_altar_white.png', 2.20, 3.25, -2.35, groundY(3.25, 0.25), 0.5, { rotY: 0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  const finaleFloralR = addPlane(finaleGroup, 'assets/botanical_berry_plinth.png', 2.25, 2.88, 2.35, groundY(2.88, 0.25), 0.5, { rotY: -0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  // fix(r2): finale fades in (52.5-53.5s, camera settles 53.0s) and out
   // (57.5-58.5s). The dome and pool are the environment and never fade.
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], 50.5, 51.5, 57.5, 58.5);
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], 52.5, 53.5, 57.5, 58.5);
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
@@ -1143,33 +1190,26 @@
 
   const m2GlowDefs = [
     [-3.5, 0.4, -21.0, 2.4], [3.5, 0.4, -24.0, 2.4], [-3.5, 0.4, -27.0, 2.4], [3.5, 0.4, -30.0, 2.4],
-    [0.0, 1.0, -35.8, 3.2], [3.4, 0.6, -37.2, 2.8], [-3.55, 0.6, -40.0, 7.5],
+    [0.0, 1.0, -35.8, 3.2], [3.4, 0.6, -37.2, 2.8],
     [0.0, 1.2, -45.2, 3.2], [0.0, 1.8, -55.0, 4.8]
   ];
-  // rev(mood): the kasih glow (idx 6) sits BEHIND the whole plaque
-  // (z -40.0, 2.7 behind the plaque plane, scale 7.5 -- larger than the
-  // 3.25x5.40 plaque) so it reads as a room halo, NOT a glow on the panel
-  // (that read as a maroon oval and was removed in the follow-up).
-  // fix(kasih): strengthened so the halo reads head-on -- opacity 0.60
-  // (was 0.42) and scale 7.5 (was 6.0), centre nudged up 0.3 so the top
-  // arc reads; still behind the whole plaque in room space, never on
-  // the panel.
+  // fix(r2): the kasih sprite is GONE from this list -- it never read as a
+  // ring (its bright core was occluded by the plaque from the dwell
+  // camera's angle). The Kasih halo is now a plane parallel to the plaque
+  // (kasihHalo, see the Kasih section), which wraps uniformly.
   // rev(mood): every M2 glow rides its moment's fade -- calendar, plaques,
   // closing mirror and finale glows appear with their element and die with
   // it, so the darkened room reads as pools of light instead of empty space.
   // (Gallery glows already fade per-mirror since the follow-up.)
   const GLOW_FADE_WINDOWS = [
     ...GALLERY_FADE_WINDOWS,
-    [34.0, 35.0, 39.0, 40.0],   // 4: calendar
-    [38.0, 39.0, 42.5, 43.5],   // 5: resepsi plaque
-    [41.5, 42.5, 46.0, 47.0],   // 6: kasih plaque
-    [45.0, 46.0, 51.5, 52.5],   // 7: closing mirror
-    [50.5, 51.5, 57.5, 58.5]    // 8: finale
+    [35.7, 36.7, 39.0, 40.0],   // 4: calendar
+    [39.5, 40.5, 42.5, 43.5],   // 5: resepsi plaque
+    [45.9, 46.9, 51.5, 52.5],   // 6: closing mirror
+    [52.5, 53.5, 57.5, 58.5]    // 7: finale
   ];
   const m2Glows = m2GlowDefs.map(([x, y, z, s], idx) => {
-    // fix(kasih): idx 6 is stronger (0.60) so the halo reads head-on;
-    // every other M2 glow stays at 0.42.
-    const op = idx === 6 ? 0.60 : 0.42;
+    const op = 0.42;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: glowTex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false
     }));
@@ -1862,10 +1902,15 @@
     }
 
     // Round-2: time-based fades for floating moment content.
+    // fix(r2): the same fade value also dims the material colour, so an
+    // element is dark while far away and blooms to full brightness as the
+    // camera arrives (see registerFloatFade).
     for (const f of floatFades) {
       const op = smoothstep(f.tIn0, f.tIn1, simTime) * (1 - smoothstep(f.tOut0, f.tOut1, simTime));
+      const dimF = 0.25 + 0.75 * op;
       for (const it of f.items) {
         it.mat.opacity = it.base * op;
+        if (it.dim && it.baseColor) it.mat.color.copy(it.baseColor).multiplyScalar(dimF);
         it.mesh.visible = op > 0.015;
       }
     }
