@@ -805,6 +805,9 @@
     ctx.clearRect(0, 0, w, h);
     ctx.textAlign = 'center';
     const kicker = fpx(w, 'kicker'), script = fpx(w, 'script'), data = fpx(w, 'data');
+    // Countdown unit labels: local 40px exception (TYPE kicker 44px clipped
+    // at 3x zoom — see fix(calendar)); baseline stays 1040 for clearance.
+    const cdLabel = 40;
     ctx.fillStyle = '#EAD9A0'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     ctx.fillText('S A V E  T H E  D A T E', w / 2, 105);
     ctx.fillStyle = '#FAF6EE'; ctx.font = '400 ' + script + 'px "Alex Brush", cursive';
@@ -858,12 +861,12 @@
       const vx = gx + (gw / 4) * (idx + 0.5);
       ctx.fillStyle = '#FAF6EE'; ctx.font = '700 ' + data + 'px "Cormorant Garamond", serif';
       ctx.fillText(String(v.n).padStart(2, '0'), vx, 990);
-      ctx.fillStyle = '#EAD9A0'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
+      ctx.fillStyle = '#EAD9A0'; ctx.font = '700 ' + cdLabel + 'px "Cormorant Garamond", serif';
       ctx.fillText(v.l, vx, 1040);
     });
     ctx.fillStyle = '#F3EDE0'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     ctx.fillText('SABTU, 14 AGUSTUS 2027 · SURABAYA', w / 2, 1170);
-  }), 6);
+  }), 6, 0.10); // alphaTest 0.10 (was 0.35): keep antialiased glyph edges
 
   // Right Ceremonial Wing (x = +3.5, z = -37.2, rotY = -0.34): Draped Espresso Satin Table beside Opaque Cream Resepsi Stationery Plaque
   addPlane(m2Group, 'assets/botanical_espresso_table.webp', 3.4, 4.25, 5.15, groundY(4.25, 0.02), -37.8, { rotY: -0.36, alphaTest: 0.22, depthWrite: true, renderOrder: 5 });
