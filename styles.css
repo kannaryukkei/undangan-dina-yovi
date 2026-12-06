@@ -80,12 +80,6 @@ html, body {
   background: radial-gradient(ellipse at 50% 44%, rgba(36, 52, 86, 0.04) 50%, rgba(24, 35, 60, 0.34) 100%);
 }
 
-/* M2 dark hall (NO STORY): warm dark vignette to match the maroon velvet mood,
-   not the blue night vignette of the Starry Night finale. */
-#stage-wrap.mode-m2 #atmosphere-vignette {
-  background: radial-gradient(ellipse at 50% 44%, rgba(26, 13, 8, 0.02) 52%, rgba(19, 8, 7, 0.42) 100%);
-}
-
 .font-script {
   font-family: 'Alex Brush', cursive;
   font-weight: 400;
@@ -137,45 +131,52 @@ html, body {
 
 #door-header {
   position: absolute;
-  top: 6%;
+  top: 29%;
   left: 50%;
   transform: translateX(-50%);
-  width: 86%;
+  width: 54%;
+  max-width: 224px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  background-color: rgba(250, 246, 238, 0.72);
+  border: 1px solid rgba(194, 162, 101, 0.42);
   text-align: center;
   color: var(--espresso);
 }
 
 #door-monogram {
-  width: 52px;
+  width: 48px;
   height: auto;
   display: block;
-  margin: 0 auto 4px;
-  opacity: 0.92;
+  margin: 0 auto 6px;
+  opacity: 0.94;
 }
 
 .door-kicker {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.26em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--burgundy);
-  text-shadow: 0 1px 8px rgba(250, 246, 238, 0.95);
+  text-shadow: 0 1px 6px rgba(250, 246, 238, 0.95);
 }
 
 .door-names {
-  font-size: clamp(44px, 11.5vw, 56px);
+  font-size: clamp(38px, 10vw, 48px);
   color: var(--espresso);
-  margin-top: 2px;
-  text-shadow: 0 2px 12px rgba(250, 246, 238, 0.96);
+  margin-top: 3px;
+  line-height: 1.04;
+  text-shadow: 0 1px 10px rgba(250, 246, 238, 0.98);
 }
 
 .door-date {
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   color: var(--espresso);
-  margin-top: 2px;
-  text-shadow: 0 1px 8px rgba(250, 246, 238, 0.95);
+  margin-top: 5px;
+  line-height: 1.35;
+  text-shadow: 0 1px 6px rgba(250, 246, 238, 0.95);
 }
 
 #guest-badge[hidden] {
@@ -267,61 +268,56 @@ html, body {
 }
 
 /* =========================================================================
-   VENUE SECTION LABEL (#story-bubble)
-   Shows the current venue part during the tour (NO STORY — 6 Des 2026).
-   Compact label, not a narrative card: solid panel background per room so
-   text contrast stays WCAG AA in both moods (light M1 / dark M2 / finale).
+   DOM NARRATIVE BUBBLE SYSTEM (#story-bubble)
+   Synchronized to simTime & stations.json; themed per chapter via palette.json
    ========================================================================= */
 #story-bubble-slot {
   position: absolute;
-  top: 56px;
-  left: 16px;
-  right: 20px;
+  top: 44px;
+  left: 12px;
+  right: 16px;
   z-index: 15;
   pointer-events: none;
   display: flex;
   justify-content: center;
 }
 
+/* Poetic Whisper Wash (Alin & Hari style: borderless watercolor halo dissolving into sky) */
 #story-bubble {
   --bubble-bg: #FAF6EE;
   --bubble-fg: #3A2B1E;
   --bubble-accent: #735A42;
   --bubble-fog: #EDE4D3;
-  --bubble-border: rgba(194, 162, 101, 0.72);
-  --bubble-role-bg: rgba(255, 253, 248, 0.76);
-  --bubble-role-border: rgba(194, 162, 101, 0.44);
-  --bubble-shadow: 0 10px 26px rgba(58, 43, 30, 0.13);
+  --bubble-role-bg: rgba(250, 246, 238, 0.78);
+  --bubble-role-border: rgba(194, 162, 101, 0.34);
   --bubble-twist-fg: #FDF6EB;
 
   position: relative;
   width: 100%;
-  max-width: 320px;
-  padding: 9px 13px 8px;
-  border-radius: 18px 20px 16px 20px;
-  background:
-    radial-gradient(circle at 88% 16%, rgba(255, 253, 248, 0.72) 0%, rgba(255, 253, 248, 0) 56%),
-    var(--bubble-bg);
+  max-width: 356px;
+  padding: 13px 16px 12px;
+  border-radius: 26px;
+  border: none;
+  background-color: transparent;
+  background-image: radial-gradient(
+    ellipse 96% 90% at 50% 48%,
+    rgba(250, 246, 238, 0.88) 0%,
+    rgba(247, 241, 227, 0.72) 56%,
+    rgba(247, 241, 227, 0.18) 86%,
+    rgba(247, 241, 227, 0) 100%
+  );
   color: var(--bubble-fg);
-  border: 1.5px solid var(--bubble-border);
-  box-shadow: var(--bubble-shadow), inset 0 0 0 1px rgba(255, 253, 248, 0.45);
+  text-shadow: 0 1px 10px rgba(255, 253, 248, 0.92);
   transform-origin: center top;
   opacity: 0;
   visibility: hidden;
   will-change: opacity, transform;
 }
 
-/* Role badge & plot-twist badge belong to the removed story system: a venue
-   label never shows them. */
-#story-bubble .bubble-role-badge,
-#story-bubble .bubble-twist {
-  display: none;
-}
-
 #story-bubble.is-hidden {
   opacity: 0;
   visibility: hidden;
-  transform: scale(0.90);
+  transform: translateY(-6px) scale(0.96);
 }
 
 #story-bubble.is-active {
@@ -329,17 +325,17 @@ html, body {
 }
 
 #story-bubble.is-dark-chapter {
-  --bubble-border: rgba(233, 201, 123, 0.65);
-  --bubble-role-bg: rgba(36, 52, 86, 0.84);
-  --bubble-role-border: rgba(233, 201, 123, 0.45);
-  --bubble-shadow: 0 12px 28px rgba(24, 35, 60, 0.36);
+  --bubble-role-bg: rgba(24, 35, 60, 0.72);
+  --bubble-role-border: rgba(233, 201, 123, 0.42);
   --bubble-twist-fg: #18233C;
-  /* Dark panel uses the section's own --bubble-bg (warm M2 brown #241A12 or
-     Starry Night blue #18233C), not a hardcoded blue gradient. */
-  background:
-    radial-gradient(circle at 84% 18%, rgba(233, 201, 123, 0.16) 0%, rgba(233, 201, 123, 0) 52%),
-    var(--bubble-bg);
-  box-shadow: var(--bubble-shadow), inset 0 0 0 1px rgba(233, 201, 123, 0.22);
+  background-image: radial-gradient(
+    ellipse 96% 90% at 50% 48%,
+    rgba(24, 35, 60, 0.86) 0%,
+    rgba(36, 52, 86, 0.68) 58%,
+    rgba(24, 35, 60, 0.16) 88%,
+    rgba(24, 35, 60, 0) 100%
+  );
+  text-shadow: 0 2px 12px rgba(24, 35, 60, 0.88);
 }
 
 .bubble-head {
@@ -394,7 +390,7 @@ html, body {
 
 .bubble-title {
   font-family: 'Alex Brush', cursive;
-  font-size: 25px;
+  font-size: 31px;
   font-weight: 400;
   line-height: 1.04;
   letter-spacing: 0.01em;
@@ -413,9 +409,9 @@ html, body {
 .bubble-body {
   margin-top: 4px;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 13.5px;
+  font-size: 15.5px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.38;
   letter-spacing: 0.01em;
   color: var(--bubble-fg);
 }
@@ -581,7 +577,7 @@ html, body {
   color: #E9C97B;
 }
 
-/* scribble-ortu-zulfan Couple Lineage & Animated SVG Scribble */
+/* [SCRIBBLE-ORTU-ZULFAN] Couple Lineage & Animated SVG Scribble */
 .end-lineage {
   margin-top: 10px;
   padding: 9px 10px;
@@ -855,71 +851,6 @@ html, body {
   box-shadow: 0 4px 12px rgba(58, 43, 30, 0.18);
 }
 
-/* Daftar Bab (P1) — panel lompat ke bab, gaya senada tombol ambient */
-#btn-chapters {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(194, 162, 101, 0.55);
-  background: rgba(58, 43, 30, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--cream);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  cursor: pointer;
-  pointer-events: auto;
-  box-shadow: 0 4px 12px rgba(58, 43, 30, 0.18);
-}
-
-#chapter-list {
-  position: absolute;
-  top: 56px;
-  left: 14px;
-  z-index: 18;
-  width: min(78vw, 300px);
-  max-height: 62vh;
-  overflow-y: auto;
-  background: rgba(250, 246, 238, 0.97);
-  border: 1px solid rgba(194, 162, 101, 0.55);
-  border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(58, 43, 30, 0.28);
-  padding: 10px;
-}
-
-.chapter-list-head {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--burgundy);
-  padding: 2px 8px 8px;
-}
-
-.chapter-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 8px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--espresso);
-  font-family: "Cormorant Garamond", serif;
-  font-size: 17px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.chapter-item:hover,
-.chapter-item:focus-visible {
-  background: rgba(194, 162, 101, 0.22);
-  outline: none;
-}
-
 #moment-thread {
   position: absolute;
   right: 4px;
@@ -1059,7 +990,7 @@ html, body {
 }
 
 
-/* Cover Hero Slot (foto-hero >=60% stage width, clear of bell hotspot & prompt) */
+/* Cover Hero Slot ([FOTO-MENUNGGU-USER] >=60% stage width, clear of bell hotspot & prompt) */
 .door-hero-wrap {
   position: absolute;
   left: 50%;
@@ -1105,9 +1036,8 @@ html, body {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
-  object-position: center 30%;
   border-radius: 10px;
 }
 
@@ -1282,4 +1212,36 @@ html, body {
 
 .fb-scribble {
   stroke: #5E4936;
+}
+
+
+/* End Sheet Hero Solid Parchment Card (prevents Starry background bleed through translucent paper) */
+.end-hero-wrap {
+  background-color: #FAF6EE !important;
+  background-image: none !important;
+}
+
+#stage-wipe-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 48%, #FAF6EE 0%, #EDE4D3 72%, rgba(237, 228, 211, 0.94) 100%);
+  transition: background-color 0.25s ease;
+}
+
+.bubble-monogram {
+  width: 48px;
+  height: 48px;
+  opacity: 0.78;
+}
+
+.bubble-title {
+  font-size: 33px;
+}
+
+.bubble-body {
+  font-size: 15.5px;
+  line-height: 1.42;
 }
