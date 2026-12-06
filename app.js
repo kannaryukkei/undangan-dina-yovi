@@ -909,10 +909,13 @@
   addPlane(m2Group, 'assets/mandiri_plaque_smoked.webp', 3.25, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   addPlane(m2Group, 'assets/ginkgo.png', 1.35, 2.35, -5.20, -0.95, -36.8, { rotY: 0.36, alphaTest: 0.14, renderOrder: 5 });
   solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.30, -37.1, 0.34, (ctx, w, h) => {
-    ctx.save(); ctx.translate(w * 0.5, h * 0.50); ctx.scale(1, (h * 0.38) / (w * 0.36));
+    // Dark vignette widened (sx 1.25, core stop 0.90) so the widest lines
+    // (body '...berarti. Tanda kasih cashless melalui:' and holder name)
+    // sit inside the dark core; type sizes unchanged.
+    ctx.save(); ctx.translate(w * 0.5, h * 0.50); ctx.scale(1.25, (h * 0.38) / (w * 0.36));
     const rg = ctx.createRadialGradient(0, 0, w * 0.08, 0, 0, w * 0.40);
     rg.addColorStop(0.0, 'rgba(58, 43, 30, 0.98)');
-    rg.addColorStop(0.76, 'rgba(58, 43, 30, 0.86)');
+    rg.addColorStop(0.90, 'rgba(58, 43, 30, 0.86)');
     rg.addColorStop(1.0, 'rgba(58, 43, 30, 0)');
     ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, w * 0.40, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     ctx.textAlign = 'center';
