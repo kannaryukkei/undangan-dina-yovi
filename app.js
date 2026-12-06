@@ -1086,8 +1086,9 @@
     { t:  4.2, x: -1.10, y:  0.70, z:  -1.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
     { t:  7.8, x: -1.10, y:  0.70, z:  -1.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
     { t: 10.4, x:  0.00, y:  0.25, z:  -3.85, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
-    { t: 12.6, x:  0.00, y:  0.25, z:  -3.85, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
-    { t: 14.3, x:  1.45, y:  0.28, z:  -5.80, lx:  4.15, ly:  0.30, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
+    { t: 11.8, x:  0.00, y:  0.25, z:  -3.85, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
+    { t: 13.0, x:  1.45, y:  0.28, z:  -5.80, lx:  4.15, ly:  0.30, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
+    { t: 15.0, x:  1.45, y:  0.28, z:  -5.80, lx:  4.15, ly:  0.30, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 16.5, x:  0.00, y: -0.05, z:  -9.40, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
     { t: 20.6, x:  0.00, y: -0.05, z: -10.60, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
     { t: 23.2, x: -0.28, y:  0.20, z: -16.00, lx: -3.40, ly:  0.20, lz: -21.0, door: 1.0, stationId: 'gallery-1' },
@@ -1566,7 +1567,7 @@
       storyBubble.style.opacity = '0'; return;
     }
     const sec = VENUE_SECTIONS.find(s => tSec >= s.tStart && tSec < s.tEnd);
-    if (!sec || sec.key === 'sec-thresh') {
+    if (!sec || sec.key === 'sec-thresh' || sec.key === 'sec-kasih') {
       activeBubbleKey = '';
       storyBubble.classList.add('is-hidden'); storyBubble.classList.remove('is-active');
       storyBubble.style.opacity = '0'; return;
