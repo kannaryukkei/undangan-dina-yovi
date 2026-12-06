@@ -564,7 +564,7 @@ html, body {
   color: #E9C97B;
 }
 
-/* [SCRIBBLE-ORTU-ZULFAN] Couple Lineage & Animated SVG Scribble */
+/* scribble-ortu-zulfan Couple Lineage & Animated SVG Scribble */
 .end-lineage {
   margin-top: 10px;
   padding: 9px 10px;
@@ -977,7 +977,7 @@ html, body {
 }
 
 
-/* Cover Hero Slot ([FOTO-MENUNGGU-USER] >=60% stage width, clear of bell hotspot & prompt) */
+/* Cover Hero Slot (foto-hero >=60% stage width, clear of bell hotspot & prompt) */
 .door-hero-wrap {
   position: absolute;
   left: 50%;
@@ -1023,8 +1023,9 @@ html, body {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
+  object-position: center 30%;
   border-radius: 10px;
 }
 

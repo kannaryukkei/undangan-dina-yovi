@@ -357,7 +357,7 @@
     return cy + lineH;
   }
 
-  // Organic calligraphic pen-stroke scribble for [SCRIBBLE-ORTU-ZULFAN]
+  // Organic calligraphic pen-stroke scribble for scribble-ortu-zulfan
   function drawParentScribble(ctx, cx, cy, w = 440, strokeColor = '#5E4936', progress = 1.0) {
     const p = Math.max(0.05, Math.min(1.0, progress));
     const xStart = cx - w * 0.48;
@@ -2325,7 +2325,7 @@
     saveWishes(list);
     rsvpWish.value = '';
     renderWishes();
-    showToast('Ucapan Tersimpan');
+    showToast('Ucapan tersimpan di perangkat ini — belum terkirim ke Dina & Zulfan');
   });
 
   document.getElementById('btn-wa-rsvp').addEventListener('click', () => {
@@ -2346,10 +2346,10 @@
       stationId: 'st-dijodohkan',
       tStart: 6.2,
       tEnd: 11.4,
-      kicker: 'Beat 01 · 2023 · Ruang Perkenalan Awal',
+      kicker: 'Beat 01 · 2023',
       title: 'Dijodohkan',
-      body: 'Berawal dari perkenalan yang sederhana.<br>Dina dan Jopi belum tahu ke mana langkah ini bermuara.',
-      role: 'Dina: yang masih menjaga tanya · Jopi: yang mulai dikenalkan',
+      body: 'Semuanya bermula dari seorang teman<br>yang menjodohkan kami — jauh sebelum kami bertemu.',
+      role: 'Dina — yang dicomblangin · Jopi — yang belum pernah ketemu',
       plotTwist: '',
       bg: '#FAF6EE',
       fg: '#3A2B1E',
@@ -2365,8 +2365,8 @@
       tEnd: 16.6,
       kicker: 'Beat 02 · ~20 April 2024 · Walking Drums',
       title: 'Bukber Pertama',
-      body: 'Buka puasa pertama mempertemukan tawa.<br>Canggung perlahan luruh di meja yang sama.',
-      role: 'Dina: yang hadir dengan senyum · Jopi: yang duduk di seberang',
+      body: 'Pertama kali bertemu: bukber berenam.<br>Dua perempuan, empat laki-laki — dan satu yang tak terlupakan.',
+      role: 'Jopi — yang sok cool · Dina — yang diam-diam diperhatikan',
       plotTwist: '',
       bg: '#F7EEDF',
       fg: '#3A2B1E',
@@ -2382,8 +2382,8 @@
       tEnd: 21.8,
       kicker: 'Beat 03 · Pertengahan Juni 2024 · UC & Ciamso, dekat UNESA',
       title: 'Sempro & UC',
-      body: 'Dari ruang sempro hingga meja Ciamso.<br>Langkah kecil mulai sering berjalan beriringan.',
-      role: 'Dina: yang mendampingi momen penting · Jopi: yang melangkah lebih dekat',
+      body: 'Ketemu lagi di kampusnya, UC —<br>lalu nongkrong bertujuh di Ciamso, dekat UNESA.',
+      role: 'Jopi — yang tiba-tiba muncul',
       plotTwist: '',
       bg: '#FAF4E6',
       fg: '#3A2B1E',
@@ -2399,8 +2399,8 @@
       tEnd: 27.0,
       kicker: 'Beat 04 · ~28 Juni 2024 · CW & Jalan Tunjungan',
       title: 'Nonton & Tunjungan',
-      body: 'Usai menonton di CW, malam berlanjut ke Tunjungan.<br>Obrolan ringan terasa enggan segera pulang.',
-      role: 'Dina: yang menikmati langkah malam · Jopi: yang menyusuri Tunjungan bersama',
+      body: 'Nonton bareng di CW, lalu mampir<br>ke Jalan Tunjungan. Rombongan — tapi rasanya berdua.',
+      role: 'Dina — yang ikut rombongan · Jopi — yang punya rencana',
       plotTwist: '',
       bg: '#F4E9D6',
       fg: '#3A2B1E',
@@ -2414,10 +2414,10 @@
       stationId: 'st-chat',
       tStart: 27.0,
       tEnd: 32.5,
-      kicker: 'Beat 05 · ~29 Jun – 3 Jul 2024 · Ruang Pesan',
+      kicker: 'Beat 05 · ~29 Jun – 3 Jul 2024',
       title: 'Chat Pertama',
-      body: 'Plot twist: pesan pertama akhirnya terkirim.<br>Sebuah sapaan singkat membuka keberanian baru.',
-      role: 'Dina: yang menyambut sapaan · Jopi: yang memberanikan diri menyapa',
+      body: 'Plot twist: dia yang tadinya terlihat tak tertarik,<br>tiba-tiba nge-chat duluan. Mau kenalan.',
+      role: 'Jopi — yang akhirnya nge-chat',
       plotTwist: '✦ Plot Twist #1',
       bg: '#FDF6EB',
       fg: '#3A2B1E',
@@ -2433,8 +2433,8 @@
       tEnd: 38.2,
       kicker: 'Beat 06 · 4 Juli 2024 · Urban Wagyu, Jalan Opak',
       title: 'Surat',
-      body: 'Di bawah temaram Jalan Opak, sepucuk surat diserahkan.<br>Niat yang jernih terucap tanpa ragu.',
-      role: 'Dina: yang menerima sepucuk surat · Jopi: yang menuliskan kesungguhan',
+      body: 'Dia memaksa pamit pada Ayah &amp; Mama.<br>Pulangnya, sepucuk surat tulisan tangan: bolehkah lanjut kenalan?',
+      role: 'Jopi — yang berani · Dina — yang baper',
       plotTwist: '',
       bg: '#F8EFE0',
       fg: '#3A2B1E',
@@ -2448,10 +2448,10 @@
       stationId: 'st-kata-ayah',
       tStart: 38.2,
       tEnd: 43.7,
-      kicker: 'Beat 07 · Oktober 2024 · Rumah / Peralihan',
+      kicker: 'Beat 07 · Oktober 2024',
       title: 'Kata Ayah',
-      body: 'Restu keluarga menjadi pengingat yang teduh.<br>Segala niat baik perlu diuji oleh waktu.',
-      role: 'Dina: putri yang mendengar nasihat · Jopi: yang belajar menimbang kesiapan',
+      body: '"Daripada gini-gini terus,<br>mending nikah."',
+      role: 'Ayah Dina — yang memberi restu, dengan caranya sendiri',
       plotTwist: '',
       bg: '#EFE5DA',
       fg: '#3A2B1E',
@@ -2465,10 +2465,10 @@
       stationId: 'st-jaga-jarak',
       tStart: 43.7,
       tEnd: 49.4,
-      kicker: 'Beat 08 · Akhir 2024 – 2025 · Hening / Ruang Berjarak',
+      kicker: 'Beat 08 · Akhir 2024 – 2025',
       title: 'Jaga Jarak',
-      body: 'Kami memilih hening dan menjaga jarak.<br>Masing-masing belajar bertumbuh dalam doa.',
-      role: 'Dina: yang menjaga hati dalam diam · Jopi: yang menata diri dalam jarak',
+      body: 'Kami menjaga jarak — jarang chat, jarang bertemu,<br>sampai ada kejelasan. 2025: bertemu hanya empat-lima kali.',
+      role: 'Dina — yang menjaga hati · Jopi — yang menunggu',
       plotTwist: '',
       bg: '#EEF2F6',
       fg: '#263547',
@@ -2482,10 +2482,10 @@
       stationId: 'st-pulang-haji',
       tStart: 49.4,
       tEnd: 55.2,
-      kicker: 'Beat 09 · Juni 2026 · Ruang Doa',
+      kicker: 'Beat 09 · Juni 2026',
       title: 'Pulang Haji',
-      body: 'Plot twist: pulang dari Tanah Suci membawa ketetapan hati.<br>Doa yang terjaga menemukan jalan pulangnya.',
-      role: 'Dina: yang terus menanti dalam doa · Jopi: yang pulang membawa keteguhan',
+      body: 'Plot twist: orang tuanya pulang haji dan bertanya,<br>kapan nikah? Padahal dulu katanya minimal lima tahun lagi.',
+      role: 'Orang tua Jopi — yang berubah pikiran',
       plotTwist: '✦ Plot Twist #2',
       bg: '#FCF5E8',
       fg: '#3A2B1E',
@@ -2501,8 +2501,8 @@
       tEnd: 60.8,
       kicker: 'Beat 10 · 25 Oktober 2026 · Rumah Dina',
       title: 'Lamaran',
-      body: 'Setelah penantian panjang dan beberapa kali diundur,<br>keluarga akhirnya duduk bersama mengikat niat.',
-      role: 'Dina: yang dipinang di rumah keluarga · Jopi: yang datang meminang bersama keluarga',
+      body: '25 Oktober 2026: dia datang ke rumah.<br>Setelah beberapa kali diundur — akhirnya, ya.',
+      role: 'Jopi — yang datang · Dina — yang bilang ya',
       plotTwist: '',
       bg: '#F6EFE2',
       fg: '#3A2B1E',
@@ -2516,10 +2516,10 @@
       stationId: 'st-finale-nikah',
       tStart: 67.6,
       tEnd: 73.6,
-      kicker: 'Beat 11 · 14 Agustus 2027 · OLA SPACE, The GreenLake ClubHouse, Surabaya',
+      kicker: 'Beat 11 · 14 Agustus 2027 · OLA SPACE, Surabaya',
       title: 'Pernikahan',
-      body: 'Di bawah langit malam berbintang, janji suci dipersatukan.<br>Dina &amp; Zulfan melangkah menuju hidup bersama.',
-      role: 'Dina & Zulfan: Mempelai · Pengikat Janji Suci',
+      body: '14 Agustus 2027 — di bawah bintang,<br>akhirnya kami berdua.',
+      role: 'Dina & Zulfan — selamanya',
       plotTwist: '',
       bg: '#18233C',
       fg: '#F7F1E3',
@@ -2755,7 +2755,7 @@
     starryDome.material.opacity = smoothstep(-90.0, -96.5, pose.z);
     starryDome.visible = starryDome.material.opacity > 0.01;
 
-    // Smooth animated calligraphy ink wave on Groom cloud [SCRIBBLE-ORTU-ZULFAN]
+    // Smooth animated calligraphy ink wave on Groom cloud scribble-ortu-zulfan
     if (simTime >= 1.5 && simTime <= 6.5) {
       if (appState === 'PLAYING' && !prefersReducedMotion && (nowMs - lastScribbleRedrawMs > 60)) {
         lastScribbleRedrawMs = nowMs;
