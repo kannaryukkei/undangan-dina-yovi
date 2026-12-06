@@ -151,8 +151,8 @@
     // so each station keeps the mood it had (49.0 -> 51.0, 58.0 -> 62.0,
     // 66.0 -> 70.0 = new TOTAL_DURATION).
     { t: 51.0, fog: '#362E26', bg: '#29221C', wall: '#5A4A3A', floor: '#4C3A2C', ceil: '#42362D', glow: '#D9F0C7', dark: 0.88 },
-    { t: 62.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 },
-    { t: 70.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 }
+    { t: 62.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 },
+    { t: 70.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 }
   ].map(c => ({
     t: c.t,
     fog: new THREE.Color(c.fog),
@@ -751,7 +751,7 @@
       '“Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu agar kamu cenderung dan merasa tenteram kepadanya, serta menjadikan di antaramu rasa kasih dan sayang.”',
       w / 2, 800, w * 0.76, bodyLH
     );
-    ctx.fillStyle = '#6B2337';
+    ctx.fillStyle = '#632C2A';
     ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
     ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 54);
   });
@@ -782,7 +782,7 @@
     // address wraps to 3 lines within maxW 512, ending y~1125 of 1400.
     const kicker = 44, script = 148, body = 48, sub = 50, data = 70, bodyLH = flh(body);
     ctx.shadowColor = 'rgba(255, 248, 230, 0.9)'; ctx.shadowBlur = 14;
-    ctx.fillStyle = '#6B2337'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#632C2A'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     ctx.fillText('A K A D  N I K A H', w / 2, 330);
     ctx.fillStyle = '#3A2B1E'; ctx.font = '400 ' + script + 'px "Alex Brush", cursive';
     ctx.fillText('Janji Suci', w / 2, 495);
@@ -1105,7 +1105,7 @@
     ctx.textAlign = 'center';
     const kicker = fpx(w, 'kicker'), script = fpx(w, 'script'),
       body = fpx(w, 'body'), sub = fpx(w, 'sub'), bodyLH = flh(body);
-    ctx.fillStyle = '#6B2337'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#632C2A'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     ctx.fillText('W E D D I N G  S C H E D U L E', w / 2, 165);
     ctx.fillStyle = '#3A2B1E'; ctx.font = '400 ' + script + 'px "Alex Brush", cursive';
     ctx.fillText('Resepsi', w / 2, 315);
@@ -1118,7 +1118,7 @@
   }), 7);
   const btnMaps3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.92, 0.48, 3.25, -0.78, -36.85, -0.34, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#6B2337'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
+    ctx.fillStyle = '#632C2A'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.roundRect(12, 12, w - 24, h - 24, 80); ctx.fill(); ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const button = fpx(w, 'button');
@@ -1160,13 +1160,13 @@
     };
     ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     put('T A N D A  K A S I H', w / 2, 290, kicker);
-    ctx.fillStyle = '#2A0F14'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#2A100F'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
     drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.72, bodyLH);
     ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
     put('BANK MANDIRI', w / 2, 650, sub);
-    ctx.fillStyle = '#2A0F14'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
     put('1410019016658', w / 2, 770, dataLg);
-    ctx.fillStyle = '#2A0F14'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
     put('FITRIA SURYA MADINA NASUTION', w / 2, 855, sub);
   }), 6);
   let copyBtnLabel = 'SALIN REKENING';
@@ -1180,7 +1180,7 @@
   // behaviour unchanged.
   const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 2.15, 0.54, -3.37, -1.25, -36.8, 0.34, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#6B2337'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
+    ctx.fillStyle = '#632C2A'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.roundRect(12, 12, w - 24, h - 24, 80); ctx.fill(); ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const button = fpx(w, 'button');
@@ -1189,7 +1189,7 @@
   }), 8);
   // rev(r3): the flat light-silver inner panel is DELETED
   // entirely -- geometry, texture and fade wiring. No background behind the
-  // text. rev(r10): the text is now DARK (maroon #2A0F14, bronze #4A2C12)
+  // text. rev(r10): the text is now DARK (maroon #2A100F, bronze #4A2C12)
   // on the light-silver plaque itself -- the user uploaded the edited
   // plaque (03e0baba, oval erased), so the light text + black outline of
   // r8 are both gone; the outline looked ugly on the phone.
@@ -1251,7 +1251,7 @@
   // fading to transparent only in a short 14px band OUTSIDE its
   // boundary, so the visible shape has straight vertical sides, a
   // straight top/bottom, and squarer corners (r 15px). The colour is a
-  // rectangular (Chebyshev) falloff #2A0F14 -> #1F0B10 -> #1A0A0C, so
+  // rectangular (Chebyshev) falloff #2A100F -> #1F0C0B -> #1A0B0A, so
   // the tint follows the rect, not a circle. Same plane (2.7 x 3.45 at
   // (0.02, -0.25, 0.04)), fully inside the frame opening, same depth
   // (0.04), same dark maroon, no green/border/shimmer, same fade wiring,
@@ -1343,8 +1343,8 @@
 
   const starryDomeTex = makeCanvasTex(2048, 1024, (ctx, w, h) => {
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0.0, '#2A0F14');
-    grad.addColorStop(0.30, '#3A161D');
+    grad.addColorStop(0.0, '#2A100F');
+    grad.addColorStop(0.30, '#3A1716');
     grad.addColorStop(0.58, '#5A2430');
     grad.addColorStop(0.80, '#70303C');
     grad.addColorStop(1.0, '#7E3A45');
@@ -1379,7 +1379,7 @@
   finaleGroup.add(finaleHalo);
 
   // Soft twilight starlight pool ground so sky dome blends into floor without horizontal brown cut line
-  const finalePoolMat = new THREE.MeshBasicMaterial({ color: 0x1F0B10, transparent: true, opacity: 0.92, depthWrite: false });
+  const finalePoolMat = new THREE.MeshBasicMaterial({ color: 0x1F0C0B, transparent: true, opacity: 0.92, depthWrite: false });
   const finalePool = new THREE.Mesh(new THREE.CircleGeometry(9.2, 48), finalePoolMat);
   finalePool.rotation.x = -Math.PI / 2;
   finalePool.position.set(0, -3.76, -1.5);
@@ -2000,6 +2000,52 @@
     const text = `Assalamu'alaikum Dina & Zulfan,\nSaya ${name} (${status}).\nDoa & ucapan: ${wish}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   });
+  // =========================================================================
+  // rev(r16): end-card countdown + detail toggle + RSVP CTA.
+  // =========================================================================
+  const endCountdownEl = document.getElementById('end-countdown-numbers');
+  function updateEndCountdown() {
+    if (!endCountdownEl) return;
+    const diff = Math.max(0, WEDDING_TARGET_MS - Date.now());
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    endCountdownEl.textContent =
+      `${d} HARI · ${String(h).padStart(2, '0')} JAM · ${String(m).padStart(2, '0')} MENIT · ${String(s).padStart(2, '0')} DETIK`;
+  }
+  updateEndCountdown();
+  setInterval(updateEndCountdown, 1000);
+
+  // "Lihat Detail Acara" toggles the detail section below the summary card.
+  // Default expanded (aria-expanded=true): everything that used to be visible
+  // stays visible; collapsing is the guest's choice.
+  const endDetail = document.getElementById('end-detail');
+  const detailsToggle = document.getElementById('btn-details');
+  function setDetailOpen(open) {
+    if (!endDetail || !detailsToggle) return;
+    endDetail.classList.toggle('is-collapsed', !open);
+    detailsToggle.classList.toggle('is-collapsed', !open);
+    detailsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (detailsToggle) {
+    detailsToggle.addEventListener('click', () => {
+      if (!endDetail) return;
+      setDetailOpen(endDetail.classList.contains('is-collapsed'));
+    });
+  }
+
+  // "Konfirmasi Kehadiran" opens the RSVP form: expand the detail section
+  // if collapsed, scroll the panel to the form, focus the name field.
+  const rsvpCta = document.getElementById('btn-rsvp-cta');
+  if (rsvpCta) {
+    rsvpCta.addEventListener('click', () => {
+      setDetailOpen(true);
+      rsvpForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      rsvpName.focus({ preventScroll: true });
+    });
+  }
+
 
 
   // =========================================================================
