@@ -1781,9 +1781,9 @@
       endSheet.classList.remove('visible');
       appState = 'PAUSED';
       // rev(r14): scrubbing back from the end sheet re-enters a pause, so
-      // restore the persistent "Jeda" label + gesture hint like a tap-pause.
+      // restore the persistent "Jeda" label. rev(r15): the gesture hint is
+      // intro-only (tour start, 4.8s) and is NOT re-shown here.
       showToast('Jeda', true);
-      gestureHint.classList.add('show');
       ambientControls.classList.add('visible');
       updateSkipVisibility();
     }
@@ -2289,7 +2289,8 @@
       if (bellTriggerElapsed >= 0.92) {
         appState = 'PLAYING'; simTime = 0;
         doorUI.classList.add('hidden'); ambientControls.classList.add('visible'); updateSkipVisibility();
-        gestureHint.classList.add('show'); // rev(r14): hint stays for the whole tour (was hidden after 4.8s).
+        gestureHint.classList.add('show'); // rev(r15): hint is intro-only again — brief instruction, hides after 4.8s.
+        setTimeout(() => gestureHint.classList.remove('show'), 4800);
         const audio = ensureNasheed(); if (audio && !muted) { audio.currentTime = 0; audio.play().catch(() => {}); }
       }
     } else if (appState === 'PLAYING') {
