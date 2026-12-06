@@ -720,15 +720,21 @@
   // fits the 3.30-wide frame at its station, z=-9.8) with a thin gold frame
   // backing behind it so it reads as a distinct framed object. NOTE: the
   // photo is a transparent cutout, so the gold shows through its clear areas
-  // as a gold backdrop panel behind the couple, not just a border. The
-  // backing's bottom 0.14 sinks into the floor, so the gold border reads on
-  // the top and sides.
+  // as a gold backdrop panel behind the couple, not just a border.
+  // Fix(threshold): the cutout's real silhouette is only 2.42 x 3.58 (opaque
+  // x 0.114-0.886, y 0.115-0.926 of the 808x1088 image; centre 0.09 below the
+  // photo centre), so the old 3.37 x 4.66 backing read as a big flat gold
+  // block. The backing is now 2.66 wide (silhouette + 0.12 border each side)
+  // and runs from 0.12 above the heads down to the floor (bottom -3.82, the
+  // same 0.02 sink as the photo) so it hugs the couple like a thin frame on
+  // a small plinth base and never floats. A literal 3.82-tall backing centred
+  // on the silhouette would float 0.19 above the floor (feet sit at -3.49).
   const coupleMesh = addPlane(thresholdGroup, 'assets/couple_standing.webp', 3.13, 4.42, 0.0, groundY(4.42, 0.02), -15.55, {
     transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, renderOrder: 6
   });
   const coupleBackingMat = new THREE.MeshBasicMaterial({ color: 0xE9C97B, side: THREE.DoubleSide, transparent: true });
-  const coupleBacking = new THREE.Mesh(new THREE.PlaneGeometry(3.37, 4.66), coupleBackingMat);
-  coupleBacking.position.set(0.0, groundY(4.42, 0.02), -15.58);
+  const coupleBacking = new THREE.Mesh(new THREE.PlaneGeometry(2.66, 4.05), coupleBackingMat);
+  coupleBacking.position.set(0.0, -1.79, -15.58);
   coupleBacking.renderOrder = 5;
   thresholdGroup.add(coupleBacking);
   // Heavy Parting Velvet Portal Curtains shielding Room 2 until crossing Threshold (t = 18.0..21.8)
