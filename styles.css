@@ -33,6 +33,7 @@
   --fs-body-sm: 13.5px;
   --fs-caption: 12.5px;
   --fw-caption: 600;
+  --fs-micro: 10px;  /* rev(r3): one size for micro-labels (tz, del, thread) */
 }
 
 * {
@@ -193,7 +194,7 @@ html, body {
   border-radius: 999px;
   background: rgba(250, 246, 238, 0.94);
   border: 1px solid rgba(194, 162, 101, 0.62);
-  font-size: 13.5px;
+  font-size: var(--fs-body-sm);
   font-weight: 600;
   color: var(--espresso);
   max-width: 92%;
@@ -239,7 +240,7 @@ html, body {
   position: absolute;
   left: 50%;
   top: 0;
-  transform: translate(-50%, -100%);
+  transform: translate(-50%, 0); /* rev(r3 item 12): prompt sits BELOW the bell now, top edge anchored at the JS top value */
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
@@ -249,7 +250,7 @@ html, body {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: #E9C97B;
-  text-shadow: 0 1px 2px rgba(58, 43, 30, 0.95), 0 2px 14px rgba(58, 43, 30, 0.9), 0 0 26px rgba(58, 43, 30, 0.7);
+  text-shadow: 0 1px 3px rgba(30, 20, 10, 0.98), 0 2px 10px rgba(30, 20, 10, 0.95), 0 4px 20px rgba(30, 20, 10, 0.9), 0 0 32px rgba(30, 20, 10, 0.8); /* rev(r3 item 12): stronger, darker, 4 layers */
 }
 
 /* =========================================================================
@@ -474,7 +475,7 @@ html, body {
   background-image: linear-gradient(135deg, #7D2F33 0%, #6B2337 100%);
   color: var(--cream);
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: var(--fs-body-sm);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -614,7 +615,7 @@ html, body {
 }
 
 .lineage-name {
-  font-size: 13px;
+  font-size: var(--fs-body-sm);
   font-weight: 700;
   color: #FAF6EE;
   letter-spacing: 0.03em;
@@ -709,7 +710,7 @@ html, body {
 }
 
 .end-slot-tz {
-  font-size: 10px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.2em;
   color: rgba(243, 237, 224, 0.66);
 }
@@ -758,7 +759,7 @@ html, body {
   background: rgba(34, 24, 17, 0.72);
   color: var(--cream);
   font-family: var(--font-body);
-  font-size: 14.5px;
+  font-size: var(--fs-body);
   outline: none;
   transition: border-color 0.25s ease, background 0.25s ease;
 }
@@ -816,7 +817,7 @@ html, body {
   border: 1px solid rgba(194, 162, 101, 0.32);
   color: rgba(243, 237, 224, 0.78);
   font-family: var(--font-body);
-  font-size: 10.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   padding: 2px 8px;
@@ -887,7 +888,7 @@ html, body {
 }
 
 .thread-label {
-  font-size: 9px;
+  font-size: var(--fs-micro);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.06em;
@@ -1096,7 +1097,7 @@ html, body {
 
 .end-hashtag-slot {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--fs-kicker-sm);
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #C2A265;
@@ -1175,7 +1176,7 @@ html, body {
 }
 
 .fb-date {
-  font-size: 12px;
+  font-size: var(--fs-kicker);
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--sage);
@@ -1197,7 +1198,7 @@ html, body {
 }
 
 .fb-verse {
-  font-size: 13.5px;
+  font-size: var(--fs-body-sm);
   font-style: italic;
   color: var(--espresso);
 }
@@ -1218,7 +1219,7 @@ html, body {
 
 .fb-hashtag {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--fs-kicker);
   font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--sage);
@@ -1298,6 +1299,17 @@ html, body {
   z-index: 17;
   padding: 8px 12px;
   font-size: var(--fs-kicker);
+}
+
+/* rev(r3): the replay button sits in the SAME spot as the tour-skip button
+   (bottom-right, 14px/14px) so it does not jump position between the tour
+   and the end sheet. It is a direct child of #end-sheet (inset:0), so these
+   offsets match #btn-skip exactly. */
+#btn-replay {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  z-index: 19;
 }
 
 .rsvp-note {
