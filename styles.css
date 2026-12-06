@@ -29,7 +29,7 @@
   --fw-kicker: 700;
   --fs-body: 15.5px;
   --lh-body: 1.45;
-  --fw-body: 500;
+  --fw-body: 600;
   --fs-body-sm: 13.5px;
   --fs-caption: 12.5px;
   --fw-caption: 600;
@@ -284,7 +284,7 @@ html, body {
   height: 260px;
   z-index: 14;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(24, 12, 6, 0) 0%, rgba(24, 12, 6, 0.30) 25%, rgba(24, 12, 6, 0.65) 100%);
+  background: linear-gradient(to bottom, rgba(24, 12, 6, 0) 0%, rgba(24, 12, 6, 0.50) 25%, rgba(24, 12, 6, 0.80) 100%);
   opacity: 0;
   transition: opacity 0.6s ease;
 }
