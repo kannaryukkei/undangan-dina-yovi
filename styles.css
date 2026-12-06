@@ -236,12 +236,27 @@ html, body {
   100% { transform: scale(1.48); opacity: 0; }
 }
 
+/* rev(r4 item 7): the bell prompt is now a ROUND CHAT BUBBLE -- a small
+   circular badge (72px, border-radius 50%) with "Tap!" centred in it.
+   Dark semi-transparent fill + thin gold border keep the gold text
+   readable over the bright door; the strong shadow from r3 is kept but
+   moved onto the bubble as a box-shadow. Position unchanged: below the
+   bell, top edge anchored at the JS top value (+62px), so it never
+   covers the bell. */
 #bell-prompt {
   position: absolute;
   left: 50%;
   top: 0;
-  transform: translate(-50%, 0); /* rev(r3 item 12): prompt sits BELOW the bell now, top edge anchored at the JS top value */
-  white-space: nowrap;
+  transform: translate(-50%, 0);
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 10, 8, 0.55);
+  border: 1px solid rgba(233, 201, 123, 0.85);
+  box-shadow: 0 2px 10px rgba(30, 20, 10, 0.9), 0 4px 20px rgba(30, 20, 10, 0.85), 0 0 32px rgba(30, 20, 10, 0.7), 0 0 18px rgba(233, 201, 123, 0.28);
   pointer-events: auto;
   cursor: pointer;
   font-family: var(--font-body);
@@ -250,7 +265,7 @@ html, body {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: #E9C97B;
-  text-shadow: 0 1px 3px rgba(30, 20, 10, 0.98), 0 2px 10px rgba(30, 20, 10, 0.95), 0 4px 20px rgba(30, 20, 10, 0.9), 0 0 32px rgba(30, 20, 10, 0.8); /* rev(r3 item 12): stronger, darker, 4 layers */
+  text-shadow: 0 1px 3px rgba(30, 20, 10, 0.9);
 }
 
 /* =========================================================================

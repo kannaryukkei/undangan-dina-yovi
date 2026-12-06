@@ -313,8 +313,10 @@
   // camera's distance to that pose: fully opaque inside dNear, fully gone
   // past dFar. The anchor is the DWELL CAMERA pose, not the element -- the
   // camera passes within ~0 of it at its moment and is 1.9-3.1 units away
-  // at the nearest neighbouring station, so one uniform band (0.6-2.6)
-  // fits every group. The fade is SEEN during the approach and the
+  // at the nearest neighbouring station. Fade-in uses one band (0.6-2.6);
+  // fade-out (rev(r4)) uses a NARROWER band (0.6-1.4), so an element
+  // dissolves quickly once the camera leaves instead of lingering
+  // semi-transparent. The fade is SEEN during the approach and the
   // departure, in frame, instead of finishing before the camera arrives
   // (the time windows it replaces). The mesh is hidden while fully faded
   // so it cannot catch raycasts or cost a draw call. Materials get
@@ -325,7 +327,7 @@
   // so the ambience glows can ride the same value.
   const floatFades = [];
   const fadeByGroup = {};
-  const DIST_FADE_NEAR = 0.6, DIST_FADE_FAR = 2.6;
+  const DIST_FADE_NEAR = 0.6, DIST_FADE_FAR = 2.6, DIST_FADE_OUT_FAR = 1.4;
   // fix(r2): fades also DIM the element -- the darkened room only changed
   // wall/floor/ceil mood colours, but textured planes (photos, plaques) use
   // MeshBasicMaterial with maps, which the mood tint never touches, so they
@@ -340,7 +342,7 @@
       m.material.transparent = true;
       items.push({ mesh: m, mat: m.material, base: m.material.opacity, baseColor: m.material.color ? m.material.color.clone() : null, dim });
     }
-    if (items.length) floatFades.push({ items, anchor, group: opts.group || null, timeOut: opts.timeOut || null, op: 0 });
+    if (items.length) floatFades.push({ items, anchor, group: opts.group || null, timeOut: opts.timeOut || null, op: 0, prevDist: null });
   }
 
   function makeTextPlane(parent, cw, ch, worldW, worldH, x, y, z, rotY, drawFn, fadeOpts = null) {
@@ -942,11 +944,17 @@
         const cx = gx + cellW * (cIdx + 0.5);
         if (num === 14) {
           ctx.save(); ctx.translate(cx, cy - 12); ctx.scale(popScale, popScale);
-          // rev(r3): the 14 is now a THIN GOLD RING -- the old solid maroon
-          // disc (r 40) + red radial glow read as a heavy stamp. Hairline
-          // #E9C97B stroke (~2px at canvas scale) around the cream 14, which
-          // keeps its size (58px) and the pop animation. No disc, no red.
-          ctx.strokeStyle = '#E9C97B'; ctx.lineWidth = 2;
+          // rev(r4): the 2px ring was too thin to read from the camera --
+          // on the 1280-wide canvas mapped to a 3.32-unit plane, 2px is
+          // ~0.6 screen px. Thicker gold ring (4px) PLUS a soft gold glow
+          // behind the 14 so the highlight is unmistakable. Still no disc.
+          const glow14 = ctx.createRadialGradient(0, 0, 0, 0, 0, 78);
+          glow14.addColorStop(0.0, 'rgba(233, 201, 123, 0.32)');
+          glow14.addColorStop(0.55, 'rgba(233, 201, 123, 0.14)');
+          glow14.addColorStop(1.0, 'rgba(233, 201, 123, 0)');
+          ctx.fillStyle = glow14;
+          ctx.beginPath(); ctx.arc(0, 0, 78, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#E9C97B'; ctx.lineWidth = 4;
           ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = '#FAF6EE'; ctx.font = '700 58px "Cormorant Garamond", serif';
           ctx.fillText('14', 0, 18); ctx.restore();
@@ -1047,7 +1055,15 @@
     ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 855);
   }), 6);
   let copyBtnLabel = 'SALIN REKENING';
-  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 2.15, 0.54, -3.45, -1.25, -36.8, 0.34, (ctx, w, h) => {
+  // rev(r4): the button plane moves -3.45 -> -3.37 (RIGHT, not left). The
+  // button read off-centre because its plane sits 0.5 in front of the
+  // plaque while the dwell camera sits to the plaque's right: parallax
+  // shifts the nearer button ~0.1 LEFT on screen, so it sat left of the
+  // text above it. Centring it on the plaque's room-space centre (-3.55)
+  // would double the visible error; -3.37 lands it visually centred on
+  // the text/plaque from the dwell camera. Size, label, colours and
+  // behaviour unchanged.
+  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 2.15, 0.54, -3.37, -1.25, -36.8, 0.34, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#6B2337'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.roundRect(12, 12, w - 24, h - 24, 80); ctx.fill(); ctx.stroke();
@@ -1059,31 +1075,39 @@
   // rev(r3): the flat light-silver inner panel is DELETED
   // entirely -- geometry, texture and fade wiring. No background behind the
   // text; the baked-in oval is the ground and the text is light again.
-  // rev(r3): the Kasih halo is a REAL RING (4th attempt). The radial glow
-  // failed 3 times -- sprite, strengthened sprite, parallel plane -- because
-  // its bright centre is occluded by the opaque plaque, so only the faint
-  // falloff ever showed (verified live at f333b54e: just a wash above the
-  // crest). This is a DONUT texture: a canvas radial gradient transparent
-  // in the middle (to 0.55), rising to full warm gold in a band (0.68-0.82)
-  // and falling to transparent at 1.0 -- so the bright part sits OUTSIDE
-  // the plaque's silhouette and is never occluded. The plane (5.6 x 9.3,
-  // same aspect as the plaque 3.25 x 5.40) is parallel to the plaque (same
-  // rotY 0.34, centred on it, 0.4 behind it); the band hugs the plaque
-  // ~0.3-1.0 outside its edges on all four sides. It rides the kasih fade
-  // and stays behind the whole plaque in room space, never on the panel.
+  // rev(r4): the Kasih halo is a REAL RING (5th attempt) -- the r3 donut
+  // failed live (d299a6f8): only a sunburst above the plaque, nothing on
+  // the sides or below. The r3 diagnosis was wrong in detail: the band was
+  // never INSIDE the plaque (it mapped to world radii 1.90-2.30 x 3.16-3.81,
+  // OUTSIDE the 1.625 x 2.70 plaque) -- it was OUTSIDE THE FRAME. At the
+  // dwell the plaque fills ~96% of the portrait frame width (visible
+  // half-width 1.70 at the plaque plane vs plaque half-width 1.625), so a
+  // band 0.3-1.1 proud of the plaque falls outside the frame on the sides
+  // and below, leaving only the top arc visible. The fix is a TIGHTER band
+  // hugging the plaque: bright core at canvas radius 0.62-0.68, i.e. world
+  // radii ~1.74-1.90 x 2.88-3.14, only ~0.1-0.3 proud of the plaque on all
+  // four sides (a canvas circle maps to a plaque-aspect ellipse because
+  // the plane shares the plaque's aspect). It reads as a full ring during
+  // the approach (framing wider) and as the top arc + side slivers at the
+  // dwell; the left arc sits at the frame edge because the plaque's left
+  // edge is only 0.05 from it -- a hard framing limit, not a texture one.
+  // The plane (5.6 x 9.3) stays parallel to the plaque (same rotY 0.34,
+  // centred on it, 0.4 behind it); the ring rides the kasih fade and stays
+  // behind the whole plaque in room space, never on the panel.
   const kasihRingTex = makeCanvasTex(256, 256, (ctx, w, h) => {
     const cx = w / 2, cy = h / 2, r = w / 2;
     const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
     gr.addColorStop(0.00, 'rgba(255, 214, 140, 0)');
-    gr.addColorStop(0.55, 'rgba(255, 214, 140, 0)');
-    gr.addColorStop(0.68, 'rgba(255, 214, 140, 0.95)');
-    gr.addColorStop(0.82, 'rgba(255, 214, 140, 1)');
-    gr.addColorStop(0.92, 'rgba(255, 214, 140, 0.45)');
+    gr.addColorStop(0.56, 'rgba(255, 214, 140, 0)');
+    gr.addColorStop(0.62, 'rgba(255, 214, 140, 0.9)');
+    gr.addColorStop(0.66, 'rgba(255, 214, 140, 1)');
+    gr.addColorStop(0.72, 'rgba(255, 214, 140, 0.5)');
+    gr.addColorStop(0.82, 'rgba(255, 214, 140, 0.12)');
     gr.addColorStop(1.00, 'rgba(255, 214, 140, 0)');
     ctx.fillStyle = gr;
     ctx.fillRect(0, 0, w, h);
   });
-  const kasihRingMat = new THREE.MeshBasicMaterial({ map: kasihRingTex, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
+  const kasihRingMat = new THREE.MeshBasicMaterial({ map: kasihRingTex, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
   const kasihRing = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 9.3), kasihRingMat);
   kasihRing.position.set(-3.55, -0.05, -37.7);
   kasihRing.rotation.y = 0.34;
@@ -1102,21 +1126,14 @@
   });
   solidifyCard(makeTextPlane(closingMirrorGroup, 1000, 1180, 2.75, 3.24, 0.0, -0.05, 0.06, 0, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    // 100% opaque smoked antique mirror interior reflection so Starry Finale never bleeds through before passing!
-    // fix(r2): the old dark-green gradient (#2E3528) clashed with the silver
-    // lace frame and the maroon room -- the panel is now dark maroon, in
-    // the same family as the finale dome/fog/pool. Text colours unchanged.
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0.0, '#2A0F14');
-    bg.addColorStop(0.28, '#1F0B10');
-    bg.addColorStop(1.0, '#1A0A0C');
-    ctx.beginPath(); ctx.roundRect(36, 36, w - 72, h - 72, 22);
-    ctx.fillStyle = bg; ctx.fill();
-    ctx.strokeStyle = 'rgba(233, 201, 123, 0.38)'; ctx.lineWidth = 4; ctx.stroke();
-    const shimmer = ctx.createRadialGradient(w * 0.5, h * 0.22, 10, w * 0.5, h * 0.35, w * 0.55);
-    shimmer.addColorStop(0.0, 'rgba(233, 201, 123, 0.16)');
-    shimmer.addColorStop(1.0, 'rgba(233, 201, 123, 0)');
-    ctx.fillStyle = shimmer; ctx.fillRect(36, 36, w - 72, h - 72);
+    // rev(r4): the maroon background panel is DELETED entirely (gradient,
+    // gold border, gold shimmer) -- the text now floats directly on the
+    // mirror glass, like the Room 1 QS mirror. The mirror image itself is
+    // dark smoked glass behind the text (measured centre RGB ~53-61, fully
+    // opaque), so the light cream/gold text keeps ~11:1 contrast and stays
+    // readable; dark text would be unreadable here (1.4:1), so the text
+    // colours are UNCHANGED. The mirror image is 90% opaque, so the
+    // Starry Finale still cannot bleed through the text area.
     ctx.textAlign = 'center';
     const kicker = fpx(w, 'kicker'), script = fpx(w, 'script'),
       body = fpx(w, 'body'), sub = fpx(w, 'sub'), bodyLH = flh(body);
@@ -1149,6 +1166,14 @@
   // not a new moment.
   addPlane(m2Group, 'assets/m2_portal_curtains.png', 3.3, 8.5, -4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3 });
   addPlane(m2Group, 'assets/m2_portal_curtains.png', 3.3, 8.5, 4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3 });
+  // rev(r4): CENTRE BACKDROP -- the two side curtains (r3) left the middle
+  // of the far end bare, and the user still reads it as empty. A wide
+  // draped valance ties the sides together across the top centre, above
+  // the closing mirror, and a chandelier hangs in the upper centre in
+  // front of it. Permanent architecture: unfaded, maroon/gold palette, a
+  // backdrop -- not a new moment.
+  addPlane(m2Group, 'assets/m2_portal_curtains.png', 7.0, 2.6, 0.0, 4.9, -44.2, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3 });
+  makeChandelier(m2Group, 0.0, 5.6, -43.6, 0.95);
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -55.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   const finaleGroup = new THREE.Group();
@@ -1224,9 +1249,10 @@
   // rev(r3): the finale group rides the distance fade in (anchor: the finale
   // dwell camera pose). Its exit is TIME-based: the camera ENDS at the finale
   // and never leaves, so a distance fade-out never triggers -- the group
-  // fades out 63.5-64.5s, during the rise to the outro, as before. The dome
+  // fades out 63.8-64.5s (rev(r4): 0.7s, snappier), during the rise to the
+  // outro, as before. The dome
   // and pool are the environment and never fade.
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -47.2), true, { group: 'finale', timeOut: { t0: 63.5, t1: 64.5 } });
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -47.2), true, { group: 'finale', timeOut: { t0: 63.8, t1: 64.5 } });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
@@ -1929,8 +1955,10 @@
     // seen. It now starts at z -12.8 -- while the camera still faces the
     // photo -- and runs to -15.2, just before the photo plane, so the user
     // sees it dim and dissolve over ~1s as the camera passes through the
-    // portal. The soft glow follows the photo.
-    coupleMesh.material.opacity = smoothstep(-7.8, -9.2, pose.z) * (1 - smoothstep(-12.8, -15.2, pose.z));
+    // portal. The soft glow follows the photo. rev(r4): the fade-out band
+    // is narrowed to -12.8..-14.4 (was -12.8..-15.2) -- same start, faster
+    // dissolve, still finishing before the photo plane (-15.55).
+    coupleMesh.material.opacity = smoothstep(-7.8, -9.2, pose.z) * (1 - smoothstep(-12.8, -14.4, pose.z));
     coupleHaloMat.opacity = 0.35 * coupleMesh.material.opacity;
     const portalOpen = smoothstep(-10.2, -16.2, pose.z);
     portalCurtainL.position.x = -(2.2 + portalOpen * 5.6);
@@ -1959,7 +1987,15 @@
     // ambience glows (fadeByGroup).
     for (const f of floatFades) {
       const dist = camera.position.distanceTo(f.anchor);
-      let op = 1 - smoothstep(DIST_FADE_NEAR, DIST_FADE_FAR, dist);
+      // rev(r4): ASYMMETRIC fade bands -- fade-in keeps 0.6-2.6, fade-out
+      // uses the narrower 0.6-1.4 band so an element dissolves quickly
+      // once the camera moves away instead of lingering semi-transparent.
+      // Direction flips only at dwells (dist ~ 0, op = 1 under either
+      // band), so the switch is continuous -- no pop on turnaround.
+      const leaving = f.prevDist !== null && dist > f.prevDist;
+      f.prevDist = dist;
+      const far = leaving ? DIST_FADE_OUT_FAR : DIST_FADE_FAR;
+      let op = 1 - smoothstep(DIST_FADE_NEAR, far, dist);
       if (f.timeOut) op *= 1 - smoothstep(f.timeOut.t0, f.timeOut.t1, simTime);
       f.op = op;
       if (f.group) fadeByGroup[f.group] = op;
