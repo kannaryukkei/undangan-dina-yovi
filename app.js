@@ -130,9 +130,10 @@
   const CHAPTER_TEMPS = [
     { t:  0.0, fog: '#EDE4D3', bg: '#FAF6EE', wall: '#F8F3EA', floor: '#EFE5D4', ceil: '#FAF6EE', glow: '#FFE7BD', dark: 0.0 },
     { t: 15.5, fog: '#ECE2CE', bg: '#F8F2E4', wall: '#F5EEE0', floor: '#EDE2CF', ceil: '#F8F2E7', glow: '#FFE6B8', dark: 0.0 },
-    { t: 22.0, fog: '#3A231B', bg: '#2C1A14', wall: '#6E463A', floor: '#5A3B2B', ceil: '#4F362C', glow: '#FFCEA0', dark: 0.72 },
-    { t: 33.5, fog: '#331F18', bg: '#261712', wall: '#664035', floor: '#563829', ceil: '#4B332A', glow: '#FFDA9E', dark: 0.85 },
-    { t: 45.0, fog: '#2C261F', bg: '#221C17', wall: '#5D4B3B', floor: '#4E3B2D', ceil: '#43382E', glow: '#D9F0C7', dark: 0.88 },
+    // M2 lifted ~22% (rev(m2)): walls/floor/fog readable, still far darker than M1.
+    { t: 22.0, fog: '#472B21', bg: '#362018', wall: '#865547', floor: '#6E4834', ceil: '#604236', glow: '#FFCEA0', dark: 0.72 },
+    { t: 33.5, fog: '#3E261D', bg: '#2E1C16', wall: '#7C4E41', floor: '#694432', ceil: '#5C3E33', glow: '#FFDA9E', dark: 0.85 },
+    { t: 45.0, fog: '#362E26', bg: '#29221C', wall: '#715C48', floor: '#5F4837', ceil: '#524438', glow: '#D9F0C7', dark: 0.88 },
     { t: 52.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#5A2430', floor: '#70303C', ceil: '#2A0F14', glow: '#FFE6A3', dark: 1.0 },
     { t: 60.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#5A2430', floor: '#70303C', ceil: '#2A0F14', glow: '#FFE6A3', dark: 1.0 }
   ].map(c => ({
@@ -768,8 +769,8 @@
   // ZONE 2A: PHOTO GALLERY WITH RED POPPY PENDANT LAMPS (kak_dina Slide 2 & 6!)
   const m2LampsRedA = addPlane(m2Group, 'assets/lamps-red.png', 2.4, 3.1, -1.5, 4.1, -21.2, { rotY: 0.12, alphaTest: 0.12, renderOrder: 7 });
   const m2LampsRedB = addPlane(m2Group, 'assets/lamps-red.png', 2.5, 3.2, 1.7, 4.0, -26.8, { rotY: -0.14, alphaTest: 0.12, renderOrder: 7 });
-  addPlane(m2Group, 'assets/botanical_orchid_stand.png', 2.0, 2.7, -4.6, groundY(2.7), -18.5, { rotY: 0.26, alphaTest: 0.14, renderOrder: 5 });
-  addPlane(m2Group, 'assets/botanical_berry_plinth.png', 2.0, 2.6, 4.6, groundY(2.6), -18.5, { rotY: -0.26, alphaTest: 0.14, renderOrder: 5 });
+  addPlane(m2Group, 'assets/botanical_orchid_stand.png', 1.5, 2.0, -4.6, groundY(2.0), -18.5, { rotY: 0.26, alphaTest: 0.14, renderOrder: 5 }); // thinned x0.75 (rev(m2))
+  addPlane(m2Group, 'assets/botanical_berry_plinth.png', 1.5, 1.95, 4.6, groundY(1.95), -18.5, { rotY: -0.26, alphaTest: 0.14, renderOrder: 5 }); // thinned x0.75 (rev(m2))
 
   // Antique Silver Frame Texture (Slide 4 & Slide 8 kak_dina aesthetic)
   const silverFrameTex = makeCanvasTex(640, 780, (ctx, w, h) => {
@@ -799,7 +800,7 @@
   }
 
   // ZONE 2B: CEREMONIAL PAVILION — OPAQUE SAVE THE DATE MONOLITH + RESEPSI SATIN TABLE + TANDA KASIH MANDIRI
-  const pavBackMat = new THREE.MeshBasicMaterial({ map: wallMaroonTex, color: 0x4A2B23 });
+  const pavBackMat = new THREE.MeshBasicMaterial({ map: wallMaroonTex, color: 0x5A342B }); // lifted ~22% (rev(m2))
   const pavBackWall = new THREE.Mesh(new THREE.BoxGeometry(3.85, 5.10, 0.24), pavBackMat);
   pavBackWall.position.set(0.0, 0.10, -36.12);
   m2Group.add(pavBackWall);
@@ -873,7 +874,7 @@
   }), 6, 0.10); // alphaTest 0.10 (was 0.35): keep antialiased glyph edges
 
   // Right Ceremonial Wing (x = +3.5, z = -37.2, rotY = -0.34): Draped Espresso Satin Table beside Opaque Cream Resepsi Stationery Plaque
-  addPlane(m2Group, 'assets/botanical_espresso_table.webp', 3.4, 4.25, 5.15, groundY(4.25, 0.02), -37.8, { rotY: -0.36, alphaTest: 0.22, depthWrite: true, renderOrder: 5 });
+  addPlane(m2Group, 'assets/botanical_espresso_table.webp', 2.55, 3.19, 5.15, groundY(3.19, 0.02), -37.8, { rotY: -0.36, alphaTest: 0.22, depthWrite: true, renderOrder: 5 }); // thinned x0.75 (rev(m2))
   solidifyCard(makeTextPlane(m2Group, 1140, 960, 2.24, 1.88, 3.25, 0.62, -37.00, -0.34, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.beginPath(); ctx.roundRect(22, 22, w - 44, h - 44, 38);
@@ -907,7 +908,7 @@
 
   // Left Ceremonial Wing (x = -3.5, z = -37.2, rotY = +0.34): Botanical Ivory Gift Backdrop + Mandiri Plaque + Clickable Copy
   addPlane(m2Group, 'assets/mandiri_plaque_smoked.webp', 3.25, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
-  addPlane(m2Group, 'assets/ginkgo.png', 1.35, 2.35, -5.20, -0.95, -36.8, { rotY: 0.36, alphaTest: 0.14, renderOrder: 5 });
+  addPlane(m2Group, 'assets/ginkgo.png', 1.0, 1.76, -5.20, -1.24, -36.8, { rotY: 0.36, alphaTest: 0.14, renderOrder: 5 }); // thinned x0.75 (rev(m2))
   solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.30, -37.1, 0.34, (ctx, w, h) => {
     // Dark vignette widened (sx 1.25, core stop 0.90) so the widest lines
     // (body '...berarti. Tanda kasih cashless melalui:' and holder name)
