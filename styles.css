@@ -131,52 +131,45 @@ html, body {
 
 #door-header {
   position: absolute;
-  top: 29%;
+  top: 6%;
   left: 50%;
   transform: translateX(-50%);
-  width: 54%;
-  max-width: 224px;
-  padding: 12px 10px;
-  border-radius: 14px;
-  background-color: rgba(250, 246, 238, 0.72);
-  border: 1px solid rgba(194, 162, 101, 0.42);
+  width: 86%;
   text-align: center;
   color: var(--espresso);
 }
 
 #door-monogram {
-  width: 48px;
+  width: 52px;
   height: auto;
   display: block;
-  margin: 0 auto 6px;
-  opacity: 0.94;
+  margin: 0 auto 4px;
+  opacity: 0.92;
 }
 
 .door-kicker {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   color: var(--burgundy);
-  text-shadow: 0 1px 6px rgba(250, 246, 238, 0.95);
+  text-shadow: 0 1px 8px rgba(250, 246, 238, 0.95);
 }
 
 .door-names {
-  font-size: clamp(38px, 10vw, 48px);
+  font-size: clamp(44px, 11.5vw, 56px);
   color: var(--espresso);
-  margin-top: 3px;
-  line-height: 1.04;
-  text-shadow: 0 1px 10px rgba(250, 246, 238, 0.98);
+  margin-top: 2px;
+  text-shadow: 0 2px 12px rgba(250, 246, 238, 0.96);
 }
 
 .door-date {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: var(--espresso);
-  margin-top: 5px;
-  line-height: 1.35;
-  text-shadow: 0 1px 6px rgba(250, 246, 238, 0.95);
+  margin-top: 2px;
+  text-shadow: 0 1px 8px rgba(250, 246, 238, 0.95);
 }
 
 #guest-badge[hidden] {
@@ -273,41 +266,37 @@ html, body {
    ========================================================================= */
 #story-bubble-slot {
   position: absolute;
-  top: 44px;
-  left: 12px;
-  right: 16px;
+  top: 12px;
+  left: 14px;
+  right: 54px;
   z-index: 15;
   pointer-events: none;
   display: flex;
   justify-content: center;
 }
 
-/* Poetic Whisper Wash (Alin & Hari style: borderless watercolor halo dissolving into sky) */
 #story-bubble {
   --bubble-bg: #FAF6EE;
   --bubble-fg: #3A2B1E;
   --bubble-accent: #735A42;
   --bubble-fog: #EDE4D3;
-  --bubble-role-bg: rgba(250, 246, 238, 0.78);
-  --bubble-role-border: rgba(194, 162, 101, 0.34);
+  --bubble-border: rgba(194, 162, 101, 0.72);
+  --bubble-role-bg: rgba(255, 253, 248, 0.76);
+  --bubble-role-border: rgba(194, 162, 101, 0.44);
+  --bubble-shadow: 0 10px 26px rgba(58, 43, 30, 0.13);
   --bubble-twist-fg: #FDF6EB;
 
   position: relative;
   width: 100%;
-  max-width: 356px;
-  padding: 13px 16px 12px;
-  border-radius: 26px;
-  border: none;
-  background-color: transparent;
-  background-image: radial-gradient(
-    ellipse 96% 90% at 50% 48%,
-    rgba(250, 246, 238, 0.88) 0%,
-    rgba(247, 241, 227, 0.72) 56%,
-    rgba(247, 241, 227, 0.18) 86%,
-    rgba(247, 241, 227, 0) 100%
-  );
+  max-width: 354px;
+  padding: 11px 14px 10px;
+  border-radius: 18px 20px 16px 20px;
+  background:
+    radial-gradient(circle at 88% 16%, rgba(255, 253, 248, 0.72) 0%, rgba(255, 253, 248, 0) 56%),
+    var(--bubble-bg);
   color: var(--bubble-fg);
-  text-shadow: 0 1px 10px rgba(255, 253, 248, 0.92);
+  border: 1.5px solid var(--bubble-border);
+  box-shadow: var(--bubble-shadow), inset 0 0 0 1px rgba(255, 253, 248, 0.45);
   transform-origin: center top;
   opacity: 0;
   visibility: hidden;
@@ -317,7 +306,7 @@ html, body {
 #story-bubble.is-hidden {
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-6px) scale(0.96);
+  transform: scale(0.90);
 }
 
 #story-bubble.is-active {
@@ -325,17 +314,15 @@ html, body {
 }
 
 #story-bubble.is-dark-chapter {
-  --bubble-role-bg: rgba(24, 35, 60, 0.72);
-  --bubble-role-border: rgba(233, 201, 123, 0.42);
+  --bubble-border: rgba(233, 201, 123, 0.65);
+  --bubble-role-bg: rgba(36, 52, 86, 0.84);
+  --bubble-role-border: rgba(233, 201, 123, 0.45);
+  --bubble-shadow: 0 12px 28px rgba(24, 35, 60, 0.36);
   --bubble-twist-fg: #18233C;
-  background-image: radial-gradient(
-    ellipse 96% 90% at 50% 48%,
-    rgba(24, 35, 60, 0.86) 0%,
-    rgba(36, 52, 86, 0.68) 58%,
-    rgba(24, 35, 60, 0.16) 88%,
-    rgba(24, 35, 60, 0) 100%
-  );
-  text-shadow: 0 2px 12px rgba(24, 35, 60, 0.88);
+  background:
+    radial-gradient(circle at 84% 18%, rgba(233, 201, 123, 0.16) 0%, rgba(233, 201, 123, 0) 52%),
+    linear-gradient(155deg, #243456 0%, #18233C 100%);
+  box-shadow: var(--bubble-shadow), inset 0 0 0 1px rgba(233, 201, 123, 0.22);
 }
 
 .bubble-head {
@@ -1215,33 +1202,154 @@ html, body {
 }
 
 
-/* End Sheet Hero Solid Parchment Card (prevents Starry background bleed through translucent paper) */
+/* Sleek Architectural HUD Caption Bar + Moody Velvet Dark Variant */
+#story-bubble {
+  max-width: 286px;
+  padding: 7px 12px 7px;
+  border-radius: 16px;
+  background-color: #FAF6EE;
+  background-image: none;
+  border: 1px solid rgba(194, 162, 101, 0.56);
+  box-shadow: 0 8px 22px rgba(38, 27, 19, 0.22);
+}
+
+#story-bubble.is-dark-chapter {
+  background-color: #2A1B14;
+  background-image: linear-gradient(155deg, rgba(58, 43, 30, 0.94) 0%, rgba(36, 22, 16, 0.96) 100%);
+  border-color: rgba(233, 201, 123, 0.45);
+}
+
+.bubble-title {
+  font-size: 24px;
+  line-height: 1.04;
+}
+
+.bubble-body {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.32;
+}
+
+.bubble-monogram {
+  width: 34px;
+  height: 34px;
+}
+
+.bubble-role-badge[hidden] {
+  display: none;
+}
+
 .end-hero-wrap {
   background-color: #FAF6EE !important;
   background-image: none !important;
 }
 
-#stage-wipe-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 11;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle at 50% 48%, #FAF6EE 0%, #EDE4D3 72%, rgba(237, 228, 211, 0.94) 100%);
-  transition: background-color 0.25s ease;
+.end-hero-img {
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
 }
 
-.bubble-monogram {
-  width: 48px;
-  height: 48px;
+#btn-skip {
+  top: auto !important;
+  bottom: 14px !important;
+  left: 118px !important;
+  z-index: 17;
+  padding: 6px 12px;
+  font-size: 11.5px;
+}
+
+.rsvp-note {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgba(243, 237, 224, 0.80);
+  margin: 2px 0;
+}
+
+/* Top-left Quick Jump Button (below Skip button if visible) & Chapter Drawer */
+#btn-chapters {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  z-index: 16;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(194, 162, 101, 0.56);
+  background-color: #3A2B1E;
+  background-image: none;
+  color: #FAF6EE;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 6px 16px rgba(36, 24, 16, 0.28);
+}
+
+#chapter-list[hidden] {
+  display: none;
+}
+
+#chapter-list {
+  position: absolute;
+  bottom: 52px;
+  left: 14px;
+  width: 238px;
+  max-height: 56dvh;
+  overflow-y: auto;
+  z-index: 22;
+  padding: 10px;
+  border-radius: 14px;
+  background-color: #2E1F16;
+  border: 1px solid rgba(194, 162, 101, 0.56);
+  box-shadow: 0 16px 38px rgba(36, 22, 16, 0.54);
+  color: #FAF6EE;
+}
+
+.chapter-list-head {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #E9C97B;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(194, 162, 101, 0.25);
+}
+
+.chapter-jump-btn {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  margin-bottom: 3px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #FAF6EE;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  cursor: pointer;
+}
+
+.chapter-jump-btn:hover,
+.chapter-jump-btn.active {
+  background: rgba(194, 162, 101, 0.18);
+  border-color: rgba(194, 162, 101, 0.42);
+}
+
+.chapter-jump-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.chapter-jump-sub {
+  font-size: 11px;
   opacity: 0.78;
 }
 
-.bubble-title {
-  font-size: 33px;
-}
-
-.bubble-body {
-  font-size: 15.5px;
-  line-height: 1.42;
+/* Moody M2 Vignette (warm deep espresso-maroon, NO #000000!) */
+#stage-wrap.mode-dark #atmosphere-vignette {
+  background: radial-gradient(ellipse at 50% 44%, rgba(58, 43, 30, 0.04) 48%, rgba(36, 22, 16, 0.42) 100%);
 }
