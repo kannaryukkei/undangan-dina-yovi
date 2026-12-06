@@ -314,9 +314,9 @@
   // past dFar. The anchor is the DWELL CAMERA pose, not the element -- the
   // camera passes within ~0 of it at its moment and is 1.9-3.1 units away
   // at the nearest neighbouring station. Fade-in uses one band (0.6-2.6);
-  // fade-out (rev(r4)) uses a NARROWER band (0.6-1.4), so an element
-  // dissolves quickly once the camera leaves instead of lingering
-  // semi-transparent. The fade is SEEN during the approach and the
+  // fade-out (rev(r4)) uses a NARROWER band (0.6-1.4), narrowed once more
+  // in rev(r7) to 0.6-1.2 at the user's request -- one small step, still
+  // no popping (see the direction-flip note in the loop below). The fade is SEEN during the approach and the
   // departure, in frame, instead of finishing before the camera arrives
   // (the time windows it replaces). The mesh is hidden while fully faded
   // so it cannot catch raycasts or cost a draw call. Materials get
@@ -327,7 +327,7 @@
   // so the ambience glows can ride the same value.
   const floatFades = [];
   const fadeByGroup = {};
-  const DIST_FADE_NEAR = 0.6, DIST_FADE_FAR = 2.6, DIST_FADE_OUT_FAR = 1.4;
+  const DIST_FADE_NEAR = 0.6, DIST_FADE_FAR = 2.6, DIST_FADE_OUT_FAR = 1.2;
   // fix(r2): fades also DIM the element -- the darkened room only changed
   // wall/floor/ceil mood colours, but textured planes (photos, plaques) use
   // MeshBasicMaterial with maps, which the mood tint never touches, so they
@@ -783,9 +783,21 @@
   // 0.05 behind the static archway drape (z -16.1) and both are transparent,
   // so their draw order flipped as the camera moved and the composite
   // shimmered. 0.4 separation makes the order stable; no appearance change.
+  // rev(r7): the RIGHT curtain is staggered a further 0.4 back (-16.5 ->
+  // -16.9). Diagnosis of the STILL-glitching curtain (phone, threshold
+  // dwell): the two curtains were EXACTLY coplanar (both z -16.5) AND
+  // overlapped 2.8 wide (x -1.4..+1.4) while closed -- same material and
+  // texture, both depthWrite:true, same renderOrder. In the overlap strip
+  // the two quads sample different parts of the maroon wall texture and
+  // the exact depth tie resolves per-pixel, so the strip (dead centre of
+  // the frame, above the couple photo, during the ~4s threshold dwell)
+  // shimmered as the camera drifted. r3 never touched this L-vs-R tie
+  // (it only moved the pair back from the drape). Now the left curtain is
+  // definitively in front in the strip: no tie, stable composite. Closed
+  // silhouette, slide animation and open x-positions are unchanged.
   portalCurtainL.position.set(-2.2, 0.2, -16.5); portalCurtainL.renderOrder = 4; thresholdGroup.add(portalCurtainL);
   const portalCurtainR = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 10.6), portalCurtainMatR);
-  portalCurtainR.position.set(2.2, 0.2, -16.5); portalCurtainR.renderOrder = 4; thresholdGroup.add(portalCurtainR);
+  portalCurtainR.position.set(2.2, 0.2, -16.9); portalCurtainR.renderOrder = 4; thresholdGroup.add(portalCurtainR);
 
   // =========================================================================
   // 5. MOMENT 2: INTIMATE MOODY LUXURY VELVET RECEPTION HALL (z = -15.6 .. -56.0)
@@ -1124,6 +1136,41 @@
   addPlane(closingMirrorGroup, 'assets/closing_mirror_lace.webp', 5.2, 6.4, 0.0, 0.35, 0.0, {
     transparent: true, alphaTest: 0.04, depthWrite: true, renderOrder: 6
   });
+  // rev(r7): SHAPED BACKDROP behind the closing text. r4 deleted the maroon
+  // panel and the text now floats on the mirror glass -- but the lace
+  // curtain pattern shows through the text area and reads as see-through,
+  // so the background is back. It is SHAPED to the mirror, not a rectangle
+  // (the exact trap that bit the Tanda Kasih panel twice): an ELLIPSE
+  // echoing the mirror's oval silhouette, filled with a radial gradient
+  // that is opaque dark maroon in the centre and feathers to fully
+  // transparent at the rim -- no hard edge that could read as overlapping
+  // the silver lace frame. 3.4 x 4.2, centred on the text, sits fully
+  // inside the 5.2 x 6.4 mirror with margin on every side; the visible
+  // dark core (~2.7 x 3.4) covers the text block (~1.65 x 1.9) with room
+  // to spare. Dark maroon family (#2A0F14 -> #1F0B10 -> #1A0A0C, as before
+  // -- no green), so the cream/gold text keeps its contrast; no border,
+  // no shimmer. It rides the closing distance fade (added before
+  // registerFloatFade below) and does not write depth, so it can never
+  // z-fight the mirror (0.04 in front of it) or the text (0.02 behind it).
+  const closingBackdropTex = makeCanvasTex(512, 640, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(w / 2 * 0.98, h / 2 * 0.98);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0.00, 'rgba(42, 15, 20, 1)');
+    g.addColorStop(0.55, 'rgba(31, 11, 16, 1)');
+    g.addColorStop(0.80, 'rgba(26, 10, 12, 0.85)');
+    g.addColorStop(1.00, 'rgba(26, 10, 12, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+  addPlane(closingMirrorGroup, closingBackdropTex, 3.4, 4.2, 0.0, 0.0, 0.04, {
+    transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 6
+  });
   solidifyCard(makeTextPlane(closingMirrorGroup, 1000, 1180, 2.75, 3.24, 0.0, -0.05, 0.06, 0, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     // rev(r4): the maroon background panel is DELETED entirely (gradient,
@@ -1252,7 +1299,10 @@
   // fades out 63.8-64.5s (rev(r4): 0.7s, snappier), during the rise to the
   // outro, as before. The dome
   // and pool are the environment and never fade.
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -47.2), true, { group: 'finale', timeOut: { t0: 63.8, t1: 64.5 } });
+  // rev(r7): finale exit 63.8-64.5 -> 63.9-64.5 (0.7s -> 0.6s), the same
+  // small step as the distance fade-out band; the card is still fully
+  // gone 1.5s before the tour ends, so no pop at the end-sheet transition.
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -47.2), true, { group: 'finale', timeOut: { t0: 63.9, t1: 64.5 } });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
@@ -1964,7 +2014,9 @@
     // portal. The soft glow follows the photo. rev(r4): the fade-out band
     // is narrowed to -12.8..-14.4 (was -12.8..-15.2) -- same start, faster
     // dissolve, still finishing before the photo plane (-15.55).
-    coupleMesh.material.opacity = smoothstep(-7.8, -9.2, pose.z) * (1 - smoothstep(-12.8, -14.4, pose.z));
+    // rev(r7): narrowed once more to -12.8..-14.0 (was -12.8..-14.4) --
+    // same start, faster dissolve, still finishing well before the plane.
+    coupleMesh.material.opacity = smoothstep(-7.8, -9.2, pose.z) * (1 - smoothstep(-12.8, -14.0, pose.z));
     coupleHaloMat.opacity = 0.35 * coupleMesh.material.opacity;
     const portalOpen = smoothstep(-10.2, -16.2, pose.z);
     portalCurtainL.position.x = -(2.2 + portalOpen * 5.6);
@@ -1994,8 +2046,9 @@
     for (const f of floatFades) {
       const dist = camera.position.distanceTo(f.anchor);
       // rev(r4): ASYMMETRIC fade bands -- fade-in keeps 0.6-2.6, fade-out
-      // uses the narrower 0.6-1.4 band so an element dissolves quickly
-      // once the camera moves away instead of lingering semi-transparent.
+      // uses the narrower 0.6-1.2 band (rev(r7), was 0.6-1.4) so an element
+      // dissolves quickly once the camera moves away instead of lingering
+      // semi-transparent.
       // Direction flips only at dwells (dist ~ 0, op = 1 under either
       // band), so the switch is continuous -- no pop on turnaround.
       const leaving = f.prevDist !== null && dist > f.prevDist;
