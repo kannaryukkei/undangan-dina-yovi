@@ -643,22 +643,6 @@
     ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 54);
   });
 
-  // Moment 1 Opening Cloud Title
-  makeTextPlane(m1Group, 1400, 800, 2.60, 1.48, 0.0, 0.85, -2.4, 0, (ctx, w, h) => {
-    drawCloudAura(ctx, w, h, 0.90);
-    ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 252, 244, 0.96)'; ctx.shadowBlur = 18;
-    ctx.fillStyle = '#6B2337'; ctx.font = '700 38px "Cormorant Garamond", serif';
-    ctx.fillText('U N D A N G A N  P E R N I K A H A N', w / 2, 245);
-    ctx.fillStyle = '#3A2B1E'; ctx.font = '400 144px "Alex Brush", cursive';
-    ctx.fillText('Dina & Zulfan', w / 2, 425);
-    ctx.fillStyle = '#475031'; ctx.font = '700 40px "Cormorant Garamond", serif';
-    ctx.fillText('S A B T U ,  1 4  A G U S T U S  2 0 2 7', w / 2, 545);
-  }, {
-    fadeFull: 6.5, fadeStart: 10.5,
-    timeFn: t => smoothstep(0.8, 1.8, t) * (1 - smoothstep(2.8, 3.8, t))
-  });
-
   // Bride & Groom Profile Limestone Medallions + Animated [SCRIBBLE-ORTU-ZULFAN] (Mobile 390px Staggered Dual-Stack)
   solidifyCard(makeTextPlane(m1Group, 1280, 680, 2.08, 1.11, -0.18, 0.72, -9.50, 0.05, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
@@ -729,27 +713,6 @@
   const coupleMesh = addPlane(thresholdGroup, 'assets/couple_standing.webp', 2.72, 3.84, 0.0, groundY(3.84, 0.02), -15.55, {
     transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, renderOrder: 6
   });
-  solidifyCard(makeTextPlane(thresholdGroup, 1280, 860, 2.34, 1.58, 0.0, 1.45, -15.15, 0, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.beginPath(); ctx.roundRect(26, 26, w - 52, h - 52, 42);
-    ctx.fillStyle = '#FAF6EE'; ctx.fill();
-    ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6; ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#6B2337'; ctx.font = '700 38px "Cormorant Garamond", serif';
-    ctx.fillText('D O A  &  R E S T U', w / 2, 165);
-    ctx.fillStyle = '#3A2B1E'; ctx.font = 'italic 600 44px "Cormorant Garamond", serif';
-    const ny = drawWrapped(
-      ctx,
-      'Kehadiran, ucapan hangat, dan doa restu Anda adalah hadiah yang amat kami cintai di awal langkah ini.',
-      w / 2, 265, w * 0.78, 60
-    );
-    ctx.fillStyle = '#6B2337'; ctx.font = '400 112px "Alex Brush", cursive';
-    ctx.fillText('Dina & Zulfan', w / 2, ny + 78);
-  }, {
-    fadeFull: 8.0, fadeStart: 12.0,
-    timeFn: t => smoothstep(14.5, 16.5, t) * (1 - smoothstep(20.0, 22.0, t))
-  }), 7);
-
   // Heavy Parting Velvet Portal Curtains shielding Room 2 until crossing Threshold (t = 18.0..21.8)
   const portalVeilTex = loadTex('assets/m2_wall_maroon.jpg');
   const portalCurtainMatL = new THREE.MeshBasicMaterial({ map: portalVeilTex, color: 0x62362E, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true });
@@ -808,17 +771,10 @@
   m2Floor.position.set(0, -3.81, -41.5);
   m2Group.add(m2Floor);
 
-  // Alternating Botanical Tapestry Niche Panels + Bronze Architectural Pilasters flush along both outer walls
-  const brassBeamMat = new THREE.MeshBasicMaterial({ color: 0x7A5E2C });
+  // Alternating Botanical Tapestry Niche Panels flush along both outer walls
   for (let pz = -19.2; pz >= -49.2; pz -= 6.0) {
     addPlane(m2Group, 'assets/m2_tapestry_alcove.jpg', 3.4, 7.6, -6.16, 0.2, pz, { transparent: false, rotY: Math.PI / 2, color: 0xB89B86, renderOrder: 1 });
     addPlane(m2Group, 'assets/m2_tapestry_alcove.jpg', 3.4, 7.6, 6.16, 0.2, pz, { transparent: false, rotY: -Math.PI / 2, color: 0xB89B86, renderOrder: 1 });
-    const pilL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 11.2, 0.24), brassBeamMat);
-    pilL.position.set(-6.24, 1.8, pz - 3.0);
-    m2Group.add(pilL);
-    const pilR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 11.2, 0.24), brassBeamMat);
-    pilR.position.set(6.24, 1.8, pz - 3.0);
-    m2Group.add(pilR);
   }
 
   // ZONE 2A: PHOTO GALLERY WITH RED POPPY PENDANT LAMPS (kak_dina Slide 2 & 6!)
@@ -843,23 +799,14 @@
   });
 
   const GALLERY_FRAMES = [
-    { x: -3.55, z: -21.0, rotY:  0.38, photo: 'assets/crop-gallery-1-800x1000.webp', cap: '2023–2024 · Dari awal perkenalan hingga bukber di Walking Drums' },
-    { x:  3.55, z: -24.0, rotY: -0.38, photo: 'assets/crop-gallery-2-800x1000.webp', cap: 'Jun–Jul 2024 · Dari UC & Tunjungan ke surat Jopi di Jalan Opak' },
-    { x: -3.55, z: -27.0, rotY:  0.38, photo: 'assets/crop-gallery-3-800x1000.webp', cap: '2025 · Belajar bertumbuh dan menjaga jarak dalam doa' },
-    { x:  3.55, z: -30.0, rotY: -0.38, photo: 'assets/crop-gallery-4-800x1000.webp', cap: 'Jun–Okt 2026 · Pulang haji membawa restu menuju Lamaran' }
+    { x: -3.55, z: -21.0, rotY:  0.38, photo: 'assets/crop-gallery-1-800x1000.webp' },
+    { x:  3.55, z: -24.0, rotY: -0.38, photo: 'assets/crop-gallery-2-800x1000.webp' },
+    { x: -3.55, z: -27.0, rotY:  0.38, photo: 'assets/crop-gallery-3-800x1000.webp' },
+    { x:  3.55, z: -30.0, rotY: -0.38, photo: 'assets/crop-gallery-4-800x1000.webp' }
   ];
   for (const gf of GALLERY_FRAMES) {
     addPlane(m2Group, silverFrameTex, 2.52, 3.14, gf.x, 0.35, gf.z - 0.04, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 4 });
     addPlane(m2Group, gf.photo, 2.18, 2.72, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
-    solidifyCard(makeTextPlane(m2Group, 760, 190, 2.30, 0.58, gf.x, -1.62, gf.z + 0.06, gf.rotY, (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = '#2A1B14';
-      ctx.beginPath(); ctx.roundRect(10, 10, w - 20, h - 20, 32); ctx.fill();
-      ctx.strokeStyle = 'rgba(194, 162, 101, 0.78)'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#F3EDE0'; ctx.font = 'italic 600 32px "Cormorant Garamond", serif';
-      drawWrapped(ctx, gf.cap, w / 2, h / 2 - 22, w * 0.84, 42);
-    }), 6);
     addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79);
   }
 
@@ -872,11 +819,6 @@
   let calAnimPhase = 0;
   const calendarMirrorCue = solidifyCard(makeTextPlane(m2Group, 1280, 1460, 3.32, 3.78, 0.0, -0.02, -35.90, 0, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.save();
-    ctx.beginPath(); ctx.roundRect(24, 24, w - 48, h - 48, 36);
-    ctx.fillStyle = '#2A1B14'; ctx.fill();
-    ctx.strokeStyle = 'rgba(194, 162, 101, 0.90)'; ctx.lineWidth = 6; ctx.stroke();
-    ctx.restore();
     ctx.textAlign = 'center';
     ctx.fillStyle = '#EAD9A0'; ctx.font = '700 44px "Cormorant Garamond", serif';
     ctx.fillText('S A V E  T H E  D A T E', w / 2, 105);
@@ -1092,18 +1034,6 @@
   });
   addPlane(finaleGroup, 'assets/botanical_altar_white.png', 2.20, 3.25, -2.75, groundY(3.25, 0.25), -0.3, { rotY: 0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
   addPlane(finaleGroup, 'assets/botanical_berry_plinth.png', 2.25, 2.88, 2.75, groundY(2.88, 0.25), -0.3, { rotY: -0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-
-  makeTextPlane(finaleGroup, 1440, 560, 3.30, 1.28, 0.0, 2.08, 0.15, 0, (ctx, w, h) => {
-    drawCloudAura(ctx, w, h, 0.96);
-    ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 253, 248, 0.98)'; ctx.shadowBlur = 16;
-    ctx.fillStyle = '#6B2337'; ctx.font = '700 34px "Cormorant Garamond", serif';
-    ctx.fillText('SAKINAH · MAWADDAH · WARAHMAH', w / 2, 175);
-    ctx.fillStyle = '#18233C'; ctx.font = '400 144px "Alex Brush", cursive';
-    ctx.fillText('Dina & Zulfan', w / 2, 315);
-    ctx.fillStyle = '#3A2B1E'; ctx.font = '700 34px "Cormorant Garamond", serif';
-    ctx.fillText('14 AGUSTUS 2027 · OLA SPACE SURABAYA', w / 2, 400);
-  }, { fadeFull: 13.0, fadeStart: 18.0 });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
@@ -1507,7 +1437,7 @@
   stageWrap.addEventListener('click', e => {
     if (appState !== 'PLAYING' && appState !== 'PAUSED') return;
     if (touchMoved) { touchMoved = false; return; }
-    if (e.target.closest('button, a, input, textarea, select, form, #door-ui, #end-sheet, #moment-thread, #chapter-list, #btn-chapters')) return;
+    if (e.target.closest('button, a, input, textarea, select, form, #door-ui, #end-sheet, #moment-thread')) return;
 
     setPointer(e.clientX, e.clientY);
     raycaster.setFromCamera(pointerNDC, camera);
@@ -1697,36 +1627,6 @@
     storyBubble.style.transform = rm ? 'none' : 'none';
   }
 
-  // Wire ☰ Bagian Quick Section Jump Menu
-  const btnChapters = document.getElementById('btn-chapters');
-  const chapterList = document.getElementById('chapter-list');
-  const chapterItems = document.getElementById('chapter-list-items');
-  if (btnChapters && chapterList && chapterItems) {
-    chapterItems.innerHTML = STATIONS.filter(s => s.id !== 'outro-endsheet').map(s => `
-      <button type="button" class="chapter-jump-btn" data-t="${s.tDwell}" role="option">
-        <span class="chapter-jump-title">${s.label}</span>
-      </button>
-    `).join('');
-    btnChapters.addEventListener('click', e => {
-      e.stopPropagation();
-      const willOpen = chapterList.hidden;
-      chapterList.hidden = !willOpen;
-      btnChapters.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    });
-    chapterItems.addEventListener('click', e => {
-      const btn = e.target.closest('.chapter-jump-btn');
-      if (!btn) return;
-      const targetT = parseFloat(btn.getAttribute('data-t') || '0');
-      simTime = targetT;
-      scrubVelocity = 0; snapCameraLook = true;
-      endSheet.classList.remove('visible');
-      appState = 'PAUSED';
-      chapterList.hidden = true;
-      btnChapters.setAttribute('aria-expanded', 'false');
-      showToast(btn.textContent.trim());
-    });
-  }
-
   if (document.fonts) {
     Promise.allSettled([
       document.fonts.load('400 84px "Alex Brush"'),
@@ -1788,6 +1688,8 @@
       bellProjVec.copy(bellWorldCenter).project(camera);
       bellHotspot.style.left = `${((bellProjVec.x * 0.5 + 0.5) * stageWrap.clientWidth).toFixed(1)}px`;
       bellHotspot.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight).toFixed(1)}px`;
+      bellPrompt.style.left = `${((bellProjVec.x * 0.5 + 0.5) * stageWrap.clientWidth).toFixed(1)}px`;
+      bellPrompt.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight - 108).toFixed(1)}px`;
     }
 
     const doorsClosed = pose.door < 0.02 && pose.z > 12.2;

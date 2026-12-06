@@ -65,15 +65,13 @@
         <img id="door-monogram" src="assets/monogram_zd_espresso.png" alt="Monogram ZD" />
         <div class="door-kicker">The Wedding of</div>
         <div class="font-script door-names">Dina &amp; Zulfan</div>
-        <div class="door-date">SABTU · 14 AGUSTUS 2027 · SURABAYA</div>
         <div id="guest-badge" hidden></div>
       </div>
 
       <button id="bell-hotspot" aria-label="Ketuk Lonceng Pintu"></button>
 
-      <div id="bell-prompt" role="button" tabindex="0" aria-label="Ketuk Lonceng untuk Masuk">
-        <div class="bell-prompt-kicker">Welcome to Our Venue</div>
-        <div class="bell-prompt-sub">Ketuk Lonceng untuk Membuka Pintu</div>
+      <div id="bell-prompt" role="button" tabindex="0" aria-label="Tap the bell to enter">
+        <span class="bell-prompt-text">Tap the bell</span>
       </div>
     </div>
 
@@ -194,19 +192,12 @@
     <!-- Minimalist Ambient Controls + Quick Section Jump Menu -->
     <div id="ambient-controls">
       <button id="btn-mute" aria-label="Suara">🔊</button>
-      <button id="btn-chapters" type="button" aria-label="Daftar Bagian" aria-expanded="false">☰ Bagian</button>
       <div id="moment-thread" title="Geser untuk pindah momen">
         <span class="thread-label active" id="lbl-m1">I</span>
         <div class="thread-track" id="thread-track"><div id="thread-fill"></div></div>
         <span class="thread-label" id="lbl-m2">II</span>
       </div>
       <div id="gesture-hint">Scroll / Geser · Tap Jeda</div>
-    </div>
-
-    <!-- Quick Jump Section Menu -->
-    <div id="chapter-list" hidden role="listbox" aria-label="Lompat ke Bagian Tur">
-      <div class="chapter-list-head">Lompat ke Bagian</div>
-      <div id="chapter-list-items"></div>
     </div>
 
     <!-- Fallback Statis Non-WebGL -->
