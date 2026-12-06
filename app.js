@@ -1412,6 +1412,11 @@
   // ~20px above the bell's visual centre, so the bubble's gold border nearly
   // coincided with the hotspot's own gold ring (the clash the user saw).
   const bellWorldCenter = new THREE.Vector3(bellPivot.position.x, bellPivot.position.y - bellH * 0.65, bellPivot.position.z);
+  // fix(bell): half-extents of the brass bell BODY, measured from bell.png
+  // (401x600): body spans x 98-306 (209px) and rows ~335-505 (170px).
+  // Used to size the Tap! disc to the bell's PROJECTED size (IDLE block).
+  const BELL_BODY_HW = (209 / 401) * bellW / 2;   // ~0.229 world
+  const BELL_BODY_HH = (170 / 600) * bellH / 2;   // ~0.187 world
 
   // =========================================================================
   // 7. 66.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!)
@@ -1965,6 +1970,7 @@
   // 13. RENDER & ANIMATION LOOP
   // =========================================================================
   const bellProjVec = new THREE.Vector3();
+  const bellSizeVec = new THREE.Vector3(); // fix(bell): temp for body projection
   const smoothLookVec = new THREE.Vector3(0, 0, -10);
   const rotatedLookVec = new THREE.Vector3();
   let lastDdayRedrawMs = 0;
@@ -2014,6 +2020,22 @@
       bellHotspot.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight).toFixed(1)}px`;
       bellPrompt.style.left = `${((bellProjVec.x * 0.5 + 0.5) * stageWrap.clientWidth).toFixed(1)}px`;
       bellPrompt.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight).toFixed(1)}px`; // fix(bell): bubble centred ON the bell (was +62 below)
+      // fix(bell): size the disc to the bell's PROJECTED body, so it sits ON
+      // the bell on any viewport instead of spilling past it (fixed 72px disc
+      // vs ~47x38px body on a 390px phone = ~13px/~17px overflow). Project
+      // the body half-extents with the same camera/stage as the position.
+      // D = min(bodyW, bodyH) x 1.05, clamped to a readable/tappable 36-60px;
+      // font scales with the disc; the hotspot stays larger than the disc so
+      // the tap area never shrinks below it. Anchor (0.65) unchanged.
+      bellSizeVec.copy(bellWorldCenter); bellSizeVec.x += BELL_BODY_HW; bellSizeVec.project(camera);
+      const bodyWPx = Math.abs(bellSizeVec.x - bellProjVec.x) * stageWrap.clientWidth;
+      bellSizeVec.copy(bellWorldCenter); bellSizeVec.y += BELL_BODY_HH; bellSizeVec.project(camera);
+      const bodyHPx = Math.abs(bellSizeVec.y - bellProjVec.y) * stageWrap.clientHeight;
+      const discD = Math.max(36, Math.min(60, Math.min(bodyWPx, bodyHPx) * 1.05));
+      bellPrompt.style.width = bellPrompt.style.height = discD.toFixed(1) + 'px';
+      bellPrompt.style.fontSize = (discD * 0.28).toFixed(1) + 'px';
+      bellHotspot.style.width = (discD * 1.3).toFixed(1) + 'px';
+      bellHotspot.style.height = (discD * 1.45).toFixed(1) + 'px';
     }
 
     const doorsClosed = pose.door < 0.02 && pose.z > 12.2;

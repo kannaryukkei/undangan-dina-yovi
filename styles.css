@@ -206,8 +206,8 @@ html, body {
 
 #bell-hotspot {
   position: absolute;
-  width: 74px;
-  height: 84px;
+  width: 74px; /* fallback -- JS overrides from the bell's projected size */
+  height: 84px; /* fallback -- JS overrides (disc x 1.3 / 1.45) */
   transform: translate(-50%, -45%);
   border-radius: 50%;
   border: none; /* fix(bell): static gold ring removed -- the 74x84px hotspot
@@ -224,21 +224,24 @@ html, body {
 #bell-hotspot::after {
   content: '';
   position: absolute;
-  inset: -9px;
+  inset: -5px; /* fix(bell): tighter ring start so the ripple peak stays
+    close to the bell on narrow phones (was -9px) */
   border-radius: 50%;
   border: 1px solid rgba(194, 162, 101, 0.45);
   animation: bellRipple 2.2s ease-out infinite;
 }
 
 @keyframes bellGlow {
-  0%, 100% { box-shadow: 0 0 18px rgba(194, 162, 101, 0.42); }
-  50% { box-shadow: 0 0 34px rgba(194, 162, 101, 0.84); }
-}
+  0%, 100% { box-shadow: 0 0 12px rgba(194, 162, 101, 0.42); }
+  50% { box-shadow: 0 0 22px rgba(194, 162, 101, 0.84); }
+} /* fix(bell): tighter glow (was 18/34px) so the halo does not sprawl
+  past the small projected bell on narrow phones */
 
 @keyframes bellRipple {
   0% { transform: scale(0.86); opacity: 0.85; }
-  100% { transform: scale(1.48); opacity: 0; }
-}
+  100% { transform: scale(1.20); opacity: 0; }
+} /* fix(bell): ripple peak tightened 1.48 -> 1.20 -- at 1.48 on the 74x84px
+  hotspot the ring reached ~136x151px, over 2x the ~47px phone bell */
 
 /* fix(bell): the "Tap!" bubble is a BORDERLESS dark disc centred on the
    brass bell body's visual centre (JS anchor bellWorldCenter, 0.65*bellH
@@ -251,14 +254,20 @@ html, body {
    Fill lightened 0.35 -> 0.30 and the gold glow dropped from the
    box-shadow so the brass bell still reads through the disc.
    rev(r8): box-shadow removed entirely -- its dark halo read as a second
-   circle around the disc. */
+   circle around the disc.
+   fix(bell): disc/hotspot are now sized IN JS from the bell's projected
+   body (IDLE block): disc = min(bodyW, bodyH) x 1.05, clamped 36-60px,
+   font = disc x 0.28, hotspot = disc x 1.3/1.45. The 72px/17px/74x84px
+   values below are pre-JS fallbacks only. Ripple peak tightened 1.48 ->
+   1.20 and bellGlow blur 18/34 -> 12/22px so neither sprawls past the
+   bell on narrow phones. */
 #bell-prompt {
   position: absolute;
   left: 50%;
   top: 0;
   transform: translate(-50%, -50%);
-  width: 72px;
-  height: 72px;
+  width: 72px; /* fallback -- JS overrides from the bell's projected size */
+  height: 72px; /* fallback -- JS overrides (disc = min(bodyW, bodyH) x 1.05) */
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -271,7 +280,7 @@ html, body {
   pointer-events: auto;
   cursor: pointer;
   font-family: var(--font-body);
-  font-size: 17px;
+  font-size: 17px; /* fallback -- JS overrides (disc x 0.28) */
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
