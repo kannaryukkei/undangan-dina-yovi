@@ -14,6 +14,25 @@
   --indigo-finale: #18233C;
   --indigo-mid: #243456;
   --starlight: #E9C97B;
+
+  /* Typography tokens (rev(type)) */
+  --font-display: 'Alex Brush', cursive;
+  --font-body: 'Cormorant Garamond', Georgia, serif;
+  --font-arabic: 'Amiri', serif;
+  --fs-display-lg: 52px;
+  --fs-display-md: 44px;
+  --fs-title-script: 24px;
+  --fs-title: 17px;
+  --fs-kicker: 12px;
+  --fs-kicker-sm: 11px;
+  --ls-kicker: .20em;
+  --fw-kicker: 700;
+  --fs-body: 14px;
+  --lh-body: 1.45;
+  --fw-body: 500;
+  --fs-body-sm: 12.5px;
+  --fs-caption: 11.5px;
+  --fw-caption: 600;
 }
 
 * {
@@ -28,7 +47,7 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: radial-gradient(circle at 50% 25%, #4A3828 0%, #3A2B1E 65%, #2B1F15 100%);
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-body);
   color: var(--cream);
   display: flex;
   align-items: center;
@@ -81,7 +100,7 @@ html, body {
 }
 
 .font-script {
-  font-family: 'Alex Brush', cursive;
+  font-family: var(--font-display);
   font-weight: 400;
   line-height: 1.04;
 }
@@ -96,17 +115,17 @@ html, body {
   top: 14px;
   left: 14px;
   z-index: 21;
-  padding: 6px 13px;
+  padding: 8px 13px;
   border-radius: 999px;
   border: 1px solid rgba(194, 162, 101, 0.65);
   background: rgba(58, 43, 30, 0.84);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--cream);
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 13px;
+  font-family: var(--font-body);
+  font-size: var(--fs-kicker);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   cursor: pointer;
   pointer-events: auto;
@@ -148,18 +167,18 @@ html, body {
 }
 
 .door-kicker {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.26em;
+  font-size: var(--fs-kicker);
+  font-weight: var(--fw-kicker);
+  letter-spacing: var(--ls-kicker);
   text-transform: uppercase;
   color: var(--burgundy);
   text-shadow: 0 1px 8px rgba(250, 246, 238, 0.95);
 }
 
 .door-names {
-  font-size: clamp(44px, 11.5vw, 56px);
+  font-size: var(--fs-display-lg);
   color: var(--espresso);
-  margin-top: 2px;
+  margin: 2px 0 4px;
   text-shadow: 0 2px 12px rgba(250, 246, 238, 0.96);
 }
 
@@ -170,7 +189,7 @@ html, body {
 #guest-badge {
   display: inline-block;
   margin-top: 8px;
-  padding: 5px 15px;
+  padding: 4px 15px;
   border-radius: 999px;
   background: rgba(250, 246, 238, 0.94);
   border: 1px solid rgba(194, 162, 101, 0.62);
@@ -224,7 +243,7 @@ html, body {
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-body);
   font-size: 17px;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -308,7 +327,7 @@ html, body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .bubble-head-left {
@@ -320,16 +339,16 @@ html, body {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 2px;
+  gap: 4px;
+  margin-bottom: 3px;
 }
 
 .bubble-kicker {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--font-body);
+  font-size: var(--fs-kicker-sm);
+  font-weight: var(--fw-kicker);
   line-height: 1.25;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--ls-kicker);
   text-transform: uppercase;
   color: var(--bubble-accent);
 }
@@ -345,7 +364,7 @@ html, body {
   border-radius: 999px;
   background: var(--bubble-accent);
   color: var(--bubble-twist-fg);
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-body);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -355,13 +374,13 @@ html, body {
 }
 
 .bubble-title {
-  font-family: 'Alex Brush', cursive;
-  font-size: 31px;
+  font-family: var(--font-display);
+  font-size: var(--fs-title-script);
   font-weight: 400;
   line-height: 1.04;
   letter-spacing: 0.01em;
   color: var(--bubble-fg);
-  margin: 0;
+  margin: 2px 0 4px;
 }
 
 .bubble-monogram {
@@ -374,25 +393,25 @@ html, body {
 
 .bubble-body {
   margin-top: 4px;
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 15.5px;
-  font-weight: 500;
-  line-height: 1.38;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-body);
+  line-height: var(--lh-body);
   letter-spacing: 0.01em;
   color: var(--bubble-fg);
 }
 
 .bubble-role-badge {
-  margin-top: 7px;
-  padding: 4px 10px;
+  margin-top: 8px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: var(--bubble-role-bg);
   border: 1px solid var(--bubble-role-border);
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 11.5px;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
   font-weight: 600;
   line-height: 1.26;
   letter-spacing: 0.02em;
@@ -412,9 +431,9 @@ html, body {
 }
 
 .kicker-brass {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
+  font-size: var(--fs-kicker);
+  font-weight: var(--fw-kicker);
+  letter-spacing: var(--ls-kicker);
   text-transform: uppercase;
   color: var(--gold);
 }
@@ -423,17 +442,17 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 9px 18px;
+  gap: 8px;
+  padding: 8px 18px;
   border-radius: 999px;
   border: 1px solid rgba(194, 162, 101, 0.72);
   background-color: #6B2337;
   background-image: linear-gradient(135deg, #7D2F33 0%, #6B2337 100%);
   color: var(--cream);
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-body);
   font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
@@ -450,6 +469,14 @@ html, body {
   background-color: rgba(58, 43, 30, 0.94);
   background-image: none;
   color: var(--starlight);
+}
+
+.btn-editorial.btn-sm {
+  font-size: var(--fs-kicker);
+}
+
+.btn-editorial.btn-xs {
+  font-size: var(--fs-caption);
 }
 
 /* =========================================================================
@@ -518,13 +545,13 @@ html, body {
 .end-monogram {
   width: 54px;
   height: auto;
-  margin: 0 auto 6px;
+  margin: 0 auto 8px;
   display: block;
   filter: drop-shadow(0 2px 10px rgba(194, 162, 101, 0.35));
 }
 
 .end-names {
-  font-size: 46px;
+  font-size: var(--fs-display-md);
   color: #FAF6EE;
   margin: 2px 0 4px;
   text-shadow: 0 2px 16px rgba(194, 162, 101, 0.28);
@@ -532,34 +559,34 @@ html, body {
 
 .end-date-pill {
   display: inline-block;
-  padding: 3px 14px;
+  padding: 4px 14px;
   border-radius: 999px;
   border: 1px solid rgba(194, 162, 101, 0.38);
   background: rgba(194, 162, 101, 0.10);
-  font-size: 11.5px;
+  font-size: var(--fs-caption);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: var(--ls-kicker);
   text-transform: uppercase;
   color: #E9C97B;
 }
 
 /* [SCRIBBLE-ORTU-ZULFAN] Couple Lineage & Animated SVG Scribble */
 .end-lineage {
-  margin-top: 10px;
-  padding: 9px 10px;
+  margin-top: 12px;
+  padding: 8px 12px;
   border-radius: 12px;
   background: rgba(250, 246, 238, 0.05);
   border: 1px solid rgba(194, 162, 101, 0.22);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .lineage-person {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
 }
 
 .lineage-name {
@@ -570,9 +597,10 @@ html, body {
 }
 
 .lineage-parents {
-  font-size: 11.5px;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-caption);
   color: rgba(243, 237, 224, 0.84);
-  line-height: 1.3;
+  line-height: var(--lh-body);
 }
 
 .lineage-scribble-row {
@@ -580,7 +608,7 @@ html, body {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .scribble-ortu-svg {
@@ -627,7 +655,7 @@ html, body {
   grid-template-columns: 1fr 1px 1fr;
   align-items: center;
   gap: 8px;
-  padding: 10px 6px;
+  padding: 12px 8px;
   border-radius: 12px;
   background: rgba(250, 246, 238, 0.04);
   border: 1px solid rgba(194, 162, 101, 0.18);
@@ -641,15 +669,15 @@ html, body {
 }
 
 .end-slot-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  font-size: var(--fs-kicker-sm);
+  font-weight: var(--fw-kicker);
+  letter-spacing: var(--ls-kicker);
   text-transform: uppercase;
   color: #C2A265;
 }
 
 .end-slot-time {
-  font-size: 16.5px;
+  font-size: var(--fs-title);
   font-weight: 700;
   color: var(--cream);
   letter-spacing: 0.03em;
@@ -668,11 +696,11 @@ html, body {
 }
 
 .end-venue-line {
-  margin-top: 9px;
-  font-size: 13px;
+  margin-top: 8px;
+  font-size: var(--fs-body);
   color: rgba(243, 237, 224, 0.90);
   letter-spacing: 0.02em;
-  line-height: 1.35;
+  line-height: var(--lh-body);
 }
 
 .end-venue-line strong {
@@ -699,12 +727,12 @@ html, body {
 .rsvp-select,
 .rsvp-textarea {
   width: 100%;
-  padding: 9px 11px;
+  padding: 8px 11px;
   border-radius: 10px;
   border: 1px solid rgba(194, 162, 101, 0.30);
   background: rgba(34, 24, 17, 0.72);
   color: var(--cream);
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-body);
   font-size: 14.5px;
   outline: none;
   transition: border-color 0.25s ease, background 0.25s ease;
@@ -723,12 +751,12 @@ html, body {
 }
 
 .wishes-list {
-  margin-top: 10px;
+  margin-top: 12px;
   max-height: 112px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   scrollbar-width: thin;
   scrollbar-color: rgba(194, 162, 101, 0.35) transparent;
 }
@@ -745,10 +773,10 @@ html, body {
 .wish-item {
   background: rgba(250, 246, 238, 0.06);
   border-left: 2px solid rgba(194, 162, 101, 0.55);
-  padding: 7px 10px;
+  padding: 8px 12px;
   border-radius: 0 8px 8px 0;
   text-align: left;
-  font-size: 13.5px;
+  font-size: var(--fs-body-sm);
 }
 
 .wish-head {
@@ -762,11 +790,11 @@ html, body {
   background: transparent;
   border: 1px solid rgba(194, 162, 101, 0.32);
   color: rgba(243, 237, 224, 0.78);
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-body);
   font-size: 10.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   cursor: pointer;
   flex-shrink: 0;
@@ -885,12 +913,12 @@ html, body {
   bottom: auto;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 12px;
+  font-size: var(--fs-kicker);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--cream);
   background: rgba(58, 43, 30, 0.80);
-  padding: 5px 13px;
+  padding: 4px 13px;
   border-radius: 999px;
   border: 1px solid rgba(194, 162, 101, 0.42);
   backdrop-filter: blur(6px);
@@ -910,12 +938,12 @@ html, body {
   left: 50%;
   transform: translateX(-50%);
   z-index: 22;
-  padding: 5px 14px;
+  padding: 4px 14px;
   border-radius: 999px;
   background: rgba(58, 43, 30, 0.86);
   border: 1px solid rgba(194, 162, 101, 0.50);
   color: var(--gold);
-  font-size: 12px;
+  font-size: var(--fs-kicker);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   opacity: 0;
@@ -991,7 +1019,7 @@ html, body {
 .end-hero-wrap {
   width: 78%;
   min-width: 238px;
-  margin: 10px auto 2px;
+  margin: 12px auto 2px;
   border-radius: 14px;
   padding: 4px;
   background: rgba(250, 246, 238, 0.08);
@@ -1010,17 +1038,17 @@ html, body {
 
 .end-milestone-card,
 .end-blessing-card {
-  margin-top: 9px;
-  padding: 9px 11px;
+  margin-top: 8px;
+  padding: 8px 11px;
   border-radius: 12px;
   background: rgba(243, 237, 224, 0.06);
   border: 1px solid rgba(194, 162, 101, 0.32);
 }
 
 .end-milestone-kicker {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-size: var(--fs-kicker-sm);
+  font-weight: var(--fw-kicker);
+  letter-spacing: var(--ls-kicker);
   text-transform: uppercase;
   color: #E9C97B;
   margin-bottom: 3px;
@@ -1028,21 +1056,21 @@ html, body {
 
 .end-milestone-copy,
 .end-blessing-copy {
-  font-size: 12.5px;
-  line-height: 1.38;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   color: rgba(243, 237, 224, 0.90);
 }
 
 .end-bank-holder {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.06em;
   color: rgba(243, 237, 224, 0.82);
 }
 
 .end-hashtag-slot {
-  margin-top: 5px;
+  margin-top: 4px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -1095,8 +1123,8 @@ html, body {
 
 .fb-section {
   text-align: left;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 
 .fb-monogram {
@@ -1108,16 +1136,16 @@ html, body {
 
 .fb-kicker,
 .fb-sec-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  font-size: var(--fs-kicker-sm);
+  font-weight: var(--fw-kicker);
+  letter-spacing: var(--ls-kicker);
   text-transform: uppercase;
   color: var(--burgundy);
-  margin-bottom: 6px;
+  margin-bottom: 3px;
 }
 
 .fb-names {
-  font-size: 44px;
+  font-size: var(--fs-display-md);
   color: var(--espresso);
 }
 
@@ -1126,12 +1154,12 @@ html, body {
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--sage);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .fb-hero-frame {
   width: 68%;
-  margin: 0 auto 10px;
+  margin: 0 auto 12px;
   border-radius: 12px;
   overflow: hidden;
   border: 1.5px solid var(--gold);
@@ -1153,14 +1181,14 @@ html, body {
   padding-left: 18px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .fb-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .fb-hashtag {
@@ -1207,14 +1235,14 @@ html, body {
 }
 
 .bubble-title {
-  font-size: 24px;
+  font-size: var(--fs-title-script);
   line-height: 1.04;
 }
 
 .bubble-body {
-  margin-top: 2px;
-  font-size: 13px;
-  line-height: 1.32;
+  margin-top: 4px;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 
 .bubble-monogram {
@@ -1243,13 +1271,14 @@ html, body {
   right: 14px !important;
   left: auto !important;
   z-index: 17;
-  padding: 6px 12px;
-  font-size: 11.5px;
+  padding: 8px 12px;
+  font-size: var(--fs-kicker);
 }
 
 .rsvp-note {
-  font-size: 11.5px;
-  line-height: 1.35;
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-caption);
+  line-height: var(--lh-body);
   color: rgba(243, 237, 224, 0.80);
   margin: 2px 0;
 }
