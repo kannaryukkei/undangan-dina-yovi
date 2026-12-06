@@ -249,7 +249,9 @@ html, body {
    element (size/position/click) and its glow + ::after ripple are
    untouched; the ripple is now the single gold outline around the bell.
    Fill lightened 0.35 -> 0.30 and the gold glow dropped from the
-   box-shadow so the brass bell still reads through the disc. */
+   box-shadow so the brass bell still reads through the disc.
+   rev(r8): box-shadow removed entirely -- its dark halo read as a second
+   circle around the disc. */
 #bell-prompt {
   position: absolute;
   left: 50%;
@@ -262,7 +264,10 @@ html, body {
   align-items: center;
   justify-content: center;
   background: rgba(20, 10, 8, 0.30);
-  box-shadow: 0 2px 10px rgba(30, 20, 10, 0.9), 0 4px 20px rgba(30, 20, 10, 0.85), 0 0 32px rgba(30, 20, 10, 0.7);
+  box-shadow: none; /* rev(r8): the 3 dark layers cast a soft dark halo ring
+    around the disc that read as a second circle (circle-in-circle) in the
+    user's screenshot. The ripple is now the only outline; the disc sits
+    flat on the bell with no shadow ring. */
   pointer-events: auto;
   cursor: pointer;
   font-family: var(--font-body);

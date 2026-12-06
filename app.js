@@ -386,21 +386,35 @@
     return { mesh, redraw, mat };
   }
 
-  function drawWrapped(ctx, text, x, y, maxW, lineH) {
+  // rev(r8): optional `stroke` ({color, width}) outlines each wrapped line
+  // (stroke under fill, round joins) -- used only by the Kasih text so the
+  // light letters stay readable on the light-silver plaque once the baked-in
+  // dark oval is erased from the image. All other callers pass nothing and
+  // behave byte-identically.
+  function drawWrapped(ctx, text, x, y, maxW, lineH, stroke) {
     const words = text.split(' ');
     let line = '';
     let cy = y;
+    const put = (s, yy) => {
+      if (stroke) {
+        ctx.save();
+        ctx.strokeStyle = stroke.color; ctx.lineWidth = stroke.width; ctx.lineJoin = 'round';
+        ctx.strokeText(s, x, yy);
+        ctx.restore();
+      }
+      ctx.fillText(s, x, yy);
+    };
     for (let i = 0; i < words.length; i++) {
       const test = line ? `${line} ${words[i]}` : words[i];
       if (ctx.measureText(test).width > maxW && line) {
-        ctx.fillText(line, x, cy);
+        put(line, cy);
         line = words[i];
         cy += lineH;
       } else {
         line = test;
       }
     }
-    if (line) ctx.fillText(line, x, cy);
+    if (line) put(line, cy);
     return cy + lineH;
   }
 
@@ -1051,20 +1065,35 @@
   // holder name. Every text line sits inside the oval (the text plane spans
   // image x 0.17-0.89 / y 0.16-0.71, and the widest line, the holder name,
   // spans only x 0.31-0.75). Type sizes unchanged.
+  // rev(r8): BLACK OUTLINE on every Kasih glyph. The baked-in dark smoked
+  // oval is being erased from mandiri_plaque_smoked.webp (delivered as a
+  // file for the user to upload -- binaries cannot be pushed), so the plaque
+  // face becomes uniformly light silver and the light text needs a dark
+  // outline to read on it. Stroke under fill, round joins, width ~10% of
+  // the font size. Safe with the OLD image too: on the dark oval the
+  // near-black outline blends into the ground and the light fill still
+  // reads. Colours, wording, fonts and sizes unchanged.
   const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.30, -37.1, 0.34, (ctx, w, h) => {
     ctx.textAlign = 'center';
     const kicker = fpx(w, 'kicker'), body = fpx(w, 'body'),
       sub = fpx(w, 'sub'), dataLg = fpx(w, 'dataLg'), bodyLH = flh(body);
+    const put = (s, x, y, size) => {
+      ctx.save();
+      ctx.strokeStyle = '#140E08'; ctx.lineWidth = Math.max(3, Math.round(size * 0.10)); ctx.lineJoin = 'round';
+      ctx.strokeText(s, x, y);
+      ctx.restore();
+      ctx.fillText(s, x, y);
+    };
     ctx.fillStyle = '#F2D68A'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
-    ctx.fillText('T A N D A  K A S I H', w / 2, 290);
+    put('T A N D A  K A S I H', w / 2, 290, kicker);
     ctx.fillStyle = '#FAF6EE'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.72, bodyLH);
+    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.72, bodyLH, { color: '#140E08', width: Math.max(3, Math.round(body * 0.10)) });
     ctx.fillStyle = '#F2D68A'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    ctx.fillText('BANK MANDIRI', w / 2, 650);
+    put('BANK MANDIRI', w / 2, 650, sub);
     ctx.fillStyle = '#FAF6EE'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
-    ctx.fillText('1410019016658', w / 2, 770);
+    put('1410019016658', w / 2, 770, dataLg);
     ctx.fillStyle = '#F3EDE0'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 855);
+    put('FITRIA SURYA MADINA NASUTION', w / 2, 855, sub);
   }), 6);
   let copyBtnLabel = 'SALIN REKENING';
   // rev(r4): the button plane moves -3.45 -> -3.37 (RIGHT, not left). The
@@ -1136,22 +1165,21 @@
   addPlane(closingMirrorGroup, 'assets/closing_mirror_lace.webp', 5.2, 6.4, 0.0, 0.35, 0.0, {
     transparent: true, alphaTest: 0.04, depthWrite: true, renderOrder: 6
   });
-  // rev(r7): SHAPED BACKDROP behind the closing text. r4 deleted the maroon
-  // panel and the text now floats on the mirror glass -- but the lace
-  // curtain pattern shows through the text area and reads as see-through,
-  // so the background is back. It is SHAPED to the mirror, not a rectangle
-  // (the exact trap that bit the Tanda Kasih panel twice): an ELLIPSE
-  // echoing the mirror's oval silhouette, filled with a radial gradient
-  // that is opaque dark maroon in the centre and feathers to fully
-  // transparent at the rim -- no hard edge that could read as overlapping
-  // the silver lace frame. 3.4 x 4.2, centred on the text, sits fully
-  // inside the 5.2 x 6.4 mirror with margin on every side; the visible
-  // dark core (~2.7 x 3.4) covers the text block (~1.65 x 1.9) with room
-  // to spare. Dark maroon family (#2A0F14 -> #1F0B10 -> #1A0A0C, as before
-  // -- no green), so the cream/gold text keeps its contrast; no border,
-  // no shimmer. It rides the closing distance fade (added before
-  // registerFloatFade below) and does not write depth, so it can never
-  // z-fight the mirror (0.04 in front of it) or the text (0.02 behind it).
+  // rev(r8): ROUNDED-RECTANGLE backdrop (replaces the r7 ellipse). The user
+  // asked for a BOX following the illustrated picture frame's inner
+  // opening, not a round shape. The mirror's inner opening measures
+  // x 0.234-0.772 / y 0.316-0.881 of the image (2.80 x 3.62 world on the
+  // 5.2 x 6.4 plane, centre (0.02, -0.28) in group coords), so the rect is
+  // 2.7 x 3.45 at (0.02, -0.25, 0.04) -- fully inside the opening with a
+  // small margin on every side, never touching the silver lace frame.
+  // Corners slightly rounded (r 0.12 in unit space); the same radial
+  // gradient as the ellipse feathers the edges to fully transparent at the
+  // rim, so no hard edge can read as overlapping the frame. Dark maroon
+  // family (#2A0F14 -> #1F0B10 -> #1A0A0C, as before -- no green), no
+  // border, no shimmer. The opaque core (gradient to 0.62) covers the
+  // text block (~1.65 x 1.9) with room to spare. Same depth (0.04,
+  // between mirror z 0 and text z 0.06), same fade wiring, same colours;
+  // text unchanged.
   const closingBackdropTex = makeCanvasTex(512, 640, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.save();
@@ -1159,16 +1187,16 @@
     ctx.scale(w / 2 * 0.98, h / 2 * 0.98);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     g.addColorStop(0.00, 'rgba(42, 15, 20, 1)');
-    g.addColorStop(0.55, 'rgba(31, 11, 16, 1)');
-    g.addColorStop(0.80, 'rgba(26, 10, 12, 0.85)');
+    g.addColorStop(0.62, 'rgba(31, 11, 16, 1)');
+    g.addColorStop(0.82, 'rgba(26, 10, 12, 0.85)');
     g.addColorStop(1.00, 'rgba(26, 10, 12, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.roundRect(-1, -1, 2, 2, 0.12);
     ctx.fill();
     ctx.restore();
   });
-  addPlane(closingMirrorGroup, closingBackdropTex, 3.4, 4.2, 0.0, 0.0, 0.04, {
+  addPlane(closingMirrorGroup, closingBackdropTex, 2.7, 3.45, 0.02, -0.25, 0.04, {
     transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 6
   });
   solidifyCard(makeTextPlane(closingMirrorGroup, 1000, 1180, 2.75, 3.24, 0.0, -0.05, 0.06, 0, (ctx, w, h) => {
