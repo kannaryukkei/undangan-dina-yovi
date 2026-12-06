@@ -236,25 +236,25 @@ html, body {
   100% { transform: scale(1.48); opacity: 0; }
 }
 
-/* rev(r4 item 7): the bell prompt is now a ROUND CHAT BUBBLE -- a small
-   circular badge (72px, border-radius 50%) with "Tap!" centred in it.
-   Dark semi-transparent fill + thin gold border keep the gold text
-   readable over the bright door; the strong shadow from r3 is kept but
-   moved onto the bubble as a box-shadow. Position unchanged: below the
-   bell, top edge anchored at the JS top value (+62px), so it never
-   covers the bell. */
+/* fix(bell): the "Tap!" bubble is now centred EXACTLY ON the bell --
+   a small circular badge (72px, border-radius 50%) whose centre coincides
+   with the bell's projected centre (JS offset 0, translate -50%/-50%),
+   so its gold border sits concentrically with the bell hotspot's own
+   glowing gold ring (74x84px, same anchor point) -- one "tap here"
+   signal, mutually reinforcing. Fill lightened 0.55 -> 0.35 so the brass
+   bell still reads through the bubble; gold border + box-shadow unchanged. */
 #bell-prompt {
   position: absolute;
   left: 50%;
   top: 0;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, -50%);
   width: 72px;
   height: 72px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(20, 10, 8, 0.55);
+  background: rgba(20, 10, 8, 0.35);
   border: 1px solid rgba(233, 201, 123, 0.85);
   box-shadow: 0 2px 10px rgba(30, 20, 10, 0.9), 0 4px 20px rgba(30, 20, 10, 0.85), 0 0 32px rgba(30, 20, 10, 0.7), 0 0 18px rgba(233, 201, 123, 0.28);
   pointer-events: auto;

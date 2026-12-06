@@ -1929,7 +1929,7 @@
       bellHotspot.style.left = `${((bellProjVec.x * 0.5 + 0.5) * stageWrap.clientWidth).toFixed(1)}px`;
       bellHotspot.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight).toFixed(1)}px`;
       bellPrompt.style.left = `${((bellProjVec.x * 0.5 + 0.5) * stageWrap.clientWidth).toFixed(1)}px`;
-      bellPrompt.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight + 62).toFixed(1)}px`; // rev(r3 item 12): prompt BELOW the bell (was -62 above)
+      bellPrompt.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight).toFixed(1)}px`; // fix(bell): bubble centred ON the bell (was +62 below)
     }
 
     const doorsClosed = pose.door < 0.02 && pose.z > 12.2;
