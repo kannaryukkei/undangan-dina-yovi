@@ -44,6 +44,7 @@
   const stateToast = document.getElementById('state-toast');
   const storyBubble = document.getElementById('story-bubble');
   const bubbleScrim = document.getElementById('bubble-scrim');
+  const topScrim = document.getElementById('top-scrim');
   const bubbleTitle = document.getElementById('bubble-title');
   const bubbleBody = document.getElementById('bubble-body');
   const bubbleRoleText = document.getElementById('bubble-role-text');
@@ -113,11 +114,23 @@
   }
 
   let toastTimer = null;
-  function showToast(msg) {
+  // rev(r14): showToast(msg, sticky) — the "Jeda" label is sticky while the
+  // tour is paused (no 1200ms auto-hide; on the phone it was gone by the
+  // time the user looked after pausing). A transient toast fired during a
+  // pause (e.g. mute) hands the label back to "Jeda" instead of hiding it,
+  // so a paused tour always reads "Jeda".
+  function showToast(msg, sticky = false) {
     stateToast.textContent = msg;
     stateToast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => stateToast.classList.remove('show'), 1200);
+    if (sticky) return;
+    toastTimer = setTimeout(() => {
+      if (appState === 'PAUSED') {
+        stateToast.textContent = 'Jeda';
+      } else {
+        stateToast.classList.remove('show');
+      }
+    }, 1200);
   }
 
 
@@ -1694,6 +1707,8 @@
     doorUI.classList.add('hidden');
     ambientControls.classList.remove('visible');
     gestureHint.classList.remove('show');
+    stateToast.classList.remove('show'); // rev(r14): no stale "Jeda" on the end sheet.
+    clearTimeout(toastTimer);
     endSheet.classList.add('visible');
     if (nasheedAudio) nasheedAudio.pause();
   }
@@ -1765,6 +1780,10 @@
     } else if (simTime < TOTAL_DURATION && appState === 'ENDED') {
       endSheet.classList.remove('visible');
       appState = 'PAUSED';
+      // rev(r14): scrubbing back from the end sheet re-enters a pause, so
+      // restore the persistent "Jeda" label + gesture hint like a tap-pause.
+      showToast('Jeda', true);
+      gestureHint.classList.add('show');
       ambientControls.classList.add('visible');
       updateSkipVisibility();
     }
@@ -1864,11 +1883,11 @@
     const audio = ensureNasheed();
     if (appState === 'PLAYING') {
       appState = 'PAUSED';
-      showToast('Jeda');
+      showToast('Jeda', true); // rev(r14): sticky — "Jeda" stays for the whole pause.
       if (audio) audio.pause();
     } else {
       appState = 'PLAYING';
-      showToast('Putar');
+      showToast('Putar'); // transient 1.2s, then hides (resume feedback).
       if (audio && !muted) audio.play().catch(() => {});
     }
   });
@@ -1888,6 +1907,8 @@
     bellPrompt.style.pointerEvents = 'auto';
     ambientControls.classList.remove('visible');
     gestureHint.classList.remove('show');
+    stateToast.classList.remove('show'); // rev(r14): no stale "Jeda" on replay.
+    clearTimeout(toastTimer);
     if (nasheedAudio) { nasheedAudio.pause(); nasheedAudio.currentTime = 0; }
   });
 
@@ -2004,6 +2025,8 @@
     if (!storyBubble) return;
     // rev(legibility): bottom scrim follows the tour (on while PLAYING/PAUSED).
     if (bubbleScrim) bubbleScrim.classList.toggle('is-visible', appState === 'PLAYING' || appState === 'PAUSED');
+    // rev(r14): top scrim follows the same tour state as the bottom scrim.
+    if (topScrim) topScrim.classList.toggle('is-visible', appState === 'PLAYING' || appState === 'PAUSED');
     if (appState === 'IDLE' || appState === 'BELL_RING' || appState === 'ENDED') {
       activeBubbleKey = '';
       storyBubble.classList.add('is-hidden'); storyBubble.classList.remove('is-active');
@@ -2266,7 +2289,7 @@
       if (bellTriggerElapsed >= 0.92) {
         appState = 'PLAYING'; simTime = 0;
         doorUI.classList.add('hidden'); ambientControls.classList.add('visible'); updateSkipVisibility();
-        gestureHint.classList.add('show'); setTimeout(() => gestureHint.classList.remove('show'), 4800);
+        gestureHint.classList.add('show'); // rev(r14): hint stays for the whole tour (was hidden after 4.8s).
         const audio = ensureNasheed(); if (audio && !muted) { audio.currentTime = 0; audio.play().catch(() => {}); }
       }
     } else if (appState === 'PLAYING') {
