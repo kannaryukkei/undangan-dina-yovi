@@ -11,14 +11,14 @@
   // Unified canvas typography scale (rev(type)): each factor is a fraction of
   // the canvas width W; font px = Math.round(W * factor), line height = size * 1.35.
   const TYPE = {
-    kicker: 0.034,  // 700 spaced capitals (labels, kickers, countdown labels)
-    script: 0.105,  // Alex Brush 400 display names / titles
-    body: 0.040,    // Cormorant 500/600 body copy
-    sub: 0.042,     // Cormorant 700 sub-heads (venues, section names)
-    data: 0.060,    // Cormorant 700 data (countdown numbers, akad date/time)
+    kicker: 0.037,  // 700 spaced capitals (labels, kickers, countdown labels)
+    script: 0.118,  // Alex Brush 400 display names / titles
+    body: 0.046,    // Cormorant 500/600 body copy
+    sub: 0.046,     // Cormorant 700 sub-heads (venues, section names)
+    data: 0.064,    // Cormorant 700 data (countdown numbers, akad date/time)
     dataLg: 0.085,  // Cormorant 700 hero data (account number)
-    button: 0.060,  // Cormorant 700 in-scene buttons
-    arabic: 0.059   // Amiri 700 Qur'an verse (kept as-is)
+    button: 0.064,  // Cormorant 700 in-scene buttons
+    arabic: 0.062   // Amiri 700 Qur'an verse
   };
   const fpx = (w, role) => Math.round(w * TYPE[role]);
   const flh = size => Math.round(size * 1.35);
@@ -43,6 +43,7 @@
   const gestureHint = document.getElementById('gesture-hint');
   const stateToast = document.getElementById('state-toast');
   const storyBubble = document.getElementById('story-bubble');
+  const bubbleScrim = document.getElementById('bubble-scrim');
   const bubbleKicker = document.getElementById('bubble-kicker');
   const bubbleTwist = document.getElementById('bubble-twist');
   const bubbleTitle = document.getElementById('bubble-title');
@@ -664,8 +665,11 @@
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.38, 0.45, -11.30, -0.32, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    const kicker = fpx(w, 'kicker'), script = fpx(w, 'script'),
-      body = fpx(w, 'body'), sub = fpx(w, 'sub'), data = fpx(w, 'data'), bodyLH = flh(body);
+    // rev(legibility): Janji Suci enlarged beyond the TYPE scale (user: too small
+    // on the phone) — local sizes, verified to fit the 1024-wide plane:
+    // 'Janji Suci' 148px ~580px wide; date 70px ~660px; time 70px ~530px;
+    // address wraps to 3 lines within maxW 512, ending y~1125 of 1400.
+    const kicker = 44, script = 148, body = 48, sub = 50, data = 70, bodyLH = flh(body);
     ctx.shadowColor = 'rgba(255, 248, 230, 0.9)'; ctx.shadowBlur = 14;
     ctx.fillStyle = '#6B2337'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     ctx.fillText('A K A D  N I K A H', w / 2, 330);
@@ -1118,8 +1122,8 @@
     { t:  7.8, x: -1.10, y:  0.70, z:  -1.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
     { t: 10.4, x:  0.00, y:  0.25, z:  -3.85, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 11.8, x:  0.00, y:  0.25, z:  -3.85, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
-    { t: 13.0, x:  1.45, y:  0.28, z:  -5.80, lx:  4.15, ly:  0.30, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
-    { t: 15.0, x:  1.45, y:  0.28, z:  -5.80, lx:  4.15, ly:  0.30, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
+    { t: 13.0, x:  2.20, y:  0.30, z:  -7.60, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
+    { t: 15.0, x:  2.20, y:  0.30, z:  -7.60, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 16.5, x:  0.00, y: -0.05, z:  -9.40, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
     { t: 20.6, x:  0.00, y: -0.05, z: -10.60, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
     { t: 23.2, x: -0.28, y:  0.20, z: -16.00, lx: -3.40, ly:  0.20, lz: -21.0, door: 1.0, stationId: 'gallery-1' },
@@ -1592,6 +1596,8 @@
   let activeBubbleKey = '';
   function updateStoryBubble(tSec) {
     if (!storyBubble) return;
+    // rev(legibility): bottom scrim follows the tour (on while PLAYING/PAUSED).
+    if (bubbleScrim) bubbleScrim.classList.toggle('is-visible', appState === 'PLAYING' || appState === 'PAUSED');
     if (appState === 'IDLE' || appState === 'BELL_RING' || appState === 'ENDED') {
       activeBubbleKey = '';
       storyBubble.classList.add('is-hidden'); storyBubble.classList.remove('is-active');
@@ -1606,14 +1612,18 @@
     if (activeBubbleKey !== sec.key) {
       activeBubbleKey = sec.key;
       storyBubble.dataset.chapter = sec.key;
-      storyBubble.classList.toggle('is-dark-chapter', Boolean(sec.dark));
-      storyBubble.style.setProperty('--bubble-fg', sec.dark ? '#FAF6EE' : '#3A2B1E');
-      storyBubble.style.setProperty('--bubble-accent', sec.dark ? '#E9C97B' : '#6B2337');
+      // rev(legibility): bubble text is cream in EVERY chapter. In M1 it was dark
+      // espresso (#3A2B1E) with a cream halo that dissolved the glyphs into the
+      // light walls/flowers — the user reported it almost invisible. The dark
+      // scrim + dark shadow only work with light text, so M1 now matches M2.
+      storyBubble.classList.toggle('is-dark-chapter', true);
+      storyBubble.style.setProperty('--bubble-fg', '#FAF6EE');
+      storyBubble.style.setProperty('--bubble-accent', '#E9C97B');
       bubbleKicker.textContent = sec.kicker;
       bubbleTitle.textContent = sec.title;
       bubbleBody.textContent = sec.body;
       bubbleTwist.hidden = true;
-      bubbleMonogram.src = sec.dark ? 'assets/monogram_zd_gold.png' : 'assets/monogram_zd_espresso.png';
+      bubbleMonogram.src = 'assets/monogram_zd_gold.png';
     }
     const rm = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
     const fadeIn = smoothstep(sec.tStart, sec.tStart + 0.40, tSec);

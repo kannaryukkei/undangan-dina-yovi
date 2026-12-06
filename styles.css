@@ -21,17 +21,17 @@
   --font-arabic: 'Amiri', serif;
   --fs-display-lg: 52px;
   --fs-display-md: 44px;
-  --fs-title-script: 24px;
-  --fs-title: 17px;
+  --fs-title-script: 28px;
+  --fs-title: 18px;
   --fs-kicker: 12px;
   --fs-kicker-sm: 11px;
   --ls-kicker: .20em;
   --fw-kicker: 700;
-  --fs-body: 14px;
+  --fs-body: 15.5px;
   --lh-body: 1.45;
   --fw-body: 500;
-  --fs-body-sm: 12.5px;
-  --fs-caption: 11.5px;
+  --fs-body-sm: 13.5px;
+  --fs-caption: 12.5px;
   --fw-caption: 600;
 }
 
@@ -270,6 +270,29 @@ html, body {
   overflow: visible;
 }
 
+/* Bottom scrim (rev(legibility), DELIBERATE EXCEPTION to "no background behind
+   text"): a soft dark fade behind the bottom story text only. The M1 text was
+   unreadable over the light scene on the phone. Gradient only — no border,
+   no box, no visible edge. Visible only while the tour plays (JS toggles
+   .is-visible). Height 210px so the full bubble (top edge ~204px from the
+   bottom at the new larger type) sits inside the fade. */
+#bubble-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 210px;
+  z-index: 14;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(24, 12, 6, 0.55) 0%, rgba(24, 12, 6, 0.32) 55%, rgba(24, 12, 6, 0) 100%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+#bubble-scrim.is-visible {
+  opacity: 1;
+}
+
 #story-bubble {
   --bubble-bg: #FAF6EE;
   --bubble-fg: #3A2B1E;
@@ -292,7 +315,7 @@ html, body {
   border: none;
   box-shadow: none;
   text-align: center;
-  text-shadow: 0 1px 12px rgba(250, 246, 238, 0.95), 0 1px 4px rgba(250, 246, 238, 0.8);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9), 0 0 22px rgba(0, 0, 0, 0.75);
   overflow: visible;
   transform-origin: center top;
   opacity: 0;
@@ -320,7 +343,7 @@ html, body {
   background-image: none;
   border: none;
   box-shadow: none;
-  text-shadow: 0 1px 12px rgba(24, 35, 60, 0.9), 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 16px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9), 0 0 22px rgba(0, 0, 0, 0.75);
 }
 
 .bubble-head {
@@ -345,7 +368,7 @@ html, body {
 
 .bubble-kicker {
   font-family: var(--font-body);
-  font-size: var(--fs-kicker-sm);
+  font-size: var(--fs-kicker);
   font-weight: var(--fw-kicker);
   line-height: 1.25;
   letter-spacing: var(--ls-kicker);
@@ -1221,7 +1244,7 @@ html, body {
   border: none;
   box-shadow: none;
   text-align: center;
-  text-shadow: 0 1px 12px rgba(250, 246, 238, 0.95), 0 1px 4px rgba(250, 246, 238, 0.8);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9), 0 0 22px rgba(0, 0, 0, 0.75);
   overflow: visible;
 }
 
@@ -1231,7 +1254,7 @@ html, body {
   background-image: none;
   border: none;
   box-shadow: none;
-  text-shadow: 0 1px 12px rgba(24, 35, 60, 0.9), 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 16px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9), 0 0 22px rgba(0, 0, 0, 0.75);
 }
 
 .bubble-title {
