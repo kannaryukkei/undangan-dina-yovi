@@ -1143,13 +1143,17 @@
 
   const m2GlowDefs = [
     [-3.5, 0.4, -21.0, 2.4], [3.5, 0.4, -24.0, 2.4], [-3.5, 0.4, -27.0, 2.4], [3.5, 0.4, -30.0, 2.4],
-    [0.0, 1.0, -35.8, 3.2], [3.4, 0.6, -37.2, 2.8], [-3.55, 0.3, -40.0, 6.0],
+    [0.0, 1.0, -35.8, 3.2], [3.4, 0.6, -37.2, 2.8], [-3.55, 0.6, -40.0, 7.5],
     [0.0, 1.2, -45.2, 3.2], [0.0, 1.8, -55.0, 4.8]
   ];
   // rev(mood): the kasih glow (idx 6) sits BEHIND the whole plaque
-  // (z -40.0, 2.7 behind the plaque plane, scale 6.0 -- larger than the
+  // (z -40.0, 2.7 behind the plaque plane, scale 7.5 -- larger than the
   // 3.25x5.40 plaque) so it reads as a room halo, NOT a glow on the panel
   // (that read as a maroon oval and was removed in the follow-up).
+  // fix(kasih): strengthened so the halo reads head-on -- opacity 0.60
+  // (was 0.42) and scale 7.5 (was 6.0), centre nudged up 0.3 so the top
+  // arc reads; still behind the whole plaque in room space, never on
+  // the panel.
   // rev(mood): every M2 glow rides its moment's fade -- calendar, plaques,
   // closing mirror and finale glows appear with their element and die with
   // it, so the darkened room reads as pools of light instead of empty space.
@@ -1163,14 +1167,17 @@
     [50.5, 51.5, 57.5, 58.5]    // 8: finale
   ];
   const m2Glows = m2GlowDefs.map(([x, y, z, s], idx) => {
+    // fix(kasih): idx 6 is stronger (0.60) so the halo reads head-on;
+    // every other M2 glow stays at 0.42.
+    const op = idx === 6 ? 0.60 : 0.42;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false
+      map: glowTex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false
     }));
     sp.position.set(x, y, z); sp.scale.set(s, s, 1); m2Group.add(sp);
     // Follow-up: the first four glows sit exactly at the gallery mirrors --
     // without a fade they would telegraph the mirror positions from the
     // threshold even once the mirrors themselves fade per-mirror.
-    return { sp, base: s, phase: idx * 1.1, fadeWin: GLOW_FADE_WINDOWS[idx] };
+    return { sp, base: s, phase: idx * 1.1, fadeWin: GLOW_FADE_WINDOWS[idx], op };
   });
 
   const MOTE_COUNT = 260;
@@ -1886,7 +1893,7 @@
       // per-mirror since the follow-up); no M2 glow stays always-on, so
       // nothing telegraphs a moment from afar.
       const fo = g.fadeWin ? smoothstep(g.fadeWin[0], g.fadeWin[1], simTime) * (1 - smoothstep(g.fadeWin[2], g.fadeWin[3], simTime)) : 1;
-      g.sp.material.opacity = 0.42 * f * fo;
+      g.sp.material.opacity = g.op * f * fo;
       g.sp.visible = fo > 0.015;
     });
     if (!prefersReducedMotion) {
