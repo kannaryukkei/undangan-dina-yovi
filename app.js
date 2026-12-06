@@ -316,7 +316,16 @@
   // at the nearest neighbouring station. Fade-in uses one band (0.6-2.6);
   // fade-out (rev(r4)) uses a NARROWER band (0.6-1.4), narrowed once more
   // in rev(r7) to 0.6-1.2 at the user's request -- one small step, still
-  // no popping (see the direction-flip note in the loop below). The fade is SEEN during the approach and the
+  // no popping (see the direction-flip note in the loop below). rev(r10):
+  // the phone still catches NEITHER fade -- fade-in too fast, fade-out
+  // too slow -- so the bands move again: fade-in WIDENED to 0.6-3.6 (a
+  // ~50% slower fade rate, ~1.4s at gallery approach speeds, so the
+  // element is still visibly brightening as the camera arrives) and
+  // fade-out NARROWED to 0.6-0.9 (a ~2x faster dissolve, ~0.14s, so the
+  // element is gone while the camera still faces it). The wider in-band
+  // can show a faint ghost of the NEXT element at the nearest neighbour
+  // (up to ~15% at 2.9 units, dimmed) but it sits off-frame at every
+  // station, so no spoiler. The fade is SEEN during the approach and the
   // departure, in frame, instead of finishing before the camera arrives
   // (the time windows it replaces). The mesh is hidden while fully faded
   // so it cannot catch raycasts or cost a draw call. Materials get
@@ -327,7 +336,7 @@
   // so the ambience glows can ride the same value.
   const floatFades = [];
   const fadeByGroup = {};
-  const DIST_FADE_NEAR = 0.6, DIST_FADE_FAR = 2.6, DIST_FADE_OUT_FAR = 1.2;
+  const DIST_FADE_NEAR = 0.6, DIST_FADE_FAR = 3.6, DIST_FADE_OUT_FAR = 0.9;
   // fix(r2): fades also DIM the element -- the darkened room only changed
   // wall/floor/ceil mood colours, but textured planes (photos, plaques) use
   // MeshBasicMaterial with maps, which the mood tint never touches, so they
@@ -342,7 +351,7 @@
       m.material.transparent = true;
       items.push({ mesh: m, mat: m.material, base: m.material.opacity, baseColor: m.material.color ? m.material.color.clone() : null, dim });
     }
-    if (items.length) floatFades.push({ items, anchor, group: opts.group || null, timeOut: opts.timeOut || null, op: 0, prevDist: null });
+    if (items.length) floatFades.push({ items, anchor, group: opts.group || null, timeOut: opts.timeOut || null, latchAfter: opts.latchAfter || null, op: 0, prevDist: null });
   }
 
   function makeTextPlane(parent, cw, ch, worldW, worldH, x, y, z, rotY, drawFn, fadeOpts = null) {
@@ -386,22 +395,15 @@
     return { mesh, redraw, mat };
   }
 
-  // rev(r8): optional `stroke` ({color, width}) outlines each wrapped line
-  // (stroke under fill, round joins) -- used only by the Kasih text so the
-  // light letters stay readable on the light-silver plaque once the baked-in
-  // dark oval is erased from the image. All other callers pass nothing and
-  // behave byte-identically.
-  function drawWrapped(ctx, text, x, y, maxW, lineH, stroke) {
+  // rev(r10): the optional `stroke` outline added in r8 is REMOVED
+  // entirely -- the user (phone) says the black outline looks ugly. The
+  // Kasih text now reads by COLOUR (dark on the light-silver plaque),
+  // so drawWrapped is back to fill-only for every caller.
+  function drawWrapped(ctx, text, x, y, maxW, lineH) {
     const words = text.split(' ');
     let line = '';
     let cy = y;
     const put = (s, yy) => {
-      if (stroke) {
-        ctx.save();
-        ctx.strokeStyle = stroke.color; ctx.lineWidth = stroke.width; ctx.lineJoin = 'round';
-        ctx.strokeText(s, x, yy);
-        ctx.restore();
-      }
       ctx.fillText(s, x, yy);
     };
     for (let i = 0; i < words.length; i++) {
@@ -792,7 +794,7 @@
   const portalVeilTex = loadTex('assets/m2_wall_maroon.jpg');
   const portalCurtainMatL = new THREE.MeshBasicMaterial({ map: portalVeilTex, color: 0x62362E, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true });
   const portalCurtainMatR = new THREE.MeshBasicMaterial({ map: portalVeilTex, color: 0x62362E, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true });
-  const portalCurtainL = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 10.6), portalCurtainMatL);
+  const portalCurtainL = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), portalCurtainMatL);
   // rev(r3): parting curtains moved back -16.15 -> -16.5 -- they were only
   // 0.05 behind the static archway drape (z -16.1) and both are transparent,
   // so their draw order flipped as the camera moved and the composite
@@ -809,9 +811,19 @@
   // (it only moved the pair back from the drape). Now the left curtain is
   // definitively in front in the strip: no tie, stable composite. Closed
   // silhouette, slide animation and open x-positions are unchanged.
-  portalCurtainL.position.set(-2.2, 0.2, -16.5); portalCurtainL.renderOrder = 4; thresholdGroup.add(portalCurtainL);
-  const portalCurtainR = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 10.6), portalCurtainMatR);
-  portalCurtainR.position.set(2.2, 0.2, -16.9); portalCurtainR.renderOrder = 4; thresholdGroup.add(portalCurtainR);
+  // rev(r10): curtains TALLER (10.6 -> 13.6) and raised (y 0.2 -> 0.5,
+  // top 5.5 -> 7.3). The user's phone shows a HOLE above the curtains:
+  // the arch opening in the M1 wall tops at y ~5.32, but from the low R1
+  // cameras the sightline over the wall's opening edge meets the curtain
+  // plane ABOVE its top -- 5.90 from the bride-groom camera, 6.84 from
+  // the threshold camera (z -10.6) -- so a light crescent (the M2
+  // ceiling) showed through above the dark curtains. The new top (7.3)
+  // clears the worst sightline with margin; the bottom (-6.3) stays
+  // below the floor (-3.8). Width, z-stagger (-16.5 vs -16.9, no
+  // coplanar tie) and slide/fade animation unchanged.
+  portalCurtainL.position.set(-2.2, 0.5, -16.5); portalCurtainL.renderOrder = 4; thresholdGroup.add(portalCurtainL);
+  const portalCurtainR = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), portalCurtainMatR);
+  portalCurtainR.position.set(2.2, 0.5, -16.9); portalCurtainR.renderOrder = 4; thresholdGroup.add(portalCurtainR);
 
   // =========================================================================
   // 5. MOMENT 2: INTIMATE MOODY LUXURY VELVET RECEPTION HALL (z = -15.6 .. -56.0)
@@ -1012,7 +1024,15 @@
   }), 6, 0.10); // alphaTest 0.10 (was 0.35): keep antialiased glyph edges
   // rev(r3): calendar + monogram ride the distance fade (anchor: the
   // savedate dwell camera pose).
-  registerFloatFade([calendarMirrorCue.mesh, calMonogram], new THREE.Vector3(0.0, 0.15, -30.0), true, { group: 'cal' });
+  // rev(r10): fade-out LATCH (latchAfter 44.0) -- the Resepsi -> Kasih
+  // camera path dips to ~1.48 from this anchor (t ~46.6), which flips
+  // the direction flag to the wide fade-IN band and pops the calendar
+  // back to ~59% opacity mid-transition (a glitch the user saw). The
+  // calendar's own fade-out completes by t ~42 (dist 1.88, out-band),
+  // so latching at 44.0 is invisible and the calendar can never
+  // reappear afterwards. Its normal appearance at its own station
+  // (t 37-41) is untouched; the glow rides the same latched value.
+  registerFloatFade([calendarMirrorCue.mesh, calMonogram], new THREE.Vector3(0.0, 0.15, -30.0), true, { group: 'cal', latchAfter: 44.0 });
 
   // Right Ceremonial Wing (x = +3.5, z = -37.2, rotY = -0.34): Draped Espresso Satin Table beside Opaque Cream Resepsi Stationery Plaque
   addPlane(m2Group, 'assets/botanical_espresso_table.webp', 2.55, 3.19, 5.15, groundY(3.19, 0.02), -37.8, { rotY: -0.36, alphaTest: 0.22, depthWrite: true, renderOrder: 5 }); // thinned x0.75 (rev(m2))
@@ -1077,22 +1097,21 @@
     ctx.textAlign = 'center';
     const kicker = fpx(w, 'kicker'), body = fpx(w, 'body'),
       sub = fpx(w, 'sub'), dataLg = fpx(w, 'dataLg'), bodyLH = flh(body);
+    // rev(r10): the R8 black outline is REMOVED -- the user (phone) says
+    // it looks ugly. The text now reads by COLOUR: dark maroon/bronze on
+    // the light-silver plaque (user upload 03e0baba), no stroke, no shadow.
     const put = (s, x, y, size) => {
-      ctx.save();
-      ctx.strokeStyle = '#140E08'; ctx.lineWidth = Math.max(3, Math.round(size * 0.10)); ctx.lineJoin = 'round';
-      ctx.strokeText(s, x, y);
-      ctx.restore();
       ctx.fillText(s, x, y);
     };
-    ctx.fillStyle = '#F2D68A'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     put('T A N D A  K A S I H', w / 2, 290, kicker);
-    ctx.fillStyle = '#FAF6EE'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.72, bodyLH, { color: '#140E08', width: Math.max(3, Math.round(body * 0.10)) });
-    ctx.fillStyle = '#F2D68A'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#2A0F14'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.72, bodyLH);
+    ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
     put('BANK MANDIRI', w / 2, 650, sub);
-    ctx.fillStyle = '#FAF6EE'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#2A0F14'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
     put('1410019016658', w / 2, 770, dataLg);
-    ctx.fillStyle = '#F3EDE0'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#2A0F14'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
     put('FITRIA SURYA MADINA NASUTION', w / 2, 855, sub);
   }), 6);
   let copyBtnLabel = 'SALIN REKENING';
@@ -1115,7 +1134,10 @@
   }), 8);
   // rev(r3): the flat light-silver inner panel is DELETED
   // entirely -- geometry, texture and fade wiring. No background behind the
-  // text; the baked-in oval is the ground and the text is light again.
+  // text. rev(r10): the text is now DARK (maroon #2A0F14, bronze #4A2C12)
+  // on the light-silver plaque itself -- the user uploaded the edited
+  // plaque (03e0baba, oval erased), so the light text + black outline of
+  // r8 are both gone; the outline looked ugly on the phone.
   // rev(r4): the Kasih halo is a REAL RING (5th attempt) -- the r3 donut
   // failed live (d299a6f8): only a sunburst above the plaque, nothing on
   // the sides or below. The r3 diagnosis was wrong in detail: the band was
@@ -1179,7 +1201,12 @@
   // border, no shimmer. The opaque core (gradient to 0.62) covers the
   // text block (~1.65 x 1.9) with room to spare. Same depth (0.04,
   // between mirror z 0 and text z 0.06), same fade wiring, same colours;
-  // text unchanged.
+  // text unchanged. rev(r10): the rect STILL read as round on the phone
+  // -- the radial gradient faded the sides out well before the rect's
+  // boundary, so the visible shape was a blob. Now unmistakably a box:
+  // corners squarer (r 0.12 -> 0.06) and the gradient steepened
+  // (opaque core to 0.86, edge fade only 0.86-1.00), so the sides read
+  // as clean straight lines. Size/position/depth unchanged.
   const closingBackdropTex = makeCanvasTex(512, 640, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.save();
@@ -1187,12 +1214,12 @@
     ctx.scale(w / 2 * 0.98, h / 2 * 0.98);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     g.addColorStop(0.00, 'rgba(42, 15, 20, 1)');
-    g.addColorStop(0.62, 'rgba(31, 11, 16, 1)');
-    g.addColorStop(0.82, 'rgba(26, 10, 12, 0.85)');
+    g.addColorStop(0.86, 'rgba(31, 11, 16, 1)');
+    g.addColorStop(0.94, 'rgba(26, 10, 12, 0.85)');
     g.addColorStop(1.00, 'rgba(26, 10, 12, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.roundRect(-1, -1, 2, 2, 0.12);
+    ctx.roundRect(-1, -1, 2, 2, 0.06);
     ctx.fill();
     ctx.restore();
   });
@@ -1236,7 +1263,9 @@
   // like a grand archway and filling the corridor's far end. The 6-wide
   // central gap (x -3.0..3.0) leaves the 5.2-wide mirror fully visible and
   // lets the camera pass through to the finale without crossing any
-  // geometry (at z -44 the camera is at x ~2.4, inside the gap). Permanent
+  // geometry (at z -44 the camera is at x 0.0, dead centre of the gap --
+  // rev(r10) moved the t 57.8 waypoint there from x 2.95, which had
+  // threaded the gap 0.33 from the right curtain). Permanent
   // architecture: unfaded, in the maroon/gold palette, subtle -- a backdrop,
   // not a new moment.
   addPlane(m2Group, 'assets/m2_portal_curtains.png', 3.3, 8.5, -4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3 });
@@ -1467,7 +1496,16 @@
     { t: 50.4, x: -2.75, y:  0.22, z: -36.40, lx: -0.60, ly:  0.22, lz: -43.5, door: 1.0, stationId: 'closing-mirror' },
     { t: 51.6, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
     { t: 56.6, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
-    { t: 57.8, x:  2.95, y:  0.10, z: -45.10, lx:  0.60, ly: -0.10, lz: -53.5, door: 1.0, stationId: 'finale-starry' },
+    // rev(r10): this waypoint is the doorway through the R2 end curtains
+    // (gap x -3..3 at z -44) -- its old x 2.95 threaded the gap 0.33 from
+    // the right curtain's inner edge and crossed the mirror plane 0.35
+    // from the mirror's right edge at ~5.5 u/s, which the phone read as
+    // the camera passing THROUGH the wall into the finale. Now x 0.0:
+    // straight down the centre of the gap, 3.0 clear of each curtain.
+    // The mirror it crosses is already fully faded (invisible) by then,
+    // so nothing is seen being clipped. Look target unchanged -- the
+    // slight rightward glance keeps the swoop's feel in the view.
+    { t: 57.8, x:  0.00, y:  0.10, z: -45.10, lx:  0.60, ly: -0.10, lz: -53.5, door: 1.0, stationId: 'finale-starry' },
     { t: 59.0, x:  0.00, y: -0.05, z: -47.20, lx:  0.00, ly: -0.25, lz: -55.0, door: 1.0, stationId: 'finale-starry' },
     { t: 63.2, x:  0.00, y: -0.05, z: -47.20, lx:  0.00, ly: -0.25, lz: -55.0, door: 1.0, stationId: 'finale-starry' },
     { t: 65.0, x:  0.00, y:  1.30, z: -46.80, lx:  0.00, ly:  1.00, lz: -55.0, door: 1.0, stationId: 'outro-endsheet' },
@@ -2098,7 +2136,10 @@
       // rev(r4): ASYMMETRIC fade bands -- fade-in keeps 0.6-2.6, fade-out
       // uses the narrower 0.6-1.2 band (rev(r7), was 0.6-1.4) so an element
       // dissolves quickly once the camera moves away instead of lingering
-      // semi-transparent.
+      // semi-transparent. rev(r10): fade-in widened to 0.6-3.6 and
+      // fade-out narrowed to 0.6-0.9 -- the phone caught neither fade
+      // (fade-in too fast, fade-out too slow); see the note above
+      // registerFloatFade for the rates.
       // Direction flips only at dwells (dist ~ 0, op = 1 under either
       // band), so the switch is continuous -- no pop on turnaround.
       const leaving = f.prevDist !== null && dist > f.prevDist;
@@ -2106,6 +2147,10 @@
       const far = leaving ? DIST_FADE_OUT_FAR : DIST_FADE_FAR;
       let op = 1 - smoothstep(DIST_FADE_NEAR, far, dist);
       if (f.timeOut) op *= 1 - smoothstep(f.timeOut.t0, f.timeOut.t1, simTime);
+      // rev(r10): optional fade-out LATCH -- once simTime passes
+      // f.latchAfter the group stays gone even if the camera's path
+      // later dips back inside its fade-in band (see the calendar).
+      if (f.latchAfter != null && simTime > f.latchAfter) op = 0;
       f.op = op;
       if (f.group) fadeByGroup[f.group] = op;
       const dimF = 0.25 + 0.75 * op;
