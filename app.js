@@ -854,427 +854,73 @@
   }
 
   // =========================================================================
-  // 5A. VENUE 3D VIGNETTES (NO STORY — 6 Des 2026)
+  // 5A. GALERI FOTO — 4 CERMIN ANTIK (restorasi konsep awal a6b00af, 6 Des 2026)
+  // Konsep awal: "Galeri Foto Prewed di Dalam 4 Cermin Antik". File
+  // prewed_mirror_1..4.png dihapus di 037ddd4 dan tidak bisa di-push kembali
+  // (connector hanya menerima teks UTF-8), jadi cermin memakai foto
+  // crop-gallery-*.webp yang sudah ada di main + bingkai antik via canvas.
+  // TIDAK ADA teks di atas foto; satu-satunya teks galeri adalah judul awan.
   // =========================================================================
-  function makeWatercolorCardTex(w, h, bgHex, accentHex, drawInnerFn) {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d');
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-
-    const redraw = () => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(18, 18, w - 36, h - 36, 36);
-      ctx.fillStyle = bgHex;
-      ctx.fill();
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = 'rgba(194, 162, 101, 0.85)';
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.roundRect(36, 36, w - 72, h - 72, 24);
-      ctx.setLineDash([10, 8]);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = accentHex;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-
-      if (drawInnerFn) drawInnerFn(ctx, w, h);
-      tex.needsUpdate = true;
-    };
-    redraw();
-    dynamicCanvases.push(redraw);
-    return tex;
-  }
-
-  function addVignetteArchFrame(group, x, z, rotY, archColor, trimColor, width = 3.6, height = 4.5) {
-    const tex = makeCanvasTex(512, 640, (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(28, h - 20);
-      ctx.lineTo(28, 210);
-      ctx.arc(w / 2, 210, w / 2 - 28, Math.PI, 0, false);
-      ctx.lineTo(w - 28, h - 20);
-      ctx.closePath();
-      ctx.fillStyle = archColor;
-      ctx.fill();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = trimColor;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(48, h - 32);
-      ctx.lineTo(48, 215);
-      ctx.arc(w / 2, 215, w / 2 - 48, Math.PI, 0, false);
-      ctx.lineTo(w - 48, h - 32);
-      ctx.closePath();
-      ctx.setLineDash([12, 8]);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = 'rgba(138, 107, 50, 0.65)';
-      ctx.stroke();
-      ctx.restore();
-    });
-    const m = addPlane(group, tex, width, height, x, groundY(height, 0.02), z, {
-      rotY, alphaTest: 0.08, depthWrite: true, renderOrder: 4
-    });
-    addContactShadow(group, x, z, width * 0.45, 0.9, -3.80);
-    return m;
-  }
-
-  function addPedestal3D(group, x, z, rTop = 0.55, rBot = 0.68, h = 1.65, colorHex = 0xEFE5D4) {
-    const pMat = new THREE.MeshBasicMaterial({ color: colorHex });
-    const trimMat = new THREE.MeshBasicMaterial({ color: 0xC2A265 });
-    const g = new THREE.Group();
-    g.position.set(x, -3.80 + h * 0.5, z);
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, 16), pMat);
-    g.add(col);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(rTop * 1.18, rTop * 1.12, 0.14, 16), trimMat);
-    cap.position.y = h * 0.5;
-    g.add(cap);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(rBot * 1.12, rBot * 1.22, 0.18, 16), trimMat);
-    base.position.y = -h * 0.5 + 0.09;
-    g.add(base);
-    group.add(g);
-    addContactShadow(group, x, z, rBot * 1.8, rBot * 1.4, -3.80);
-    return g;
-  }
-
-  // Venue card ornament (NO STORY — 6 Des 2026): vignette cards carry no
-  // words at all. A gold ZD monogram + rules replaces the old
-  // the old chapter-heading text; each card keeps its own
-  // watercolor illustration, accent border and 3D props.
-  function drawVenueCardOrnament(ctx, w, h) {
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#6B2337';
-    ctx.font = '400 140px "Alex Brush", cursive';
-    ctx.fillText('ZD', w / 2, 225);
-    ctx.strokeStyle = 'rgba(194, 162, 101, 0.9)';
+  // Bingkai cermin antik (digambar via canvas — file bingkai PNG asli sudah
+  // tidak ada di repo). Emas + aksen sage, senada mirror_sage_oval di M1.
+  function drawAntiqueMirrorFrame(ctx, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#4A3220';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+    const gold = ctx.createLinearGradient(0, 0, w, h);
+    gold.addColorStop(0, '#8A6A2F');
+    gold.addColorStop(0.5, '#E9C979');
+    gold.addColorStop(1, '#8A6A2F');
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 22;
+    ctx.strokeRect(18, 18, w - 36, h - 36);
+    ctx.strokeStyle = '#C2A265';
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(w * 0.20, 258); ctx.lineTo(w * 0.38, 258); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(w * 0.62, 258); ctx.lineTo(w * 0.80, 258); ctx.stroke();
+    ctx.strokeRect(36, 36, w - 72, h - 72);
+    ctx.strokeStyle = 'rgba(71, 80, 49, 0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(46, 46, w - 92, h - 92);
+    for (const [cx, cy] of [[52, 52], [w - 52, 52], [52, h - 52], [w - 52, h - 52]]) {
+      ctx.fillStyle = '#C2A265';
+      ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6B2337';
+      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = '#C2A265';
     ctx.beginPath();
-    ctx.moveTo(w / 2, 245); ctx.lineTo(w / 2 + 11, 258); ctx.lineTo(w / 2, 271); ctx.lineTo(w / 2 - 11, 258);
+    ctx.moveTo(w / 2, 22); ctx.lineTo(w / 2 + 10, 34); ctx.lineTo(w / 2, 46); ctx.lineTo(w / 2 - 10, 34);
     ctx.closePath(); ctx.fill();
   }
-
-  // --- VENUE VIGNETTE 1 [-3.85, 0.35, -22.8] (parchment scrolls) ---
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, -4.35, -23.3, 0.38, '#FAF6EE', '#C2A265', 3.7, 4.7);
-    const vignette1Tex = makeWatercolorCardTex(720, 920, '#F5EFE6', '#9C856E', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Watercolor ribbon & two gentle botanical twigs
-      ctx.strokeStyle = '#9C856E';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.25, 310);
-      ctx.quadraticCurveTo(w * 0.5, 280, w * 0.75, 310);
-      ctx.stroke();
-      ctx.fillStyle = '#735A42';
-      ctx.beginPath(); ctx.arc(w / 2, 300, 18, 0, Math.PI * 2); ctx.fill();
-      // Watercolor ink illustration of two parchment scrolls tied in sage ribbon
-      ctx.fillStyle = '#EAE0CE';
-      ctx.fillRect(w * 0.28, 520, w * 0.44, 210);
-      ctx.strokeStyle = '#C2A265';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(w * 0.28, 520, w * 0.44, 210);
-      ctx.fillStyle = '#475031';
-      ctx.fillRect(w * 0.27, 615, w * 0.46, 22);
-    });
-    addPlane(g, vignette1Tex, 2.25, 2.86, -3.75, -0.32, -22.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
-    addPlane(g, 'assets/botanical_calla_vase.png', 1.75, 2.75, -5.65, groundY(2.75), -22.4, { rotY: 0.42, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-    addContactShadow(g, -5.65, -22.4, 0.9, 0.6, -3.80);
+  const mirrorFrameTex = makeCanvasTex(544, 640, drawAntiqueMirrorFrame);
+  const GALLERY_MIRRORS = [
+    { photo: 'assets/crop-gallery-1-800x1000.webp', x: -5.35, y: 0.25, z: -31.8, rotY: 0.28 },
+    { photo: 'assets/crop-gallery-2-800x1000.webp', x: 5.35, y: 0.05, z: -34.8, rotY: -0.28 },
+    { photo: 'assets/crop-gallery-3-800x1000.webp', x: -5.35, y: 0.25, z: -38.0, rotY: 0.28 },
+    { photo: 'assets/crop-gallery-4-800x1000.webp', x: 5.35, y: 0.05, z: -41.0, rotY: -0.28 },
+  ];
+  for (const m of GALLERY_MIRRORS) {
+    addPlane(m2Group, mirrorFrameTex, 3.25, 3.81, m.x, m.y, m.z - 0.04, { rotY: m.rotY, alphaTest: 0.14, depthWrite: true, renderOrder: 3 });
+    addPlane(m2Group, m.photo, 2.85, 3.41, m.x, m.y, m.z, { rotY: m.rotY, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   }
 
-  // --- VENUE VIGNETTE 2 [3.85, 0.35, -29.8] (cafe lantern arch) ---
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, 4.35, -30.3, -0.38, '#F7EEDF', '#C97A57', 3.8, 4.8);
-    // Warm cafe table & brass lanterns illustration
-    const vignette2Tex = makeWatercolorCardTex(740, 920, '#FDF5E8', '#9A4629', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Two warm terracotta cafe lanterns & table with dates/tea
-      for (const lx of [w * 0.34, w * 0.66]) {
-        ctx.strokeStyle = '#9A4629'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(lx, 280); ctx.lineTo(lx, 360); ctx.stroke();
-        const lg = ctx.createRadialGradient(lx, 405, 8, lx, 405, 76);
-        lg.addColorStop(0, 'rgba(255, 224, 150, 0.92)');
-        lg.addColorStop(1, 'rgba(221, 161, 94, 0)');
-        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, 405, 76, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#DDA15E';
-        ctx.beginPath(); ctx.roundRect(lx - 26, 360, 52, 74, 18); ctx.fill();
-        ctx.strokeStyle = '#6B2337'; ctx.stroke();
-      }
-      // Cafe tabletop & twin tea glasses
-      ctx.fillStyle = '#C97A57';
-      ctx.beginPath(); ctx.ellipse(w / 2, 665, 195, 42, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FAF6EE';
-      ctx.fillRect(w * 0.38 - 18, 595, 36, 56);
-      ctx.fillRect(w * 0.62 - 18, 595, 36, 56);
-    });
-    addPlane(g, vignette2Tex, 2.28, 2.84, 3.75, -0.32, -29.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
-    addPedestal3D(g, 5.55, -29.6, 0.52, 0.64, 1.8, 0xF3DFCC);
-    const lanternSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
-    lanternSp.position.set(5.55, -1.65, -29.6);
-    lanternSp.scale.set(1.8, 1.8, 1);
-    g.add(lanternSp);
-  }
+  // Patung botanikal pengapit galeri (a6b00af)
+  addPlane(m2Group, 'assets/botanical_berry_plinth.png', 2.65, 3.25, -7.2, groundY(3.25), -30.6, { rotY: 0.32, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
+  addPlane(m2Group, 'assets/botanical_moss_arch.png', 2.80, 3.10, 7.2, groundY(3.10), -37.2, { rotY: -0.32, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
 
-  // --- VENUE VIGNETTE 3 [-3.85, 0.35, -36.8] (botanical study column) ---
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, -4.35, -37.3, 0.38, '#FAF4E6', '#8FA382', 3.7, 4.7);
-    const vignette3Tex = makeWatercolorCardTex(720, 920, '#FAF4E6', '#475031', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Watercolor bound manuscript + botanical sprig
-      ctx.fillStyle = '#E2B463';
-      ctx.beginPath(); ctx.roundRect(w * 0.28, 340, w * 0.44, 260, 14); ctx.fill();
-      ctx.fillStyle = '#FAF6EE';
-      ctx.beginPath(); ctx.roundRect(w * 0.30, 358, w * 0.40, 224, 10); ctx.fill();
-      ctx.strokeStyle = '#475031'; ctx.lineWidth = 3;
-      for (let ly = 400; ly <= 530; ly += 42) {
-        ctx.beginPath(); ctx.moveTo(w * 0.35, ly); ctx.lineTo(w * 0.65, ly); ctx.stroke();
-      }
-    });
-    addPlane(g, vignette3Tex, 2.25, 2.86, -3.75, -0.32, -36.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
-    addPlane(g, 'assets/botanical_orchid_stand.png', 2.3, 2.8, -5.6, groundY(2.8), -36.2, { rotY: 0.35, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-    addContactShadow(g, -5.6, -36.2, 1.1, 0.7, -3.80);
-  }
-
-  // --- VENUE VIGNETTE 4 [3.85, 0.35, -43.8] (glowing streetlamps) ---
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, 4.35, -44.3, -0.38, '#F4E9D6', '#D4A24E', 3.8, 4.8);
-    const vignette4Tex = makeWatercolorCardTex(740, 920, '#F6ECD8', '#7D2F33', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Heritage lamp boulevard watercolor sketch
-      const bgGrad = ctx.createLinearGradient(0, 300, 0, 680);
-      bgGrad.addColorStop(0, '#E8C58E');
-      bgGrad.addColorStop(1, '#F8EFE0');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(w * 0.18, 310, w * 0.64, 340);
-      for (const sx of [w * 0.30, w * 0.70]) {
-        ctx.strokeStyle = '#5C432D'; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(sx, 650); ctx.lineTo(sx, 390); ctx.stroke();
-        const sg = ctx.createRadialGradient(sx, 385, 6, sx, 385, 66);
-        sg.addColorStop(0, 'rgba(255, 240, 178, 0.95)');
-        sg.addColorStop(1, 'rgba(212, 162, 78, 0)');
-        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, 385, 66, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FFE8A6'; ctx.beginPath(); ctx.arc(sx, 385, 18, 0, Math.PI * 2); ctx.fill();
-      }
-    });
-    addPlane(g, vignette4Tex, 2.28, 2.84, 3.75, -0.32, -43.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
-    // 3D Streetlamp post beside vignette
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.4, 8), bronzeMat);
-    post.position.set(5.65, -1.6, -43.5);
-    g.add(post);
-    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), flameMat);
-    globe.position.set(5.65, 0.7, -43.5);
-    g.add(globe);
-    const lampHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
-    lampHalo.position.set(5.65, 0.7, -43.5);
-    lampHalo.scale.set(2.2, 2.2, 1);
-    g.add(lampHalo);
-    addContactShadow(g, 5.65, -43.5, 0.8, 0.6, -3.80);
-  }
-
-  // --- VENUE VIGNETTE 5 [-3.50, 0.45, -50.8] (floating golden envelope & sparks) ---
-  let chatEnvelopeGroup = null;
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, -4.15, -51.3, 0.38, '#FDF6EB', '#E6A17C', 3.7, 4.7);
-    const vignette5Tex = makeWatercolorCardTex(720, 920, '#FDF6EB', '#9C4930', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Warm peach halo behind envelope motif
-      const eg = ctx.createRadialGradient(w / 2, 480, 20, w / 2, 480, 190);
-      eg.addColorStop(0, 'rgba(229, 184, 91, 0.45)');
-      eg.addColorStop(1, 'rgba(230, 161, 124, 0)');
-      ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(w / 2, 480, 190, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FAF0DC';
-      ctx.beginPath(); ctx.roundRect(w * 0.24, 375, w * 0.52, 200, 16); ctx.fill();
-      ctx.strokeStyle = '#E5B85B'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(w * 0.24, 385); ctx.lineTo(w / 2, 495); ctx.lineTo(w * 0.76, 385);
-      ctx.stroke();
-      ctx.fillStyle = '#9C4930'; ctx.beginPath(); ctx.arc(w / 2, 492, 22, 0, Math.PI * 2); ctx.fill();
-    });
-    addPlane(g, vignette5Tex, 2.25, 2.86, -3.50, -0.28, -50.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
-
-    // Floating 3D golden envelope beside pedestal
-    addPedestal3D(g, -5.3, -50.5, 0.48, 0.60, 1.5, 0xFCE7D6);
-    chatEnvelopeGroup = new THREE.Group();
-    chatEnvelopeGroup.position.set(-5.3, -1.65, -50.5);
-    const envMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.08), new THREE.MeshBasicMaterial({ color: 0xF5D994 }));
-    chatEnvelopeGroup.add(envMesh);
-    const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.11, 12), new THREE.MeshBasicMaterial({ color: 0x9C4930 }));
-    seal.rotation.x = Math.PI / 2;
-    seal.position.z = 0.04;
-    chatEnvelopeGroup.add(seal);
-    const envHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
-    envHalo.scale.set(2.0, 2.0, 1);
-    chatEnvelopeGroup.add(envHalo);
-    g.add(chatEnvelopeGroup);
-  }
-
-  // --- VENUE VIGNETTE 6 [3.85, 0.35, -57.8] (candlelit letter) ---
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, 4.35, -58.3, -0.38, '#F8EFE0', '#D9A74A', 3.8, 4.8);
-    const vignette6Tex = makeWatercolorCardTex(740, 920, '#F8EFE0', '#6B2337', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Warm candlelit letter & burgundy wax seal
-      ctx.fillStyle = '#FFFDF7';
-      ctx.save(); ctx.translate(w / 2, 495); ctx.rotate(-0.04);
-      ctx.fillRect(-155, -145, 310, 270);
-      ctx.strokeStyle = '#D9A74A'; ctx.lineWidth = 3; ctx.strokeRect(-155, -145, 310, 270);
-      ctx.strokeStyle = 'rgba(107, 35, 55, 0.35)'; ctx.lineWidth = 2;
-      for (let ly = -85; ly <= 65; ly += 36) {
-        ctx.beginPath(); ctx.moveTo(-110, ly); ctx.lineTo(110, ly); ctx.stroke();
-      }
-      ctx.fillStyle = '#6B2337'; ctx.beginPath(); ctx.arc(75, 80, 24, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    });
-    addPlane(g, vignette6Tex, 2.28, 2.84, 3.75, -0.32, -57.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
-    addPedestal3D(g, 5.5, -57.5, 0.65, 0.72, 1.45, 0xE8D2B5);
-    for (const cx of [5.32, 5.68]) {
-      const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.46, 8), flameMat);
-      candle.position.set(cx, -2.05, -57.5);
-      g.add(candle);
-      const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-      fl.position.set(cx, -1.72, -57.5);
-      fl.scale.set(0.85, 0.85, 1);
-      g.add(fl);
-    }
-  }
-
-  // --- VENUE VIGNETTE 7 [-3.85, 0.35, -64.8] (Twilight Pergola) ---
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, -4.35, -65.3, 0.38, '#EFE5DA', '#C77A58', 3.7, 4.7);
-    const vignette7Tex = makeWatercolorCardTex(720, 920, '#EFE5DA', '#6B4A59', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Sunset twilight horizon watercolor motif
-      const sg = ctx.createLinearGradient(0, 320, 0, 620);
-      sg.addColorStop(0, '#D9A18A');
-      sg.addColorStop(0.55, '#E8C5B0');
-      sg.addColorStop(1, '#EFE5DA');
-      ctx.fillStyle = sg;
-      ctx.beginPath(); ctx.roundRect(w * 0.18, 320, w * 0.64, 300, 24); ctx.fill();
-    });
-    addPlane(g, vignette7Tex, 2.25, 2.86, -3.75, -0.32, -64.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
-    // 3D Pergola timber beams overhead
-    const beamMat = new THREE.MeshBasicMaterial({ color: 0x8C6B54 });
-    for (let bz = -63.4; bz >= -66.0; bz -= 0.85) {
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 0.14), beamMat);
-      beam.position.set(-4.3, 3.2, bz);
-      g.add(beam);
-    }
-    addPlane(g, 'assets/olive_drape.webp', 2.4, 6.2, -6.2, -0.5, -64.4, { rotY: 0.45, color: 0xDFD6C7, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-  }
-
-  // --- VENUE VIGNETTE 8 [3.85, 0.35, -71.8] (Cool Mist Frosted Arch Colonnade) ---
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, 4.35, -72.3, -0.38, '#EEF2F6', '#7B90A6', 3.8, 4.8);
-    const vignette8Tex = makeWatercolorCardTex(740, 920, '#EEF2F6', '#3E5873', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Twin frosted colonnade arches separated by serene mist
-      // No empty frames: a small centred mist ornament instead (P1 audit).
-      ctx.strokeStyle = '#7B90A6'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(w * 0.38, 470); ctx.lineTo(w * 0.62, 470); ctx.stroke();
-      ctx.fillStyle = '#7B90A6';
-      ctx.beginPath(); ctx.moveTo(w / 2, 458); ctx.lineTo(w / 2 + 12, 470); ctx.lineTo(w / 2, 482); ctx.lineTo(w / 2 - 12, 470); ctx.closePath(); ctx.fill();
-      const mg = ctx.createRadialGradient(w / 2, 470, 12, w / 2, 470, 140);
-      mg.addColorStop(0, 'rgba(180, 194, 207, 0.65)');
-      mg.addColorStop(1, 'rgba(238, 242, 246, 0)');
-      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(w / 2, 470, 140, 0, Math.PI * 2); ctx.fill();
-    });
-    addPlane(g, vignette8Tex, 2.28, 2.84, 3.75, -0.32, -71.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
-    // Twin slender frosted-slate 3D colonnade pillars
-    const slateMat = new THREE.MeshBasicMaterial({ color: 0xB4C2CF });
-    for (const pz of [-70.6, -72.8]) {
-      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 5.8, 12), slateMat);
-      pil.position.set(5.6, -0.9, pz);
-      g.add(pil);
-      addContactShadow(g, 5.6, pz, 0.6, 0.5, -3.80);
-    }
-    const mistSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: coolGlowTex, transparent: true, opacity: 0.72, depthWrite: false }));
-    mistSp.position.set(5.4, 0.2, -71.7);
-    mistSp.scale.set(3.2, 3.2, 1);
-    g.add(mistSp);
-  }
-
-  // --- VENUE VIGNETTE 9 [-3.65, 0.40, -78.8] (golden dawn sanctuary gates) ---
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, -4.15, -79.3, 0.38, '#FCF5E8', '#E4B65C', 3.7, 4.7);
-    const vignette9Tex = makeWatercolorCardTex(720, 920, '#FCF5E8', '#855B1E', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Golden dawn sun & parted sanctuary arch
-      const dg = ctx.createRadialGradient(w / 2, 485, 18, w / 2, 485, 195);
-      dg.addColorStop(0, 'rgba(255, 240, 185, 0.96)');
-      dg.addColorStop(0.55, 'rgba(228, 182, 92, 0.45)');
-      dg.addColorStop(1, 'rgba(252, 245, 232, 0)');
-      ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(w / 2, 485, 195, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#855B1E'; ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(w / 2, 480, 130, Math.PI, 0);
-      ctx.stroke();
-    });
-    addPlane(g, vignette9Tex, 2.25, 2.86, -3.55, -0.30, -78.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
-    const dawnHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-    dawnHalo.position.set(-4.35, 0.9, -79.1);
-    dawnHalo.scale.set(4.5, 4.5, 1);
-    g.add(dawnHalo);
-    addPlane(g, 'assets/botanical_altar_white.png', 2.2, 3.2, -5.65, groundY(3.2), -78.4, { rotY: 0.36, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-    addContactShadow(g, -5.65, -78.4, 1.1, 0.7, -3.80);
-  }
-
-  // --- VENUE VIGNETTE 10 [3.65, 0.35, -85.8] (cream floral pavilion) ---
-  {
-    const g = new THREE.Group();
-    m2Group.add(g);
-    addVignetteArchFrame(g, 4.15, -86.3, -0.38, '#F6EFE2', '#7E8F6B', 3.8, 4.8);
-    const vignette10Tex = makeWatercolorCardTex(740, 920, '#F6EFE2', '#475031', (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      drawVenueCardOrnament(ctx, w, h);
-      // Intertwined gold rings on cream botanical garland
-      ctx.strokeStyle = '#C99D4E'; ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.arc(w / 2 - 42, 475, 58, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(w / 2 + 42, 475, 58, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#7E8F6B'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(w / 2, 475, 135, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-    });
-    addPlane(g, vignette10Tex, 2.28, 2.84, 3.60, -0.32, -85.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
-    addPlane(g, 'assets/botanical_moss_arch.png', 2.6, 2.95, 5.6, groundY(2.95), -85.4, { rotY: -0.32, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-    addContactShadow(g, 5.6, -85.4, 1.2, 0.75, -3.80);
-  }
+  // Judul awan galeri (a6b00af, verbatim)
+  makeTextPlane(m2Group, 1360, 520, 3.85, 1.47, 0.0, 2.35, -34.2, 0, (ctx, w, h) => {
+    drawCloudAura(ctx, w, h, 0.90);
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(255, 252, 244, 0.96)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#6A0000';
+    ctx.font = '700 40px "Cormorant Garamond", serif';
+    ctx.fillText('P H O T O  G A L L E R Y', w / 2, 165);
+    ctx.fillStyle = '#160B00';
+    ctx.font = '400 142px "Alex Brush", cursive';
+    ctx.fillText('Our Moments', w / 2, 325);
+  }, { fadeFull: 8.6, fadeStart: 12.8 });
 
   // =========================================================================
   // 5B. CEREMONIAL ANCHOR II: SAVE THE DATE, RESEPSI & TANDA KASIH (z = -94..-95)
@@ -2631,10 +2277,7 @@
     m1OrchidL.rotation.z = motionAmp * Math.sin(wc * 0.65) * 0.012;
     m2LampsRed.rotation.z = motionAmp * Math.sin(wc * 0.6) * 0.015;
     m2LampGreen.rotation.z = motionAmp * Math.cos(wc * 0.55) * 0.018;
-    if (chatEnvelopeGroup) {
-      chatEnvelopeGroup.position.y = -1.65 + motionAmp * Math.sin(wc * 1.8) * 0.12;
-      chatEnvelopeGroup.rotation.y = motionAmp * Math.sin(wc * 0.9) * 0.24;
-    }
+    // (chatEnvelopeGroup prop removed with the vignette cards; no envelope in the venue gallery)
 
     m2Glows.forEach(g => {
       const f = prefersReducedMotion ? 0.94 : (0.88 + 0.12 * Math.sin(wc * 5.4 + g.phase) + 0.06 * Math.cos(wc * 11.2 + g.phase));
