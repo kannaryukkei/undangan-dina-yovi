@@ -643,41 +643,6 @@
     ctx.fillText('QS. AR-RUM : 21', w / 2, nextY + 54);
   });
 
-  // Bride & Groom Profile Limestone Medallions + Animated [SCRIBBLE-ORTU-ZULFAN] (Mobile 390px Staggered Dual-Stack)
-  solidifyCard(makeTextPlane(m1Group, 1280, 680, 2.08, 1.11, -0.18, 0.72, -9.50, 0.05, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.beginPath(); ctx.roundRect(22, 22, w - 44, h - 44, 40);
-    ctx.fillStyle = '#FAF6EE'; ctx.fill();
-    ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6; ctx.stroke();
-    ctx.strokeStyle = 'rgba(107, 35, 55, 0.25)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(38, 38, w - 76, h - 76, 30); ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#6B2337'; ctx.font = '400 116px "Alex Brush", cursive';
-    ctx.fillText('Dina', w / 2, 190);
-    ctx.fillStyle = '#3A2B1E'; ctx.font = '700 38px "Cormorant Garamond", serif';
-    ctx.fillText('FITRIA SURYA MADINA NASUTION', w / 2, 290);
-    ctx.font = '600 38px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Putri Kedua dari Bapak Yahya Ansari Nasution & Ibu Kartika Maya Dewi', w / 2, 375, w * 0.74, 52);
-  }, { fadeFull: 10.5, fadeStart: 14.2 }), 6);
-
-  let scribbleAnimProgress = 1.0;
-  const groomCloudCue = solidifyCard(makeTextPlane(m1Group, 1280, 680, 2.08, 1.11, 0.18, -0.52, -9.46, -0.05, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.beginPath(); ctx.roundRect(22, 22, w - 44, h - 44, 40);
-    ctx.fillStyle = '#FAF6EE'; ctx.fill();
-    ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6; ctx.stroke();
-    ctx.strokeStyle = 'rgba(107, 35, 55, 0.25)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(38, 38, w - 76, h - 76, 30); ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#6B2337'; ctx.font = '400 116px "Alex Brush", cursive';
-    ctx.fillText('Zulfan', w / 2, 190);
-    ctx.fillStyle = '#3A2B1E'; ctx.font = '700 38px "Cormorant Garamond", serif';
-    ctx.fillText('MUHAMMAD ZULFAN FARISY', w / 2, 290);
-    ctx.font = '600 38px "Cormorant Garamond", serif';
-    ctx.fillText('Putra Ketiga dari Bapak & Ibu', w / 2, 375);
-    drawParentScribble(ctx, w / 2, 465, 440, '#5E4936', scribbleAnimProgress);
-  }, { fadeFull: 10.5, fadeStart: 14.2 }), 6);
-
   // Right Wing Conservatory: Limestone Akad Pedestal
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.38, 0.45, -11.30, -0.32, (ctx, w, h) => {
@@ -1601,7 +1566,7 @@
       storyBubble.style.opacity = '0'; return;
     }
     const sec = VENUE_SECTIONS.find(s => tSec >= s.tStart && tSec < s.tEnd);
-    if (!sec) {
+    if (!sec || sec.key === 'sec-thresh') {
       activeBubbleKey = '';
       storyBubble.classList.add('is-hidden'); storyBubble.classList.remove('is-active');
       storyBubble.style.opacity = '0'; return;
@@ -1689,7 +1654,7 @@
       bellHotspot.style.left = `${((bellProjVec.x * 0.5 + 0.5) * stageWrap.clientWidth).toFixed(1)}px`;
       bellHotspot.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight).toFixed(1)}px`;
       bellPrompt.style.left = `${((bellProjVec.x * 0.5 + 0.5) * stageWrap.clientWidth).toFixed(1)}px`;
-      bellPrompt.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight - 108).toFixed(1)}px`;
+      bellPrompt.style.top = `${((-bellProjVec.y * 0.5 + 0.5) * stageWrap.clientHeight - 62).toFixed(1)}px`;
     }
 
     const doorsClosed = pose.door < 0.02 && pose.z > 12.2;
@@ -1724,16 +1689,6 @@
       if (node.timeFn) op *= node.timeFn(simTime);
       node.mat.opacity = Math.max(0, Math.min(1, op));
       node.mesh.visible = node.mat.opacity > 0.015;
-    }
-
-    if (simTime >= 8.0 && simTime <= 15.5) {
-      if (appState === 'PLAYING' && !prefersReducedMotion && (nowMs - lastScribbleRedrawMs > 60)) {
-        lastScribbleRedrawMs = nowMs;
-        scribbleAnimProgress = 0.20 + 0.80 * (0.5 - 0.5 * Math.cos(wc * 2.1));
-        groomCloudCue.redraw();
-      } else if ((appState !== 'PLAYING' || prefersReducedMotion) && scribbleAnimProgress < 0.999) {
-        scribbleAnimProgress = 1.0; groomCloudCue.redraw();
-      }
     }
 
     if (simTime >= 33.5 && simTime <= 45.0 && (nowMs - lastDdayRedrawMs > 90)) {
