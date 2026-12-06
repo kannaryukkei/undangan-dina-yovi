@@ -133,8 +133,8 @@
     { t: 22.0, fog: '#3A231B', bg: '#2C1A14', wall: '#6E463A', floor: '#5A3B2B', ceil: '#4F362C', glow: '#FFCEA0', dark: 0.72 },
     { t: 33.5, fog: '#331F18', bg: '#261712', wall: '#664035', floor: '#563829', ceil: '#4B332A', glow: '#FFDA9E', dark: 0.85 },
     { t: 45.0, fog: '#2C261F', bg: '#221C17', wall: '#5D4B3B', floor: '#4E3B2D', ceil: '#43382E', glow: '#D9F0C7', dark: 0.88 },
-    { t: 52.0, fog: '#202E4C', bg: '#18233C', wall: '#384D78', floor: '#425680', ceil: '#243456', glow: '#FFE6A3', dark: 1.0 },
-    { t: 60.0, fog: '#202E4C', bg: '#18233C', wall: '#384D78', floor: '#425680', ceil: '#243456', glow: '#FFE6A3', dark: 1.0 }
+    { t: 52.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#5A2430', floor: '#70303C', ceil: '#2A0F14', glow: '#FFE6A3', dark: 1.0 },
+    { t: 60.0, fog: '#1A0A0C', bg: '#2A0F14', wall: '#5A2430', floor: '#70303C', ceil: '#2A0F14', glow: '#FFE6A3', dark: 1.0 }
   ].map(c => ({
     t: c.t,
     fog: new THREE.Color(c.fog),
@@ -981,18 +981,18 @@
     ctx.fillText('Dina & Zulfan', w / 2, ny + 150);
   }), 7);
 
-  // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -55.0) — Celestial Indigo Dome + Feathered Couple Arch + Full Twin Swans
+  // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -55.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   const finaleGroup = new THREE.Group();
   finaleGroup.position.set(0.0, 0.0, -55.0);
   m2Group.add(finaleGroup);
 
   const starryDomeTex = makeCanvasTex(2048, 1024, (ctx, w, h) => {
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0.0, '#18233C');
-    grad.addColorStop(0.30, '#243456');
-    grad.addColorStop(0.58, '#384F7D');
-    grad.addColorStop(0.80, '#536D9E');
-    grad.addColorStop(1.0, '#7289B4');
+    grad.addColorStop(0.0, '#2A0F14');
+    grad.addColorStop(0.30, '#3A161D');
+    grad.addColorStop(0.58, '#5A2430');
+    grad.addColorStop(0.80, '#70303C');
+    grad.addColorStop(1.0, '#7E3A45');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 8; i++) {
       const cx = (i / 8 + 0.06) * w, cy = h * (0.38 + (i % 3) * 0.12);
@@ -1021,7 +1021,7 @@
   finaleGroup.add(finaleHalo);
 
   // Soft twilight starlight pool ground so sky dome blends into floor without horizontal brown cut line
-  const finalePoolMat = new THREE.MeshBasicMaterial({ color: 0x202D49, transparent: true, opacity: 0.92, depthWrite: false });
+  const finalePoolMat = new THREE.MeshBasicMaterial({ color: 0x1F0B10, transparent: true, opacity: 0.92, depthWrite: false });
   const finalePool = new THREE.Mesh(new THREE.CircleGeometry(9.2, 48), finalePoolMat);
   finalePool.rotation.x = -Math.PI / 2;
   finalePool.position.set(0, -3.76, -1.5);
