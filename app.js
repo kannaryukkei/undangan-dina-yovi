@@ -822,18 +822,26 @@
     { x: -3.55, z: -27.0, rotY:  0.38, photo: 'assets/crop-gallery-3-800x1000.webp' },
     { x:  3.55, z: -30.0, rotY: -0.38, photo: 'assets/crop-gallery-4-800x1000.webp' }
   ];
-  // Round-2: the four gallery mirrors fade as ONE group (window 22-35s) so
-  // the wide gallery view stays intact while Room 1 / the threshold see none
-  // of it in advance.
-  const galleryFadeMeshes = [];
-  for (const gf of GALLERY_FRAMES) {
-    galleryFadeMeshes.push(
+  // Follow-up: each gallery mirror (frame + PHOTO + shadow) fades in on its
+  // OWN approach. Round-2 registered all four photos in ONE window (21-22s),
+  // so all four photos lit up together while the camera was still at the
+  // threshold ~10-19 units away -- a spoiler, which is what the user reported
+  // ("the photos don't fade"). Each mirror now fades in ~1s before its own
+  // station; all fade out together at 35-36s, so the wide gallery view stays
+  // intact once you are inside it.
+  const GALLERY_FADE_WINDOWS = [
+    [21.0, 22.0, 35.0, 36.0],  // mirror 1, station gallery-1 22-26s
+    [25.0, 26.0, 35.0, 36.0],  // mirror 2, station gallery-2 26-29s
+    [28.0, 29.0, 35.0, 36.0],  // mirror 3, station gallery-3 29-32s
+    [31.0, 32.0, 35.0, 36.0]   // mirror 4, station gallery-4 32-35s
+  ];
+  GALLERY_FRAMES.forEach((gf, i) => {
+    registerFloatFade([
       addPlane(m2Group, silverFrameTex, 2.52, 3.14, gf.x, 0.35, gf.z - 0.04, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 4 }),
       addPlane(m2Group, gf.photo, 2.18, 2.72, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }),
       addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79)
-    );
-  }
-  registerFloatFade(galleryFadeMeshes, 21.0, 22.0, 35.0, 36.0);
+    ], ...GALLERY_FADE_WINDOWS[i]);
+  });
 
   // ZONE 2B: CEREMONIAL PAVILION — OPAQUE SAVE THE DATE MONOLITH + RESEPSI SATIN TABLE + TANDA KASIH MANDIRI
   // Round-2: the backdrop pillar behind the calendar is GONE — the calendar is
@@ -952,9 +960,10 @@
   // Left Ceremonial Wing (x = -3.5, z = -37.2, rotY = +0.34): Botanical Ivory Gift Backdrop + Mandiri Plaque + Clickable Copy
   const kasihPlaqueMesh = addPlane(m2Group, 'assets/mandiri_plaque_smoked.webp', 3.25, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   addPlane(m2Group, 'assets/ginkgo.png', 1.0, 1.76, -5.20, -1.24, -36.8, { rotY: 0.36, alphaTest: 0.14, renderOrder: 5 }); // thinned x0.75 (rev(m2))
-  // Round-2: the dark oval vignette is GONE — the plaque text is now dark on
-  // the light smoked-silver panel, with only a faint warm glow behind it
-  // (kasihGlow sprite, below). Type sizes unchanged.
+  // Round-2: the dark oval vignette is GONE — the plaque text is now dark.
+  // Follow-up: the plaque image itself carries a big dark smoked oval, so a
+  // flat light-silver inner panel (kasihInnerPanel, below) covers it and the
+  // text sits on a clean light ground. Type sizes unchanged.
   const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.30, -37.1, 0.34, (ctx, w, h) => {
     ctx.textAlign = 'center';
     const kicker = fpx(w, 'kicker'), body = fpx(w, 'body'),
@@ -980,16 +989,28 @@
     ctx.fillStyle = '#F3EDE0'; ctx.font = '700 ' + button + 'px "Cormorant Garamond", serif';
     ctx.fillText(copyBtnLabel, w / 2, h / 2 + 2);
   }), 8);
-  // Round-2: faint warm ambience behind the Tanda Kasih text (replaces the
-  // removed dark oval) — same glow texture as the other ambience sprites.
-  const kasihGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false
-  }));
-  kasihGlow.position.set(-3.45, 0.30, -37.15);
-  kasihGlow.scale.set(2.6, 2.6, 1);
-  m2Group.add(kasihGlow);
-  // Round-2: Kasih plaque + text + button + glow fade in (41.5-42.5s) and out (46-47s).
-  registerFloatFade([kasihPlaqueMesh, kasihText.mesh, btnCopy3D.mesh, kasihGlow], 41.5, 42.5, 46.0, 47.0);
+  // Follow-up: the faint warm glow behind the text is DELETED (the user saw
+  // it as a maroon oval) -- but the oval itself is baked into the plaque
+  // image (mandiri_plaque_smoked.webp: big dark smoked oval, centre
+  // ~(61,44,36), spans ~x 0.15-0.85 / y 0.15-0.88 of the image, measured
+  // with PIL), so deleting the glow alone would NOT remove it. A flat
+  // light-silver inner panel is therefore mounted inside the ornate frame,
+  // covering the oval fully (2.6 x 4.3, centred on the oval at image frac
+  // 0.50/0.52 -> world (-3.55, -0.16)) and giving the dark text a clean
+  // light ground. The ornate frame stays untouched.
+  const kasihInnerTex = makeCanvasTex(512, 832, (ctx, w, h) => {
+    const gr = ctx.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#E6DDCE');
+    gr.addColorStop(0.5, '#D3C7B2');
+    gr.addColorStop(1, '#E2D8C6');
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#8A7660'; ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+  });
+  const kasihInnerPanel = addPlane(m2Group, kasihInnerTex, 2.6, 4.3, -3.55, -0.16, -37.22, { rotY: 0.34, alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
+  // Round-2: Kasih plaque + inner panel + text + button fade in (41.5-42.5s) and out (46-47s).
+  registerFloatFade([kasihPlaqueMesh, kasihInnerPanel, kasihText.mesh, btnCopy3D.mesh], 41.5, 42.5, 46.0, 47.0);
 
   // ZONE 2C: CLOSING SILVER MIRROR UNDER GREEN GLASS FLOWER LAMP + SHEER LACE CURTAINS (kak_dina Slide 8!)
   const closingMirrorGroup = new THREE.Group();
@@ -1117,7 +1138,10 @@
       map: glowTex, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false
     }));
     sp.position.set(x, y, z); sp.scale.set(s, s, 1); m2Group.add(sp);
-    return { sp, base: s, phase: idx * 1.1 };
+    // Follow-up: the first four glows sit exactly at the gallery mirrors --
+    // without a fade they would telegraph the mirror positions from the
+    // threshold even once the mirrors themselves fade per-mirror.
+    return { sp, base: s, phase: idx * 1.1, fadeWin: idx < 4 ? GALLERY_FADE_WINDOWS[idx] : null };
   });
 
   const MOTE_COUNT = 260;
@@ -1829,7 +1853,11 @@
       const f = prefersReducedMotion ? 0.94 : (0.88 + 0.12 * Math.sin(wc * 5.4 + g.phase));
       g.sp.scale.set(g.base * f, g.base * f, 1);
       g.sp.material.color.copy(temp.glow);
-      g.sp.material.opacity = 0.42 * f;
+      // Follow-up: gallery glows fade with their mirror (same window); the
+      // other glows (calendar, plaques, closing, finale) stay always-on.
+      const fo = g.fadeWin ? smoothstep(g.fadeWin[0], g.fadeWin[1], simTime) * (1 - smoothstep(g.fadeWin[2], g.fadeWin[3], simTime)) : 1;
+      g.sp.material.opacity = 0.42 * f * fo;
+      g.sp.visible = fo > 0.015;
     });
     if (!prefersReducedMotion) {
       const posAttr = mGeo.attributes.position;
