@@ -80,6 +80,12 @@ html, body {
   background: radial-gradient(ellipse at 50% 44%, rgba(36, 52, 86, 0.04) 50%, rgba(24, 35, 60, 0.34) 100%);
 }
 
+/* M2 dark hall (NO STORY): warm dark vignette to match the maroon velvet mood,
+   not the blue night vignette of the Starry Night finale. */
+#stage-wrap.mode-m2 #atmosphere-vignette {
+  background: radial-gradient(ellipse at 50% 44%, rgba(26, 13, 8, 0.02) 52%, rgba(19, 8, 7, 0.42) 100%);
+}
+
 .font-script {
   font-family: 'Alex Brush', cursive;
   font-weight: 400;
@@ -261,8 +267,10 @@ html, body {
 }
 
 /* =========================================================================
-   DOM NARRATIVE BUBBLE SYSTEM (#story-bubble)
-   Synchronized to simTime & stations.json; themed per chapter via palette.json
+   VENUE SECTION LABEL (#story-bubble)
+   Shows the current venue part during the tour (NO STORY — 6 Des 2026).
+   Compact label, not a narrative card: solid panel background per room so
+   text contrast stays WCAG AA in both moods (light M1 / dark M2 / finale).
    ========================================================================= */
 #story-bubble-slot {
   position: absolute;
@@ -288,8 +296,8 @@ html, body {
 
   position: relative;
   width: 100%;
-  max-width: 354px;
-  padding: 11px 14px 10px;
+  max-width: 320px;
+  padding: 9px 13px 8px;
   border-radius: 18px 20px 16px 20px;
   background:
     radial-gradient(circle at 88% 16%, rgba(255, 253, 248, 0.72) 0%, rgba(255, 253, 248, 0) 56%),
@@ -301,6 +309,13 @@ html, body {
   opacity: 0;
   visibility: hidden;
   will-change: opacity, transform;
+}
+
+/* Role badge & plot-twist badge belong to the removed story system: a venue
+   label never shows them. */
+#story-bubble .bubble-role-badge,
+#story-bubble .bubble-twist {
+  display: none;
 }
 
 #story-bubble.is-hidden {
@@ -319,9 +334,11 @@ html, body {
   --bubble-role-border: rgba(233, 201, 123, 0.45);
   --bubble-shadow: 0 12px 28px rgba(24, 35, 60, 0.36);
   --bubble-twist-fg: #18233C;
+  /* Dark panel uses the section's own --bubble-bg (warm M2 brown #241A12 or
+     Starry Night blue #18233C), not a hardcoded blue gradient. */
   background:
     radial-gradient(circle at 84% 18%, rgba(233, 201, 123, 0.16) 0%, rgba(233, 201, 123, 0) 52%),
-    linear-gradient(155deg, #243456 0%, #18233C 100%);
+    var(--bubble-bg);
   box-shadow: var(--bubble-shadow), inset 0 0 0 1px rgba(233, 201, 123, 0.22);
 }
 
@@ -377,7 +394,7 @@ html, body {
 
 .bubble-title {
   font-family: 'Alex Brush', cursive;
-  font-size: 31px;
+  font-size: 25px;
   font-weight: 400;
   line-height: 1.04;
   letter-spacing: 0.01em;
@@ -396,9 +413,9 @@ html, body {
 .bubble-body {
   margin-top: 4px;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 15.5px;
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 1.38;
+  line-height: 1.35;
   letter-spacing: 0.01em;
   color: var(--bubble-fg);
 }
@@ -836,6 +853,71 @@ html, body {
   cursor: pointer;
   pointer-events: auto;
   box-shadow: 0 4px 12px rgba(58, 43, 30, 0.18);
+}
+
+/* Daftar Bab (P1) — panel lompat ke bab, gaya senada tombol ambient */
+#btn-chapters {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(194, 162, 101, 0.55);
+  background: rgba(58, 43, 30, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--cream);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(58, 43, 30, 0.18);
+}
+
+#chapter-list {
+  position: absolute;
+  top: 56px;
+  left: 14px;
+  z-index: 18;
+  width: min(78vw, 300px);
+  max-height: 62vh;
+  overflow-y: auto;
+  background: rgba(250, 246, 238, 0.97);
+  border: 1px solid rgba(194, 162, 101, 0.55);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(58, 43, 30, 0.28);
+  padding: 10px;
+}
+
+.chapter-list-head {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+  padding: 2px 8px 8px;
+}
+
+.chapter-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--espresso);
+  font-family: "Cormorant Garamond", serif;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chapter-item:hover,
+.chapter-item:focus-visible {
+  background: rgba(194, 162, 101, 0.22);
+  outline: none;
 }
 
 #moment-thread {

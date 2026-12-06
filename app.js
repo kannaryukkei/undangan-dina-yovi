@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const TOTAL_DURATION = 76.0;
+  const TOTAL_DURATION = 70.4;
   const WEDDING_TARGET_MS = new Date('2027-08-14T15:00:00+07:00').getTime();
   const VISIT_KEY = 'dina_zulfan_visited_v1';
   const WISHES_KEY = 'dina_zulfan_wishes_v1';
@@ -29,10 +29,8 @@
   const stateToast = document.getElementById('state-toast');
   const storyBubble = document.getElementById('story-bubble');
   const bubbleKicker = document.getElementById('bubble-kicker');
-  const bubbleTwist = document.getElementById('bubble-twist');
   const bubbleTitle = document.getElementById('bubble-title');
   const bubbleBody = document.getElementById('bubble-body');
-  const bubbleRoleText = document.getElementById('bubble-role-text');
   const bubbleMonogram = document.getElementById('bubble-monogram');
   const webglFallback = document.getElementById('webgl-fallback');
   const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -108,23 +106,28 @@
 
   // =========================================================================
   // 2. CHAPTER TEMPERATURE PALETTE (FROM palette.json — NO #000000 ANYWHERE!)
-  // =========================================================================
+  // MOOD PER-RUANG (HYBRID, NO STORY — 6 Des 2026): M1 TERANG hangat seperti
+  // sekarang (t 0–6.2, palet krem/emas), M2 GELAP muram seperti awal (t 6.2–62,
+  // fog 0x130807 + maroon velvet, glow hangat lilin/chandelier), finale Starry
+  // Night biru gelap (t 62–70.4). Keyframe per stasiun, bukan satu fog global.
+  // M2 gelap penuh tercapai pada t=11.4 (kamera sudah lewat portal z=-16.2);
+  // peredupan 6.2–11.4 adalah jalan masuk portal yang meredup bertahap.
   const CHAPTER_TEMPS = [
     { t: 0.0,  fog: '#EDE4D3', bg: '#FAF6EE', wall: '#F8F3EA', floor: '#EFE5D4', ceil: '#FAF6EE', glow: '#FFE7BD', dark: 0.0 },
     { t: 6.2,  fog: '#EDE4D3', bg: '#FAF6EE', wall: '#F5EFE6', floor: '#EDE2CF', ceil: '#F8F2E7', glow: '#FFE6B8', dark: 0.0 },
-    { t: 11.4, fog: '#E8CEB6', bg: '#F7EEDF', wall: '#F4E1CE', floor: '#E8CEB3', ceil: '#F7EAE0', glow: '#FFD29E', dark: 0.0 },
-    { t: 16.6, fog: '#E5DFC5', bg: '#FAF4E6', wall: '#F1F0DF', floor: '#E2DEC4', ceil: '#F7F4E6', glow: '#FFE4A8', dark: 0.0 },
-    { t: 21.8, fog: '#DFC7A7', bg: '#F4E9D6', wall: '#EED9BC', floor: '#E0C6A3', ceil: '#F4E6D0', glow: '#FFD180', dark: 0.0 },
-    { t: 27.0, fog: '#F2D6BF', bg: '#FDF6EB', wall: '#FCE7D6', floor: '#EED3BE', ceil: '#FCF2E8', glow: '#FFE0AE', dark: 0.0 },
-    { t: 32.5, fog: '#E3CEAE', bg: '#F8EFE0', wall: '#F0DFC6', floor: '#E2CCA9', ceil: '#F6EBD8', glow: '#FFD594', dark: 0.0 },
-    { t: 38.2, fog: '#D5C3B8', bg: '#EFE5DA', wall: '#E7D6CB', floor: '#D9C5B5', ceil: '#EFE3D9', glow: '#F7C6A3', dark: 0.0 },
-    { t: 43.7, fog: '#C7D4E0', bg: '#EEF2F6', wall: '#E0E9F2', floor: '#CEDAE6', ceil: '#ECF2F8', glow: '#D8EAFC', dark: 0.0 },
-    { t: 49.4, fog: '#F2DCBA', bg: '#FCF5E8', wall: '#FAEBCE', floor: '#EDD9B8', ceil: '#FCF3E2', glow: '#FFE5A3', dark: 0.0 },
-    { t: 55.2, fog: '#E4DEC8', bg: '#F6EFE2', wall: '#F2EBD9', floor: '#E3DAC2', ceil: '#F7F1E4', glow: '#FFE4B5', dark: 0.0 },
-    { t: 60.8, fog: '#E3CEAE', bg: '#F4E9D6', wall: '#EFE3CE', floor: '#E1D1B8', ceil: '#F4EAD8', glow: '#FFE2AC', dark: 0.0 },
-    { t: 67.6, fog: '#E3CEAE', bg: '#F4E9D6', wall: '#EFE3CE', floor: '#E1D1B8', ceil: '#F4EAD8', glow: '#FFE2AC', dark: 0.0 },
-    { t: 68.4, fog: '#243456', bg: '#243456', wall: '#384D78', floor: '#4F638E', ceil: '#2E4168', glow: '#FFE6A3', dark: 1.0 },
-    { t: 76.0, fog: '#243456', bg: '#243456', wall: '#384D78', floor: '#4F638E', ceil: '#2E4168', glow: '#FFE6A3', dark: 1.0 }
+    { t: 11.4, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 16.6, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 21.8, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 27.0, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 32.5, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 38.2, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 43.7, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 49.4, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 55.2, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 60.8, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 62.0, fog: '#130807', bg: '#1A0D08', wall: '#2E1512', floor: '#241610', ceil: '#1E0F0A', glow: '#FFD9A0', dark: 1.0 },
+    { t: 63.2, fog: '#243456', bg: '#243456', wall: '#384D78', floor: '#4F638E', ceil: '#2E4168', glow: '#FFE6A3', dark: 1.0 },
+    { t: 70.4, fog: '#243456', bg: '#243456', wall: '#384D78', floor: '#4F638E', ceil: '#2E4168', glow: '#FFE6A3', dark: 1.0 }
   ].map(c => ({
     t: c.t,
     fog: new THREE.Color(c.fog),
@@ -678,7 +681,7 @@
   });
 
   // Bride & Groom Floating Ethereal White Clouds (Anchor I)
-  makeTextPlane(m1Group, 1360, 740, 2.68, 1.46, -1.35, 0.35, -9.60, 0.08, (ctx, w, h) => {
+  makeTextPlane(m1Group, 1360, 740, 2.50, 1.46, -1.25, 0.35, -9.60, 0.08, (ctx, w, h) => {
     drawCloudAura(ctx, w, h, 0.92);
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(255, 252, 244, 0.96)';
@@ -697,7 +700,7 @@
   }, { fadeFull: 9.8, fadeStart: 13.5 });
 
   let scribbleAnimProgress = 1.0;
-  const groomCloudCue = makeTextPlane(m1Group, 1360, 740, 2.68, 1.46, 1.35, -0.02, -9.60, -0.08, (ctx, w, h) => {
+  const groomCloudCue = makeTextPlane(m1Group, 1360, 740, 2.50, 1.46, 1.25, -0.02, -9.60, -0.08, (ctx, w, h) => {
     drawCloudAura(ctx, w, h, 0.92);
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(255, 252, 244, 0.96)';
@@ -712,7 +715,7 @@
 
     ctx.fillStyle = '#3A2B1E';
     ctx.font = '600 38px "Cormorant Garamond", serif';
-    ctx.fillText('Putra Ketiga dari Bapak & Ibu', w / 2, 425);
+    ctx.fillText('Putra Ketiga', w / 2, 425);
     drawParentScribble(ctx, w / 2, 505, 460, '#5E4936', scribbleAnimProgress);
   }, { fadeFull: 9.8, fadeStart: 13.5 });
 
@@ -851,7 +854,7 @@
   }
 
   // =========================================================================
-  // 5A. STORYBOOK 3D VIGNETTES FOR ALL 11 NARRATIVE BEATS
+  // 5A. VENUE 3D VIGNETTES (NO STORY — 6 Des 2026)
   // =========================================================================
   function makeWatercolorCardTex(w, h, bgHex, accentHex, drawInnerFn) {
     const c = document.createElement('canvas');
@@ -943,19 +946,33 @@
     return g;
   }
 
-  // --- BEAT 1: st-dijodohkan [-3.85, 0.35, -22.8] (Krem netral, parchment scrolls) ---
+  // Venue card ornament (NO STORY — 6 Des 2026): vignette cards carry no
+  // words at all. A gold ZD monogram + rules replaces the old
+  // the old chapter-heading text; each card keeps its own
+  // watercolor illustration, accent border and 3D props.
+  function drawVenueCardOrnament(ctx, w, h) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#6B2337';
+    ctx.font = '400 140px "Alex Brush", cursive';
+    ctx.fillText('ZD', w / 2, 225);
+    ctx.strokeStyle = 'rgba(194, 162, 101, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(w * 0.20, 258); ctx.lineTo(w * 0.38, 258); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w * 0.62, 258); ctx.lineTo(w * 0.80, 258); ctx.stroke();
+    ctx.fillStyle = '#C2A265';
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 245); ctx.lineTo(w / 2 + 11, 258); ctx.lineTo(w / 2, 271); ctx.lineTo(w / 2 - 11, 258);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // --- VENUE VIGNETTE 1 [-3.85, 0.35, -22.8] (parchment scrolls) ---
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, -4.35, -23.3, 0.38, '#FAF6EE', '#C2A265', 3.7, 4.7);
-    const scrollTex = makeWatercolorCardTex(720, 920, '#F5EFE6', '#9C856E', (ctx, w, h) => {
+    const vignette1Tex = makeWatercolorCardTex(720, 920, '#F5EFE6', '#9C856E', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#735A42';
-      ctx.font = '700 32px "Cormorant Garamond", serif';
-      ctx.fillText('B A B  I  ·  2 0 2 3', w / 2, 130);
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = '400 84px "Alex Brush", cursive';
-      ctx.fillText('Dijodohkan', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Watercolor ribbon & two gentle botanical twigs
       ctx.strokeStyle = '#9C856E';
       ctx.lineWidth = 4;
@@ -965,9 +982,6 @@
       ctx.stroke();
       ctx.fillStyle = '#735A42';
       ctx.beginPath(); ctx.arc(w / 2, 300, 18, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      drawWrapped(ctx, 'Ruang Perkenalan Awal', w / 2, 420, w * 0.7, 52);
       // Watercolor ink illustration of two parchment scrolls tied in sage ribbon
       ctx.fillStyle = '#EAE0CE';
       ctx.fillRect(w * 0.28, 520, w * 0.44, 210);
@@ -977,25 +991,20 @@
       ctx.fillStyle = '#475031';
       ctx.fillRect(w * 0.27, 615, w * 0.46, 22);
     });
-    addPlane(g, scrollTex, 2.25, 2.86, -3.75, -0.32, -22.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette1Tex, 2.25, 2.86, -3.75, -0.32, -22.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
     addPlane(g, 'assets/botanical_calla_vase.png', 1.75, 2.75, -5.65, groundY(2.75), -22.4, { rotY: 0.42, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
     addContactShadow(g, -5.65, -22.4, 0.9, 0.6, -3.80);
   }
 
-  // --- BEAT 2: st-bukber [3.85, 0.35, -29.8] (Walking Drums — cafe lantern arch) ---
+  // --- VENUE VIGNETTE 2 [3.85, 0.35, -29.8] (cafe lantern arch) ---
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, 4.35, -30.3, -0.38, '#F7EEDF', '#C97A57', 3.8, 4.8);
     // Warm cafe table & brass lanterns illustration
-    const bukberTex = makeWatercolorCardTex(740, 920, '#FDF5E8', '#9A4629', (ctx, w, h) => {
+    const vignette2Tex = makeWatercolorCardTex(740, 920, '#FDF5E8', '#9A4629', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#9A4629';
-      ctx.font = '700 32px "Cormorant Garamond", serif';
-      ctx.fillText('B A B  I I  ·  ~ 2 0  A P R I L  2 0 2 4', w / 2, 130);
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = '400 80px "Alex Brush", cursive';
-      ctx.fillText('Walking Drums', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Two warm terracotta cafe lanterns & table with dates/tea
       for (const lx of [w * 0.34, w * 0.66]) {
         ctx.strokeStyle = '#9A4629'; ctx.lineWidth = 3;
@@ -1014,11 +1023,8 @@
       ctx.fillStyle = '#FAF6EE';
       ctx.fillRect(w * 0.38 - 18, 595, 36, 56);
       ctx.fillRect(w * 0.62 - 18, 595, 36, 56);
-      ctx.fillStyle = '#9A4629';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      ctx.fillText('Meja Bukber Pertama', w / 2, 790);
     });
-    addPlane(g, bukberTex, 2.28, 2.84, 3.75, -0.32, -29.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette2Tex, 2.28, 2.84, 3.75, -0.32, -29.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
     addPedestal3D(g, 5.55, -29.6, 0.52, 0.64, 1.8, 0xF3DFCC);
     const lanternSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
     lanternSp.position.set(5.55, -1.65, -29.6);
@@ -1026,19 +1032,14 @@
     g.add(lanternSp);
   }
 
-  // --- BEAT 3: st-sempro-uc [-3.85, 0.35, -36.8] (UC & Ciamso — botanical study column) ---
+  // --- VENUE VIGNETTE 3 [-3.85, 0.35, -36.8] (botanical study column) ---
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, -4.35, -37.3, 0.38, '#FAF4E6', '#8FA382', 3.7, 4.7);
-    const semproTex = makeWatercolorCardTex(720, 920, '#FAF4E6', '#475031', (ctx, w, h) => {
+    const vignette3Tex = makeWatercolorCardTex(720, 920, '#FAF4E6', '#475031', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#475031';
-      ctx.font = '700 30px "Cormorant Garamond", serif';
-      ctx.fillText('B A B  I I I  ·  J U N I  2 0 2 4', w / 2, 130);
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = '400 84px "Alex Brush", cursive';
-      ctx.fillText('Sempro & UC', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Watercolor bound manuscript + botanical sprig
       ctx.fillStyle = '#E2B463';
       ctx.beginPath(); ctx.roundRect(w * 0.28, 340, w * 0.44, 260, 14); ctx.fill();
@@ -1048,29 +1049,20 @@
       for (let ly = 400; ly <= 530; ly += 42) {
         ctx.beginPath(); ctx.moveTo(w * 0.35, ly); ctx.lineTo(w * 0.65, ly); ctx.stroke();
       }
-      ctx.fillStyle = '#475031';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      ctx.fillText('UC & Ciamso · Dekat UNESA', w / 2, 725);
     });
-    addPlane(g, semproTex, 2.25, 2.86, -3.75, -0.32, -36.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette3Tex, 2.25, 2.86, -3.75, -0.32, -36.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
     addPlane(g, 'assets/botanical_orchid_stand.png', 2.3, 2.8, -5.6, groundY(2.8), -36.2, { rotY: 0.35, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-    addPlane(g, 'assets/crop-gallery-1-800x1000.webp', 2.32, 2.90, -6.45, 0.40, -38.8, { rotY: 0.48, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
     addContactShadow(g, -5.6, -36.2, 1.1, 0.7, -3.80);
   }
 
-  // --- BEAT 4: st-cw-tunjungan [3.85, 0.35, -43.8] (CW & Tunjungan — glowing streetlamps) ---
+  // --- VENUE VIGNETTE 4 [3.85, 0.35, -43.8] (glowing streetlamps) ---
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, 4.35, -44.3, -0.38, '#F4E9D6', '#D4A24E', 3.8, 4.8);
-    const cwTex = makeWatercolorCardTex(740, 920, '#F6ECD8', '#7D2F33', (ctx, w, h) => {
+    const vignette4Tex = makeWatercolorCardTex(740, 920, '#F6ECD8', '#7D2F33', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#7D2F33';
-      ctx.font = '700 30px "Cormorant Garamond", serif';
-      ctx.fillText('B A B  I V  ·  ~ 2 8  J U N I  2 0 2 4', w / 2, 130);
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = '400 76px "Alex Brush", cursive';
-      ctx.fillText('Jalan Tunjungan', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Heritage lamp boulevard watercolor sketch
       const bgGrad = ctx.createLinearGradient(0, 300, 0, 680);
       bgGrad.addColorStop(0, '#E8C58E');
@@ -1086,11 +1078,8 @@
         ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, 385, 66, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#FFE8A6'; ctx.beginPath(); ctx.arc(sx, 385, 18, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = '#7D2F33';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      ctx.fillText('Ciputra World · Malam Tunjungan', w / 2, 745);
     });
-    addPlane(g, cwTex, 2.28, 2.84, 3.75, -0.32, -43.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette4Tex, 2.28, 2.84, 3.75, -0.32, -43.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
     // 3D Streetlamp post beside vignette
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.4, 8), bronzeMat);
     post.position.set(5.65, -1.6, -43.5);
@@ -1105,20 +1094,15 @@
     addContactShadow(g, 5.65, -43.5, 0.8, 0.6, -3.80);
   }
 
-  // --- BEAT 5: st-chat [-3.50, 0.45, -50.8] (Plot Twist #1 — floating golden envelope & sparks) ---
+  // --- VENUE VIGNETTE 5 [-3.50, 0.45, -50.8] (floating golden envelope & sparks) ---
   let chatEnvelopeGroup = null;
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, -4.15, -51.3, 0.38, '#FDF6EB', '#E6A17C', 3.7, 4.7);
-    const chatTex = makeWatercolorCardTex(720, 920, '#FDF6EB', '#9C4930', (ctx, w, h) => {
+    const vignette5Tex = makeWatercolorCardTex(720, 920, '#FDF6EB', '#9C4930', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#9C4930';
-      ctx.font = '700 22px "Cormorant Garamond", serif';
-      ctx.fillText('PLOT TWIST #1 · ~29 JUN – 3 JUL 2024', w / 2, 130);
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = '400 84px "Alex Brush", cursive';
-      ctx.fillText('Chat Pertama', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Warm peach halo behind envelope motif
       const eg = ctx.createRadialGradient(w / 2, 480, 20, w / 2, 480, 190);
       eg.addColorStop(0, 'rgba(229, 184, 91, 0.45)');
@@ -1131,11 +1115,8 @@
       ctx.moveTo(w * 0.24, 385); ctx.lineTo(w / 2, 495); ctx.lineTo(w * 0.76, 385);
       ctx.stroke();
       ctx.fillStyle = '#9C4930'; ctx.beginPath(); ctx.arc(w / 2, 492, 22, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#9C4930';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      ctx.fillText('Sapaan Singkat yang Mengubah Arah', w / 2, 710);
     });
-    addPlane(g, chatTex, 2.25, 2.86, -3.50, -0.28, -50.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette5Tex, 2.25, 2.86, -3.50, -0.28, -50.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
 
     // Floating 3D golden envelope beside pedestal
     addPedestal3D(g, -5.3, -50.5, 0.48, 0.60, 1.5, 0xFCE7D6);
@@ -1151,22 +1132,16 @@
     envHalo.scale.set(2.0, 2.0, 1);
     chatEnvelopeGroup.add(envHalo);
     g.add(chatEnvelopeGroup);
-    addPlane(g, 'assets/crop-gallery-2-800x1000.webp', 2.32, 2.90, -6.45, 0.40, -52.8, { rotY: 0.48, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   }
 
-  // --- BEAT 6: st-surat [3.85, 0.35, -57.8] (Urban Wagyu Jalan Opak — candlelit letter) ---
+  // --- VENUE VIGNETTE 6 [3.85, 0.35, -57.8] (candlelit letter) ---
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, 4.35, -58.3, -0.38, '#F8EFE0', '#D9A74A', 3.8, 4.8);
-    const suratTex = makeWatercolorCardTex(740, 920, '#F8EFE0', '#6B2337', (ctx, w, h) => {
+    const vignette6Tex = makeWatercolorCardTex(740, 920, '#F8EFE0', '#6B2337', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#6B2337';
-      ctx.font = '700 30px "Cormorant Garamond", serif';
-      ctx.fillText('B A B  V I  ·  4  J U L I  2 0 2 4', w / 2, 130);
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = '400 86px "Alex Brush", cursive';
-      ctx.fillText('Sepucuk Surat', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Warm candlelit letter & burgundy wax seal
       ctx.fillStyle = '#FFFDF7';
       ctx.save(); ctx.translate(w / 2, 495); ctx.rotate(-0.04);
@@ -1178,11 +1153,8 @@
       }
       ctx.fillStyle = '#6B2337'; ctx.beginPath(); ctx.arc(75, 80, 24, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      ctx.fillStyle = '#6B2337';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      ctx.fillText('Urban Wagyu · Jalan Opak', w / 2, 745);
     });
-    addPlane(g, suratTex, 2.28, 2.84, 3.75, -0.32, -57.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette6Tex, 2.28, 2.84, 3.75, -0.32, -57.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
     addPedestal3D(g, 5.5, -57.5, 0.65, 0.72, 1.45, 0xE8D2B5);
     for (const cx of [5.32, 5.68]) {
       const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.46, 8), flameMat);
@@ -1195,19 +1167,14 @@
     }
   }
 
-  // --- BEAT 7: st-kata-ayah [-3.85, 0.35, -64.8] (Twilight Pergola) ---
+  // --- VENUE VIGNETTE 7 [-3.85, 0.35, -64.8] (Twilight Pergola) ---
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, -4.35, -65.3, 0.38, '#EFE5DA', '#C77A58', 3.7, 4.7);
-    const ayahTex = makeWatercolorCardTex(720, 920, '#EFE5DA', '#6B4A59', (ctx, w, h) => {
+    const vignette7Tex = makeWatercolorCardTex(720, 920, '#EFE5DA', '#6B4A59', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#6B4A59';
-      ctx.font = '700 30px "Cormorant Garamond", serif';
-      ctx.fillText('B A B  V I I  ·  O K T O B E R  2 0 2 4', w / 2, 130);
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = '400 84px "Alex Brush", cursive';
-      ctx.fillText('Kata Ayah', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Sunset twilight horizon watercolor motif
       const sg = ctx.createLinearGradient(0, 320, 0, 620);
       sg.addColorStop(0, '#D9A18A');
@@ -1215,11 +1182,8 @@
       sg.addColorStop(1, '#EFE5DA');
       ctx.fillStyle = sg;
       ctx.beginPath(); ctx.roundRect(w * 0.18, 320, w * 0.64, 300, 24); ctx.fill();
-      ctx.fillStyle = '#6B4A59';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      ctx.fillText('Restu & Kesabaran Menanti Waktu', w / 2, 725);
     });
-    addPlane(g, ayahTex, 2.25, 2.86, -3.75, -0.32, -64.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette7Tex, 2.25, 2.86, -3.75, -0.32, -64.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
     // 3D Pergola timber beams overhead
     const beamMat = new THREE.MeshBasicMaterial({ color: 0x8C6B54 });
     for (let bz = -63.4; bz >= -66.0; bz -= 0.85) {
@@ -1228,35 +1192,28 @@
       g.add(beam);
     }
     addPlane(g, 'assets/olive_drape.webp', 2.4, 6.2, -6.2, -0.5, -64.4, { rotY: 0.45, color: 0xDFD6C7, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-    addPlane(g, 'assets/crop-gallery-3-800x1000.webp', 2.32, 2.90, -6.45, 0.40, -66.8, { rotY: 0.48, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   }
 
-  // --- BEAT 8: st-jaga-jarak [3.85, 0.35, -71.8] (Cool Mist Frosted Arch Colonnade) ---
+  // --- VENUE VIGNETTE 8 [3.85, 0.35, -71.8] (Cool Mist Frosted Arch Colonnade) ---
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, 4.35, -72.3, -0.38, '#EEF2F6', '#7B90A6', 3.8, 4.8);
-    const jarakTex = makeWatercolorCardTex(740, 920, '#EEF2F6', '#3E5873', (ctx, w, h) => {
+    const vignette8Tex = makeWatercolorCardTex(740, 920, '#EEF2F6', '#3E5873', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#3E5873';
-      ctx.font = '700 30px "Cormorant Garamond", serif';
-      ctx.fillText('B A B  V I I I  ·  A K H I R  2 0 2 4 – 2 0 2 5', w / 2, 130);
-      ctx.fillStyle = '#263547';
-      ctx.font = '400 84px "Alex Brush", cursive';
-      ctx.fillText('Jaga Jarak', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Twin frosted colonnade arches separated by serene mist
-      ctx.strokeStyle = '#7B90A6'; ctx.lineWidth = 4;
-      ctx.strokeRect(w * 0.22, 340, w * 0.20, 260);
-      ctx.strokeRect(w * 0.58, 340, w * 0.20, 260);
+      // No empty frames: a small centred mist ornament instead (P1 audit).
+      ctx.strokeStyle = '#7B90A6'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(w * 0.38, 470); ctx.lineTo(w * 0.62, 470); ctx.stroke();
+      ctx.fillStyle = '#7B90A6';
+      ctx.beginPath(); ctx.moveTo(w / 2, 458); ctx.lineTo(w / 2 + 12, 470); ctx.lineTo(w / 2, 482); ctx.lineTo(w / 2 - 12, 470); ctx.closePath(); ctx.fill();
       const mg = ctx.createRadialGradient(w / 2, 470, 12, w / 2, 470, 140);
       mg.addColorStop(0, 'rgba(180, 194, 207, 0.65)');
       mg.addColorStop(1, 'rgba(238, 242, 246, 0)');
       ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(w / 2, 470, 140, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#3E5873';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      ctx.fillText('Bertumbuh Hening Dalam Doa', w / 2, 745);
     });
-    addPlane(g, jarakTex, 2.28, 2.84, 3.75, -0.32, -71.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette8Tex, 2.28, 2.84, 3.75, -0.32, -71.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
     // Twin slender frosted-slate 3D colonnade pillars
     const slateMat = new THREE.MeshBasicMaterial({ color: 0xB4C2CF });
     for (const pz of [-70.6, -72.8]) {
@@ -1271,19 +1228,14 @@
     g.add(mistSp);
   }
 
-  // --- BEAT 9: st-pulang-haji [-3.65, 0.40, -78.8] (Plot Twist #2 — golden dawn sanctuary gates) ---
+  // --- VENUE VIGNETTE 9 [-3.65, 0.40, -78.8] (golden dawn sanctuary gates) ---
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, -4.15, -79.3, 0.38, '#FCF5E8', '#E4B65C', 3.7, 4.7);
-    const hajiTex = makeWatercolorCardTex(720, 920, '#FCF5E8', '#855B1E', (ctx, w, h) => {
+    const vignette9Tex = makeWatercolorCardTex(720, 920, '#FCF5E8', '#855B1E', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#855B1E';
-      ctx.font = '700 24px "Cormorant Garamond", serif';
-      ctx.fillText('PLOT TWIST #2 · JUNI 2026', w / 2, 130);
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = '400 84px "Alex Brush", cursive';
-      ctx.fillText('Pulang Haji', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Golden dawn sun & parted sanctuary arch
       const dg = ctx.createRadialGradient(w / 2, 485, 18, w / 2, 485, 195);
       dg.addColorStop(0, 'rgba(255, 240, 185, 0.96)');
@@ -1294,11 +1246,8 @@
       ctx.beginPath();
       ctx.arc(w / 2, 480, 130, Math.PI, 0);
       ctx.stroke();
-      ctx.fillStyle = '#855B1E';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      ctx.fillText('Ketetapan Hati Sepulang Tanah Suci', w / 2, 725);
     });
-    addPlane(g, hajiTex, 2.25, 2.86, -3.55, -0.30, -78.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette9Tex, 2.25, 2.86, -3.55, -0.30, -78.55, { rotY: 0.38, alphaTest: 0.05, renderOrder: 6 });
     const dawnHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
     dawnHalo.position.set(-4.35, 0.9, -79.1);
     dawnHalo.scale.set(4.5, 4.5, 1);
@@ -1307,32 +1256,23 @@
     addContactShadow(g, -5.65, -78.4, 1.1, 0.7, -3.80);
   }
 
-  // --- BEAT 10: st-lamaran [3.65, 0.35, -85.8] (Rumah Dina — cream floral pavilion) ---
+  // --- VENUE VIGNETTE 10 [3.65, 0.35, -85.8] (cream floral pavilion) ---
   {
     const g = new THREE.Group();
     m2Group.add(g);
     addVignetteArchFrame(g, 4.15, -86.3, -0.38, '#F6EFE2', '#7E8F6B', 3.8, 4.8);
-    const lamaranTex = makeWatercolorCardTex(740, 920, '#F6EFE2', '#475031', (ctx, w, h) => {
+    const vignette10Tex = makeWatercolorCardTex(740, 920, '#F6EFE2', '#475031', (ctx, w, h) => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#475031';
-      ctx.font = '700 30px "Cormorant Garamond", serif';
-      ctx.fillText('B A B  X  ·  2 5  O K T O B E R  2 0 2 6', w / 2, 130);
-      ctx.fillStyle = '#3A2B1E';
-      ctx.font = '400 88px "Alex Brush", cursive';
-      ctx.fillText('Lamaran', w / 2, 235);
+      drawVenueCardOrnament(ctx, w, h);
       // Intertwined gold rings on cream botanical garland
       ctx.strokeStyle = '#C99D4E'; ctx.lineWidth = 8;
       ctx.beginPath(); ctx.arc(w / 2 - 42, 475, 58, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(w / 2 + 42, 475, 58, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#7E8F6B'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(w / 2, 475, 135, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-      ctx.fillStyle = '#475031';
-      ctx.font = 'italic 600 38px "Cormorant Garamond", serif';
-      ctx.fillText('Rumah Dina · Mengikat Niat Suci', w / 2, 745);
     });
-    addPlane(g, lamaranTex, 2.28, 2.84, 3.60, -0.32, -85.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
+    addPlane(g, vignette10Tex, 2.28, 2.84, 3.60, -0.32, -85.55, { rotY: -0.38, alphaTest: 0.05, renderOrder: 6 });
     addPlane(g, 'assets/botanical_moss_arch.png', 2.6, 2.95, 5.6, groundY(2.95), -85.4, { rotY: -0.32, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
-    addPlane(g, 'assets/crop-gallery-4-800x1000.webp', 2.32, 2.90, 6.40, 0.40, -87.8, { rotY: -0.48, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
     addContactShadow(g, 5.6, -85.4, 1.2, 0.75, -3.80);
   }
 
@@ -1383,7 +1323,7 @@
     ctx.beginPath(); ctx.moveTo(gx, 342); ctx.lineTo(w - gx, 342); ctx.stroke();
 
     const pulse = 0.5 + 0.5 * Math.sin(calAnimPhase * 3.0);
-    const focus14 = smoothstep(61.5, 62.8, simTime) * (1 - smoothstep(66.5, 67.8, simTime));
+    const focus14 = smoothstep(60.9, 61.4, simTime) * (1 - smoothstep(61.7, 62.1, simTime));
     const popScale = 1.0 + focus14 * (0.14 + 0.06 * pulse);
 
     const days = [
@@ -1459,8 +1399,6 @@
   makeTextPlane(m2Group, 1380, 1220, 3.60, 3.18, 4.20, 0.72, -95.1, -0.18, (ctx, w, h) => {
     drawCloudAura(ctx, w, h, 0.92);
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 252, 244, 0.96)';
-    ctx.shadowBlur = 18;
     ctx.fillStyle = '#6B2337';
     ctx.font = '700 36px "Cormorant Garamond", serif';
     ctx.fillText('A K A D  &  R E S E P S I', w / 2, 270);
@@ -1470,7 +1408,7 @@
     ctx.fillText('Resepsi', w / 2, 430);
 
     ctx.fillStyle = '#475031';
-    ctx.font = '700 44px "Cormorant Garamond", serif';
+    ctx.font = '700 48px "Cormorant Garamond", serif';
     ctx.fillText('Akad 15.00–16.00 · Resepsi 16.30–18.30 WIB', w / 2, 545);
 
     ctx.fillStyle = '#3A2B1E';
@@ -1478,8 +1416,8 @@
     ctx.fillText('O L A  S P A C E', w / 2, 650);
 
     ctx.fillStyle = '#3A2B1E';
-    ctx.font = '600 42px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 725, w * 0.60, 58);
+    ctx.font = '600 46px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 725, w * 0.60, 62);
   }, { fadeFull: 9.2, fadeStart: 13.8 });
 
   const btnMaps3D = makeTextPlane(m2Group, 760, 190, 2.35, 0.59, 4.20, -0.98, -94.85, -0.18, (ctx, w, h) => {
@@ -1554,7 +1492,7 @@
   });
 
   // =========================================================================
-  // 5C. BEAT 11 (st-finale-nikah): LUMINOUS STARRY NIGHT DOME & COUPLE HERO
+  // 5C. FINALE (st-finale-nikah): LUMINOUS STARRY NIGHT DOME & COUPLE HERO
   // =========================================================================
   const finaleGroup = new THREE.Group();
   finaleGroup.position.set(0.0, 0.0, -108.6);
@@ -1655,16 +1593,17 @@
 
   // Radiant Halo + Large Hero Couple Centerpiece + Twin Swans (used ONCE here per style-guide!)
   const finaleHeroHalo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTex, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false
+    map: glowTex, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false
   }));
   finaleHeroHalo.position.set(0.0, -0.45, -0.45);
-  finaleHeroHalo.scale.set(4.5, 5.2, 1);
+  finaleHeroHalo.scale.set(4.0, 4.6, 1);
   finaleGroup.add(finaleHeroHalo);
 
   addPlane(finaleGroup, 'assets/couple_standing.webp', 3.30, 4.65, 0.0, groundY(4.65, -0.02), -0.15, {
     transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, renderOrder: 7
   });
-  addPlane(finaleGroup, 'assets/swans_finale.png', 4.10, 1.83, 0.0, groundY(1.83, 0.10), 1.40, {
+  // Swans moved off the couple photo to the pond's front-left edge (P1 audit).
+  addPlane(finaleGroup, 'assets/swans_finale.png', 3.00, 1.34, -5.00, groundY(1.34, 0.10), 1.00, {
     transparent: true, alphaTest: 0.02, depthWrite: false, renderOrder: 8
   });
   addPlane(finaleGroup, 'assets/botanical_altar_white.png', 2.40, 3.58, -3.55, groundY(3.58), -0.3, { rotY: 0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
@@ -1673,8 +1612,6 @@
   makeTextPlane(finaleGroup, 1440, 620, 3.25, 1.32, 0.0, 1.56, 0.15, 0, (ctx, w, h) => {
     drawCloudAura(ctx, w, h, 0.94);
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(255, 253, 248, 0.98)';
-    ctx.shadowBlur = 16;
     ctx.fillStyle = '#6B2337';
     ctx.font = '700 34px "Cormorant Garamond", serif';
     ctx.fillText('SAKINAH · MAWADDAH · WARAHMAH', w / 2, 205);
@@ -1682,7 +1619,7 @@
     ctx.font = '400 144px "Alex Brush", cursive';
     ctx.fillText('Dina & Zulfan', w / 2, 345);
     ctx.fillStyle = '#3A2B1E';
-    ctx.font = '700 34px "Cormorant Garamond", serif';
+    ctx.font = '700 38px "Cormorant Garamond", serif';
     ctx.fillText('14 AGUSTUS 2027 · OLA SPACE SURABAYA', w / 2, 430);
   }, { fadeFull: 15.5, fadeStart: 21.0 });
 
@@ -1781,24 +1718,30 @@
   );
 
   // =========================================================================
-  // 7. 76.0-SECOND NATURAL STEADICAM 3D SPLINE (SYNCED & CLIPPING-FREE)
+  // 7. 70.4-SECOND NATURAL STEADICAM 3D SPLINE (SYNCED & CLIPPING-FREE)
   // =========================================================================
+  // TIMING — SINGLE SOURCE OF TRUTH: STATIONS tStart/tEnd (VENUE_SECTIONS
+  // below shares the same clock). tDwell is the dwell DURATION (tEnd - tStart),
+  // derived, never a second clock. Camera arrival poses live in KEYFRAMES.
+  // Windows are contiguous 0 -> TOTAL_DURATION: no dead gap (wings is a
+  // 1.2s fly-through). The numeric `beat` field is a legacy station index
+  // (unused by any logic) kept only to avoid churning the table.
   const STATIONS = [
-    { id: 'intro-door',              beat: 0,  tStart: 0.0,  tEnd: 2.5,  tDwell: 1.5,  pos: [0.0, 0.65, 3.4],      look: [0.0, 0.75, -2.4] },
+    { id: 'intro-door',              beat: 0,  tStart: 0.0,  tEnd: 2.5,  tDwell: 2.5,  pos: [0.0, 0.65, 3.4],      look: [0.0, 0.75, -2.4] },
     { id: 'anchor-sacred-intro',     beat: 0,  tStart: 2.5,  tEnd: 6.2,  tDwell: 3.7,  pos: [-1.70, 0.85, 0.20],   look: [-3.88, 0.88, -7.00] },
-    { id: 'st-dijodohkan',           beat: 1,  tStart: 6.2,  tEnd: 11.4, tDwell: 7.4,  pos: [-1.20, 0.35, -16.60], look: [-3.85, 0.35, -22.80] },
-    { id: 'st-bukber',               beat: 2,  tStart: 11.4, tEnd: 16.6, tDwell: 12.6, pos: [1.20, 0.35, -23.60],  look: [3.85, 0.35, -29.80] },
-    { id: 'st-sempro-uc',            beat: 3,  tStart: 16.6, tEnd: 21.8, tDwell: 17.8, pos: [-1.20, 0.35, -30.60], look: [-3.85, 0.35, -36.80] },
-    { id: 'st-cw-tunjungan',         beat: 4,  tStart: 21.8, tEnd: 27.0, tDwell: 23.0, pos: [1.20, 0.35, -37.60],  look: [3.85, 0.35, -43.80] },
-    { id: 'st-chat',                 beat: 5,  tStart: 27.0, tEnd: 32.5, tDwell: 28.3, pos: [-0.90, 0.45, -44.60], look: [-3.50, 0.45, -50.80] },
-    { id: 'st-surat',                beat: 6,  tStart: 32.5, tEnd: 38.2, tDwell: 33.9, pos: [1.20, 0.35, -51.60],  look: [3.85, 0.35, -57.80] },
-    { id: 'st-kata-ayah',            beat: 7,  tStart: 38.2, tEnd: 43.7, tDwell: 39.6, pos: [-1.20, 0.35, -58.60], look: [-3.85, 0.35, -64.80] },
-    { id: 'st-jaga-jarak',           beat: 8,  tStart: 43.7, tEnd: 49.4, tDwell: 45.2, pos: [1.20, 0.35, -65.60],  look: [3.85, 0.35, -71.80] },
-    { id: 'st-pulang-haji',          beat: 9,  tStart: 49.4, tEnd: 55.2, tDwell: 50.8, pos: [-1.05, 0.40, -72.60], look: [-3.65, 0.40, -78.80] },
-    { id: 'st-lamaran',              beat: 10, tStart: 55.2, tEnd: 60.8, tDwell: 56.6, pos: [1.05, 0.35, -79.60],  look: [3.65, 0.35, -85.80] },
-    { id: 'anchor-ceremonial-wings', beat: 0,  tStart: 60.8, tEnd: 67.6, tDwell: 62.0, pos: [0.0, 0.45, -86.60],   look: [0.0, 0.45, -94.20] },
-    { id: 'st-finale-nikah',         beat: 11, tStart: 67.6, tEnd: 73.6, tDwell: 69.1, pos: [0.0, 0.25, -98.20],   look: [0.0, 0.35, -108.60] },
-    { id: 'outro-endsheet',          beat: 0,  tStart: 73.6, tEnd: 76.0, tDwell: 75.0, pos: [0.0, 1.35, -96.80],   look: [0.0, 1.05, -108.60] }
+    { id: 'st-dijodohkan',           beat: 1,  tStart: 6.2,  tEnd: 11.4, tDwell: 5.2,  pos: [-1.20, 0.35, -16.60], look: [-3.85, 0.35, -22.80] },
+    { id: 'st-bukber',               beat: 2,  tStart: 11.4, tEnd: 16.6, tDwell: 5.2,  pos: [1.20, 0.35, -23.60],  look: [3.85, 0.35, -29.80] },
+    { id: 'st-sempro-uc',            beat: 3,  tStart: 16.6, tEnd: 21.8, tDwell: 5.2,  pos: [-1.20, 0.35, -30.60], look: [-3.85, 0.35, -36.80] },
+    { id: 'st-cw-tunjungan',         beat: 4,  tStart: 21.8, tEnd: 27.0, tDwell: 5.2,  pos: [1.20, 0.35, -37.60],  look: [3.85, 0.35, -43.80] },
+    { id: 'st-chat',                 beat: 5,  tStart: 27.0, tEnd: 32.5, tDwell: 5.5,  pos: [-0.90, 0.45, -44.60], look: [-3.50, 0.45, -50.80] },
+    { id: 'st-surat',                beat: 6,  tStart: 32.5, tEnd: 38.2, tDwell: 5.7,  pos: [1.20, 0.35, -51.60],  look: [3.85, 0.35, -57.80] },
+    { id: 'st-kata-ayah',            beat: 7,  tStart: 38.2, tEnd: 43.7, tDwell: 5.5,  pos: [-1.20, 0.35, -58.60], look: [-3.85, 0.35, -64.80] },
+    { id: 'st-jaga-jarak',           beat: 8,  tStart: 43.7, tEnd: 49.4, tDwell: 5.7,  pos: [1.20, 0.35, -65.60],  look: [3.85, 0.35, -71.80] },
+    { id: 'st-pulang-haji',          beat: 9,  tStart: 49.4, tEnd: 55.2, tDwell: 5.8,  pos: [-1.05, 0.40, -72.60], look: [-3.65, 0.40, -78.80] },
+    { id: 'st-lamaran',              beat: 10, tStart: 55.2, tEnd: 60.8, tDwell: 5.6,  pos: [1.05, 0.35, -79.60],  look: [3.65, 0.35, -85.80] },
+    { id: 'anchor-ceremonial-wings', beat: 0,  tStart: 60.8, tEnd: 62.0, tDwell: 1.2,  pos: [0.0, 0.45, -86.60],   look: [0.0, 0.45, -94.20] },
+    { id: 'st-finale-nikah',         beat: 11, tStart: 62.0, tEnd: 68.0, tDwell: 6.0,  pos: [0.0, 0.25, -98.20],   look: [0.0, 0.35, -108.60] },
+    { id: 'outro-endsheet',          beat: 0,  tStart: 68.0, tEnd: 70.4, tDwell: 2.4,  pos: [0.0, 1.35, -96.80],   look: [0.0, 1.05, -108.60] }
   ];
 
   const KEYFRAMES = [
@@ -1832,16 +1775,11 @@
     { t: 56.60, x:   1.05, y:  0.35, z:  -79.60, lx:   3.65, ly:  0.35, lz:  -85.80, door: 1.0, stationId: 'st-lamaran' },
     { t: 60.80, x:   1.05, y:  0.35, z:  -79.60, lx:   3.65, ly:  0.35, lz:  -85.80, door: 1.0, stationId: 'st-lamaran' },
     { t: 62.00, x:   0.00, y:  0.45, z:  -86.60, lx:   0.00, ly:  0.45, lz:  -94.20, door: 1.0, stationId: 'anchor-ceremonial-wings' },
-    { t: 63.10, x:   0.00, y:  0.45, z:  -86.60, lx:   0.00, ly:  0.45, lz:  -94.20, door: 1.0, stationId: 'anchor-ceremonial-wings' },
-    { t: 64.20, x:   2.80, y:  0.15, z:  -87.32, lx:   4.20, ly:  0.15, lz:  -95.00, door: 1.0, stationId: 'anchor-ceremonial-wings' },
-    { t: 65.30, x:   2.80, y:  0.15, z:  -87.32, lx:   4.20, ly:  0.15, lz:  -95.00, door: 1.0, stationId: 'anchor-ceremonial-wings' },
-    { t: 66.50, x:  -2.95, y: -0.10, z:  -87.13, lx:  -4.38, ly: -0.10, lz:  -95.00, door: 1.0, stationId: 'anchor-ceremonial-wings' },
-    { t: 67.60, x:  -2.95, y: -0.10, z:  -87.13, lx:  -4.38, ly: -0.10, lz:  -95.00, door: 1.0, stationId: 'anchor-ceremonial-wings' },
-    { t: 68.35, x:  -2.05, y:  0.15, z:  -93.60, lx:  -0.80, ly:  0.25, lz: -104.00, door: 1.0, stationId: 'st-finale-nikah' },
-    { t: 69.10, x:   0.00, y:  0.25, z:  -98.20, lx:   0.00, ly:  0.35, lz: -108.60, door: 1.0, stationId: 'st-finale-nikah' },
-    { t: 73.60, x:   0.00, y:  0.25, z:  -98.20, lx:   0.00, ly:  0.35, lz: -108.60, door: 1.0, stationId: 'st-finale-nikah' },
-    { t: 75.00, x:   0.00, y:  1.35, z:  -96.80, lx:   0.00, ly:  1.05, lz: -108.60, door: 1.0, stationId: 'outro-endsheet' },
-    { t: 76.00, x:   0.00, y:  1.35, z:  -96.80, lx:   0.00, ly:  1.05, lz: -108.60, door: 1.0, stationId: 'outro-endsheet' }
+    { t: 62.60, x:  -1.00, y:  0.35, z:  -92.40, lx:  -0.40, ly:  0.30, lz: -101.00, door: 1.0, stationId: 'st-finale-nikah' },
+    { t: 63.20, x:   0.00, y:  0.25, z:  -98.20, lx:   0.00, ly:  0.35, lz: -108.60, door: 1.0, stationId: 'st-finale-nikah' },
+    { t: 68.00, x:   0.00, y:  0.25, z:  -98.20, lx:   0.00, ly:  0.35, lz: -108.60, door: 1.0, stationId: 'st-finale-nikah' },
+    { t: 69.40, x:   0.00, y:  1.35, z:  -96.80, lx:   0.00, ly:  1.05, lz: -108.60, door: 1.0, stationId: 'outro-endsheet' },
+    { t: 70.40, x:   0.00, y:  1.35, z:  -96.80, lx:   0.00, ly:  1.05, lz: -108.60, door: 1.0, stationId: 'outro-endsheet' }
   ];
 
   function smoothstep(e0, e1, x) {
@@ -1876,18 +1814,8 @@
       const k = KEYFRAMES[6];
       return { ...k, focalKey: 'anchor1-akad' };
     }
-    if (t >= 60.8 && t < 63.1) {
-      const k = KEYFRAMES[29];
-      return { ...k, focalKey: 'anchor2-calendar' };
-    }
-    if (t >= 63.1 && t < 65.3) {
-      const k = KEYFRAMES[31];
-      return { ...k, focalKey: 'anchor2-resepsi' };
-    }
-    if (t >= 65.3 && t < 67.6) {
-      const k = KEYFRAMES[33];
-      return { ...k, focalKey: 'anchor2-tandakasih' };
-    }
+    // 60.8-62.0: ceremonial-wings fly-through — falls through to the STATIONS
+    // loop below (no separate focal stops; the panels are also on the end sheet).
     let active = STATIONS[STATIONS.length - 1];
     for (let i = 0; i < STATIONS.length; i++) {
       if (t >= STATIONS[i].tStart && t <= STATIONS[i].tEnd) {
@@ -2013,11 +1941,22 @@
     } catch (_) {}
   }
 
+  // P1: audio failures must be visible, never swallowed. play() is only
+  // called after a user gesture, so a rejection is a real failure.
+  let audioErrorShown = false;
+  function reportAudioError(err) {
+    if (audioErrorShown) return;
+    audioErrorShown = true;
+    try { console.warn('[audio] nasheed tidak dapat diputar:', err && err.name ? err.name : err); } catch (_) {}
+    showToast('Musik tidak dapat diputar di perangkat ini');
+  }
+
   function ensureNasheed() {
     if (!nasheedAudio) {
       nasheedAudio = new Audio('assets/nasheed.mp3');
       nasheedAudio.preload = 'auto';
       nasheedAudio.loop = true;
+      nasheedAudio.addEventListener('error', () => reportAudioError(new Error('audio-load-error')));
     }
     nasheedAudio.muted = muted;
     return nasheedAudio;
@@ -2094,7 +2033,7 @@
       audio.muted = false;
       syncAudioVolume(simTime);
       if (appState === 'PLAYING' || appState === 'BELL_RING') {
-        audio.play().catch(() => {});
+        audio.play().catch(reportAudioError);
       }
       showToast('Suara Aktif');
     }
@@ -2110,6 +2049,7 @@
   let touchLastMs = 0;
   let touchMoved = false;
   let scrubVelocity = 0;
+  let lastUserScrubMs = 0; // last manual scrub (wheel/touch/thread/chapter)
   let inspectYawOffset = 0;
 
   function applySimDelta(deltaSec) {
@@ -2128,15 +2068,16 @@
 
   stageWrap.addEventListener('wheel', e => {
     if (appState === 'IDLE' || appState === 'BELL_RING') return;
-    if (e.target.closest('.wishes-list, .end-panel')) return;
+    if (e.target.closest('.wishes-list, .end-panel, #chapter-list')) return;
     e.preventDefault();
+    lastUserScrubMs = performance.now();
     const clampedDelta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120);
     applySimDelta(clampedDelta * 0.0055);
   }, { passive: false });
 
   stageWrap.addEventListener('touchstart', e => {
     if (appState === 'IDLE' || appState === 'BELL_RING') return;
-    if (e.target.closest('.wishes-list, .end-panel, input, textarea, select, #moment-thread, button')) return;
+    if (e.target.closest('.wishes-list, .end-panel, input, textarea, select, #moment-thread, #chapter-list, button')) return;
     touchStartY = touchLastY = e.touches[0].clientY;
     touchStartX = touchLastX = e.touches[0].clientX;
     touchLastMs = performance.now();
@@ -2146,7 +2087,7 @@
 
   stageWrap.addEventListener('touchmove', e => {
     if (touchStartY === null) return;
-    if (e.target.closest('.wishes-list, .end-panel, input, textarea, select, #moment-thread')) return;
+    if (e.target.closest('.wishes-list, .end-panel, input, textarea, select, #moment-thread, #chapter-list')) return;
     const cy = e.touches[0].clientY;
     const cx = e.touches[0].clientX;
     const totalDy = touchStartY - cy;
@@ -2161,6 +2102,7 @@
     applySimDelta(stepSec);
 
     const now = performance.now();
+    lastUserScrubMs = now;
     const elapsed = Math.max(0.008, (now - touchLastMs) / 1000);
     scrubVelocity = Math.max(-8.0, Math.min(8.0, (stepSec / elapsed) * 0.55));
     touchLastY = cy;
@@ -2176,6 +2118,7 @@
   let scrubbingThread = false;
   let snapCameraLook = false;
   function scrubFromClientY(clientY) {
+    lastUserScrubMs = performance.now();
     inspectYawOffset = 0;
     const rect = threadTrack.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
@@ -2225,7 +2168,7 @@
     } else {
       appState = 'PLAYING';
       showToast('Putar');
-      if (audio && !muted) audio.play().catch(() => {});
+      if (audio && !muted) audio.play().catch(reportAudioError);
     }
   });
 
@@ -2339,18 +2282,21 @@
   // =========================================================================
   // 11B. DOM NARRATIVE BUBBLE SYSTEM (SYNCED TO simTime & stations.json)
   // =========================================================================
-  const STORY_BEATS = [
+  // VENUE SECTIONS (HYBRID MOOD, NO STORY — 6 Des 2026): the guest tour
+  // shows the venue only — a short section label, never story text. The
+  // frozen 11-beat Story Spine is SHELVED in
+  // phase2-work/agent0A/story-spine.md and is NOT in this build.
+  // Sections share the STATIONS clock (tStart/tEnd), so timing stays
+  // single-source. Wings (60.8–62.0) and outro (68.0–70.4) have no section:
+  // the label hides there and the end sheet takes over.
+  const VENUE_SECTIONS = [
     {
-      beat: 1,
-      key: '1-dijodohkan',
-      stationId: 'st-dijodohkan',
-      tStart: 6.2,
-      tEnd: 11.4,
-      kicker: 'Beat 01 · 2023',
-      title: 'Dijodohkan',
-      body: 'Semuanya bermula dari seorang teman<br>yang menjodohkan kami — jauh sebelum kami bertemu.',
-      role: 'Dina — yang dicomblangin · Jopi — yang belum pernah ketemu',
-      plotTwist: '',
+      key: 'ruang-akad',
+      kicker: 'Akad Nikah',
+      title: 'Ruang Akad',
+      body: 'Sabtu, 14 Agustus 2027 \u00b7 15.00\u201316.00 WIB',
+      tStart: 0.0,
+      tEnd: 6.2,
       bg: '#FAF6EE',
       fg: '#3A2B1E',
       accent: '#735A42',
@@ -2358,169 +2304,25 @@
       dark: false
     },
     {
-      beat: 2,
-      key: '2-bukber',
-      stationId: 'st-bukber',
-      tStart: 11.4,
-      tEnd: 16.6,
-      kicker: 'Beat 02 · ~20 April 2024 · Walking Drums',
-      title: 'Bukber Pertama',
-      body: 'Pertama kali bertemu: bukber berenam.<br>Dua perempuan, empat laki-laki — dan satu yang tak terlupakan.',
-      role: 'Jopi — yang sok cool · Dina — yang diam-diam diperhatikan',
-      plotTwist: '',
-      bg: '#F7EEDF',
-      fg: '#3A2B1E',
-      accent: '#9A4629',
-      fog: '#E8CEB6',
-      dark: false
-    },
-    {
-      beat: 3,
-      key: '3-sempro-uc',
-      stationId: 'st-sempro-uc',
-      tStart: 16.6,
-      tEnd: 21.8,
-      kicker: 'Beat 03 · Pertengahan Juni 2024 · UC & Ciamso, dekat UNESA',
-      title: 'Sempro & UC',
-      body: 'Ketemu lagi di kampusnya, UC —<br>lalu nongkrong bertujuh di Ciamso, dekat UNESA.',
-      role: 'Jopi — yang tiba-tiba muncul',
-      plotTwist: '',
-      bg: '#FAF4E6',
-      fg: '#3A2B1E',
-      accent: '#475031',
-      fog: '#E5DFC5',
-      dark: false
-    },
-    {
-      beat: 4,
-      key: '4-nonton-tunjungan',
-      stationId: 'st-cw-tunjungan',
-      tStart: 21.8,
-      tEnd: 27.0,
-      kicker: 'Beat 04 · ~28 Juni 2024 · CW & Jalan Tunjungan',
-      title: 'Nonton & Tunjungan',
-      body: 'Nonton bareng di CW, lalu mampir<br>ke Jalan Tunjungan. Rombongan — tapi rasanya berdua.',
-      role: 'Dina — yang ikut rombongan · Jopi — yang punya rencana',
-      plotTwist: '',
-      bg: '#F4E9D6',
-      fg: '#3A2B1E',
-      accent: '#7D2F33',
-      fog: '#DFC7A7',
-      dark: false
-    },
-    {
-      beat: 5,
-      key: '5-chat-pertama',
-      stationId: 'st-chat',
-      tStart: 27.0,
-      tEnd: 32.5,
-      kicker: 'Beat 05 · ~29 Jun – 3 Jul 2024',
-      title: 'Chat Pertama',
-      body: 'Plot twist: dia yang tadinya terlihat tak tertarik,<br>tiba-tiba nge-chat duluan. Mau kenalan.',
-      role: 'Jopi — yang akhirnya nge-chat',
-      plotTwist: '✦ Plot Twist #1',
-      bg: '#FDF6EB',
-      fg: '#3A2B1E',
-      accent: '#9C4930',
-      fog: '#F2D6BF',
-      dark: false
-    },
-    {
-      beat: 6,
-      key: '6-surat-opak',
-      stationId: 'st-surat',
-      tStart: 32.5,
-      tEnd: 38.2,
-      kicker: 'Beat 06 · 4 Juli 2024 · Urban Wagyu, Jalan Opak',
-      title: 'Surat',
-      body: 'Dia memaksa pamit pada Ayah &amp; Mama.<br>Pulangnya, sepucuk surat tulisan tangan: bolehkah lanjut kenalan?',
-      role: 'Jopi — yang berani · Dina — yang baper',
-      plotTwist: '',
-      bg: '#F8EFE0',
-      fg: '#3A2B1E',
-      accent: '#6B2337',
-      fog: '#E3CEAE',
-      dark: false
-    },
-    {
-      beat: 7,
-      key: '7-kata-ayah',
-      stationId: 'st-kata-ayah',
-      tStart: 38.2,
-      tEnd: 43.7,
-      kicker: 'Beat 07 · Oktober 2024',
-      title: 'Kata Ayah',
-      body: '"Daripada gini-gini terus,<br>mending nikah."',
-      role: 'Ayah Dina — yang memberi restu, dengan caranya sendiri',
-      plotTwist: '',
-      bg: '#EFE5DA',
-      fg: '#3A2B1E',
-      accent: '#6B4A59',
-      fog: '#D5C3B8',
-      dark: false
-    },
-    {
-      beat: 8,
-      key: '8-jaga-jarak',
-      stationId: 'st-jaga-jarak',
-      tStart: 43.7,
-      tEnd: 49.4,
-      kicker: 'Beat 08 · Akhir 2024 – 2025',
-      title: 'Jaga Jarak',
-      body: 'Kami menjaga jarak — jarang chat, jarang bertemu,<br>sampai ada kejelasan. 2025: bertemu hanya empat-lima kali.',
-      role: 'Dina — yang menjaga hati · Jopi — yang menunggu',
-      plotTwist: '',
-      bg: '#EEF2F6',
-      fg: '#263547',
-      accent: '#3E5873',
-      fog: '#C7D4E0',
-      dark: false
-    },
-    {
-      beat: 9,
-      key: '9-pulang-haji',
-      stationId: 'st-pulang-haji',
-      tStart: 49.4,
-      tEnd: 55.2,
-      kicker: 'Beat 09 · Juni 2026',
-      title: 'Pulang Haji',
-      body: 'Plot twist: orang tuanya pulang haji dan bertanya,<br>kapan nikah? Padahal dulu katanya minimal lima tahun lagi.',
-      role: 'Orang tua Jopi — yang berubah pikiran',
-      plotTwist: '✦ Plot Twist #2',
-      bg: '#FCF5E8',
-      fg: '#3A2B1E',
-      accent: '#855B1E',
-      fog: '#F2DCBA',
-      dark: false
-    },
-    {
-      beat: 10,
-      key: '10-lamaran',
-      stationId: 'st-lamaran',
-      tStart: 55.2,
+      key: 'aula-resepsi',
+      kicker: 'Resepsi',
+      title: 'Aula Resepsi',
+      body: 'Sabtu, 14 Agustus 2027 \u00b7 16.30\u201318.30 WIB',
+      tStart: 6.2,
       tEnd: 60.8,
-      kicker: 'Beat 10 · 25 Oktober 2026 · Rumah Dina',
-      title: 'Lamaran',
-      body: '25 Oktober 2026: dia datang ke rumah.<br>Setelah beberapa kali diundur — akhirnya, ya.',
-      role: 'Jopi — yang datang · Dina — yang bilang ya',
-      plotTwist: '',
-      bg: '#F6EFE2',
-      fg: '#3A2B1E',
-      accent: '#475031',
-      fog: '#E4DEC8',
-      dark: false
+      bg: '#241A12',
+      fg: '#F3EDE0',
+      accent: '#E9C97B',
+      fog: '#130807',
+      dark: true
     },
     {
-      beat: 11,
-      key: '11-pernikahan',
-      stationId: 'st-finale-nikah',
-      tStart: 67.6,
-      tEnd: 73.6,
-      kicker: 'Beat 11 · 14 Agustus 2027 · OLA SPACE, Surabaya',
-      title: 'Pernikahan',
-      body: '14 Agustus 2027 — di bawah bintang,<br>akhirnya kami berdua.',
-      role: 'Dina & Zulfan — selamanya',
-      plotTwist: '',
+      key: 'finale',
+      kicker: 'Finale',
+      title: 'Di Bawah Bintang',
+      body: 'Dina & Zulfan \u00b7 OLA SPACE, Surabaya',
+      tStart: 62.0,
+      tEnd: 68.0,
       bg: '#18233C',
       fg: '#F7F1E3',
       accent: '#E9C97B',
@@ -2528,6 +2330,50 @@
       dark: true
     }
   ];
+
+  // Venue section list: jump between venue parts (no story chapters).
+  // Labels are venue parts, not beats.
+  const chapterListEl = document.getElementById('chapter-list');
+  const chapterItemsEl = document.getElementById('chapter-list-items');
+  const btnChapters = document.getElementById('btn-chapters');
+  const CHAPTER_JUMPS = [
+    { label: 'Ruang Akad · M1', t: 2.5 },
+    { label: 'Aula Resepsi · M2', t: 6.2 },
+    { label: 'Finale · Di Bawah Bintang', t: 62.0 },
+    { label: 'Penutup · End Sheet', t: TOTAL_DURATION - 0.1 }
+  ];
+  if (chapterListEl && chapterItemsEl && btnChapters) {
+    for (const jump of CHAPTER_JUMPS) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'chapter-item';
+      item.textContent = jump.label;
+      item.addEventListener('click', () => {
+        if (appState === 'IDLE' || appState === 'BELL_RING') return;
+        if (appState === 'ENDED') {
+          endSheet.classList.remove('visible');
+          appState = 'PAUSED';
+          ambientControls.classList.add('visible');
+          updateSkipVisibility();
+        }
+        lastUserScrubMs = performance.now();
+        scrubVelocity = 0;
+        snapCameraLook = true;
+        simTime = Math.max(1.8, Math.min(TOTAL_DURATION, jump.t));
+        appState = 'PLAYING';
+        showToast(jump.label);
+        chapterListEl.hidden = true;
+        btnChapters.setAttribute('aria-expanded', 'false');
+      });
+      chapterItemsEl.appendChild(item);
+    }
+    btnChapters.addEventListener('click', e => {
+      e.stopPropagation();
+      const willShow = chapterListEl.hidden;
+      chapterListEl.hidden = !willShow;
+      btnChapters.setAttribute('aria-expanded', String(willShow));
+    });
+  }
 
   function cubicBezierY(p1x, p1y, p2x, p2y, x) {
     const cx = 3 * p1x;
@@ -2546,13 +2392,17 @@
     return ((ay * t + by) * t + cy) * t;
   }
 
-  let activeBubbleKey = '';
+  let activeSectionKey = '';
 
-  function updateStoryBubble(tSec) {
+  // Venue section label (NO STORY): shows the current venue part only.
+  // Same fade/scale choreography as the old bubble (enter 0.50s / exit 0.40s,
+  // fade-only under reduced motion); the role badge and plot-twist badge are
+  // hidden in CSS — venue labels never use them.
+  function updateVenueLabel(tSec) {
     if (!storyBubble) return;
     if (appState === 'IDLE' || appState === 'BELL_RING' || appState === 'ENDED') {
-      if (activeBubbleKey !== '') {
-        activeBubbleKey = '';
+      if (activeSectionKey !== '') {
+        activeSectionKey = '';
       }
       storyBubble.classList.add('is-hidden');
       storyBubble.classList.remove('is-active');
@@ -2562,9 +2412,9 @@
       return;
     }
 
-    const beat = STORY_BEATS.find(b => tSec >= b.tStart && tSec < b.tEnd);
-    if (!beat) {
-      activeBubbleKey = '';
+    const section = VENUE_SECTIONS.find(s => tSec >= s.tStart && tSec < s.tEnd);
+    if (!section) {
+      activeSectionKey = '';
       storyBubble.classList.add('is-hidden');
       storyBubble.classList.remove('is-active');
       storyBubble.dataset.phase = 'hidden';
@@ -2573,36 +2423,27 @@
       return;
     }
 
-    if (activeBubbleKey !== beat.key) {
-      activeBubbleKey = beat.key;
-      storyBubble.dataset.chapter = beat.key;
-      storyBubble.style.setProperty('--bubble-bg', beat.bg);
-      storyBubble.style.setProperty('--bubble-fg', beat.fg);
-      storyBubble.style.setProperty('--bubble-accent', beat.accent);
-      storyBubble.style.setProperty('--bubble-fog', beat.fog);
-      storyBubble.classList.toggle('is-dark-chapter', Boolean(beat.dark));
+    if (activeSectionKey !== section.key) {
+      activeSectionKey = section.key;
+      storyBubble.dataset.chapter = section.key;
+      storyBubble.style.setProperty('--bubble-bg', section.bg);
+      storyBubble.style.setProperty('--bubble-fg', section.fg);
+      storyBubble.style.setProperty('--bubble-accent', section.accent);
+      storyBubble.style.setProperty('--bubble-fog', section.fog);
+      storyBubble.classList.toggle('is-dark-chapter', Boolean(section.dark));
 
-      bubbleKicker.textContent = beat.kicker;
-      bubbleTitle.textContent = beat.title;
-      bubbleBody.innerHTML = beat.body;
-      bubbleRoleText.textContent = beat.role;
+      bubbleKicker.textContent = section.kicker;
+      bubbleTitle.textContent = section.title;
+      bubbleBody.textContent = section.body;
 
-      if (beat.plotTwist) {
-        bubbleTwist.textContent = beat.plotTwist;
-        bubbleTwist.hidden = false;
-      } else {
-        bubbleTwist.textContent = '';
-        bubbleTwist.hidden = true;
-      }
-
-      bubbleMonogram.src = beat.dark ? 'assets/monogram_zd_gold.png' : 'assets/monogram_zd_espresso.png';
+      bubbleMonogram.src = section.dark ? 'assets/monogram_zd_gold.png' : 'assets/monogram_zd_espresso.png';
     }
 
     const reduceMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
     const enterDur = reduceMotion ? 0.30 : 0.50;
     const exitDur = reduceMotion ? 0.30 : 0.40;
-    const elapsed = tSec - beat.tStart;
-    const remaining = beat.tEnd - tSec;
+    const elapsed = tSec - section.tStart;
+    const remaining = section.tEnd - tSec;
 
     let opacity = 1.0;
     let scale = 1.0;
@@ -2768,16 +2609,21 @@
     }
 
     // Smooth D-Day '14' pulse refresh while looking at Calendar
-    if (simTime >= 60.8 && simTime <= 67.6 && (nowMs - lastDdayRedrawMs > 90)) {
+    if (simTime >= 60.8 && simTime <= 62.0 && (nowMs - lastDdayRedrawMs > 90)) {
       lastDdayRedrawMs = nowMs;
       calendarMirrorCue.redraw();
     }
 
-    updateStoryBubble(simTime);
+    updateVenueLabel(simTime);
 
-    const inMoment2 = simTime >= 38.2;
-    // Keep M2 warm & airy; subtle night vignette only in Starry Dome Finale
-    stageWrap.classList.toggle('mode-dark', temp.dark > 0.6);
+    // Room from camera position (original a6b00af rule): past the portal
+    // (z < -15.4) the guest is in M2, so the thread I/II follows the room,
+    // not a story clock. M2 gets its own warm dark vignette (mode-m2); the
+    // blue night vignette (mode-dark) is only for the Starry Night finale.
+    const inMoment2 = pose.z < -15.4;
+    const inFinale = simTime >= 62.0;
+    stageWrap.classList.toggle('mode-m2', inMoment2 && !inFinale);
+    stageWrap.classList.toggle('mode-dark', inFinale);
 
     // Subtle Living Motion on Botanicals, Lamps & Floating Envelope (calm when reduced motion is active)
     const motionAmp = prefersReducedMotion ? 0 : 1;
@@ -2832,12 +2678,18 @@
         setTimeout(() => gestureHint.classList.remove('show'), 4800);
 
         const audio = ensureNasheed();
-        if (audio && !muted) { audio.currentTime = 0; audio.play().catch(() => {}); }
+        if (audio && !muted) { audio.currentTime = 0; audio.play().catch(reportAudioError); }
       }
     } else if (appState === 'PLAYING') {
-      simTime += dt;
-      if (simTime >= TOTAL_DURATION) {
-        finishTourToEndSheet();
+      // Satu sumber pacing: autoplay jeda 1,5 dtk setelah scrub manual
+      // (wheel/sentuh/thread/bab) dan selama inersia sentuh masih berjalan,
+      // supaya scroll + autoplay tidak bertumpuk dan melewati beat.
+      const userScrubQuiet = nowMs - lastUserScrubMs > 1500 && Math.abs(scrubVelocity) <= 0.02;
+      if (userScrubQuiet) {
+        simTime += dt;
+        if (simTime >= TOTAL_DURATION) {
+          finishTourToEndSheet();
+        }
       }
     }
 
