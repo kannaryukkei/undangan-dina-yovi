@@ -1838,43 +1838,40 @@
   // drape files are already in the repo (uploaded by the user in r25).
   const finalePortalMatL = new THREE.MeshBasicMaterial({ map: portalVeilTexL, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
   const finalePortalMatR = new THREE.MeshBasicMaterial({ map: portalVeilTexR, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
-  const finalePortalL = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), finalePortalMatL);
-  finalePortalL.position.set(-2.2, 0.5, -52.0); finalePortalL.renderOrder = 4; m2Group.add(finalePortalL);
-  // rev(r42): UNIFIED ARCH — the R40 enlargement made the planes
-  // DIFFERENT (7.2x13.6 vs 7.3x13.8, z -52.0 vs -52.15), and the two
-  // textures' arch curves were asymmetric (R fabric ~0.4 units higher
-  // than L at the same |x|), so from the approach pose (t 62.4) the R
-  // drape read 21px TALLER than the L drape when closed. The R41 "3px"
-  // was measured at the closing dwell, where both tops are cut off by
-  // the frame — the user sees the approach pose. Fix: the planes are
-  // IDENTICAL again (7.2x13.6, y 0.5, x -/+2.2) and both textures were
-  // re-keyed to ONE symmetric arch (min of the two curves, mirrored,
-  // rounded apex — see r42/process_r42_portal.py; pending upload). The
-  // stagger is now 0.02 (z -52.02): just enough to avoid a coplanar tie
-  // at the centre overlap (~0.1% size difference, invisible), and the
-  // arch top is identical in world coords for both drapes.
-  const finalePortalR = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), finalePortalMatR);
-  finalePortalR.position.set(2.2, 0.5, -52.02); finalePortalR.renderOrder = 4; m2Group.add(finalePortalR);
-  // rev(r43): 4-LAYER PORTAL (user: "main layer aja" — aligning 2 drapes
-  // kept failing after R40/R41/R42, so split them). The OVERALL drapes
-  // above never change shape: they are the unified arch frame (one
-  // symmetric R42 arch, with a doorway HOLE cut at the bottom centre —
-  // see r43/process_r43_portal.py; pending upload, same repo paths).
-  // The OPENING drapes below fill that hole when closed and PART when
-  // the portal opens (per-frame, beside finalePortalOpen). They reuse
-  // the SAME two texture files (no new upload) via addPlane's uv crop:
-  // a solid-fabric region (rows 600..1019, 100% fabric, mean alpha 255)
-  // so they read as the same velvet. Each is 2.6x10.0 @ x -/+0.9, y
-  // -1.3, so together they cover the hole (world x -1.6..1.6, y
-  // -6.3..3.0) with margin; their top/side edges hide behind the
-  // overall fabric. z-staggered -52.10/-52.12 (0.02, like the overall
-  // pair) to avoid a coplanar tie where they overlap in the centre;
-  // renderOrder 3 so the overall drapes (renderOrder 4) draw over them.
-  // Missing texture: loadTex's error still counts toward the loader, so
-  // the door is never blocked; a not-yet-uploaded file leaves the mesh
-  // sampling the (still valid) R42 texture, never a black quad.
-  const finalePortalOpenL = addPlane(m2Group, portalVeilTexL, 2.6, 10.0, -0.9, -1.3, -52.10, { uv: { rx: 0.210, ry: 0.411, ox: 0.208, oy: 0.0 }, alphaTest: 0.06, depthWrite: true, fog: false, renderOrder: 3, opacity: 0.96, side: THREE.DoubleSide });
-  const finalePortalOpenR = addPlane(m2Group, portalVeilTexR, 2.6, 10.0, 0.9, -1.3, -52.12, { uv: { rx: 0.210, ry: 0.411, ox: 0.583, oy: 0.0 }, alphaTest: 0.06, depthWrite: true, fog: false, renderOrder: 3, opacity: 0.96, side: THREE.DoubleSide });
+  const finalePortalL = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 13.6), finalePortalMatL);
+  finalePortalL.position.set(-2.9, 0.5, -52.0); finalePortalL.renderOrder = 4; m2Group.add(finalePortalL);
+  // rev(r44): DISAMARATAIN MENTOK (user: "kenapa masih di overlap sih?
+  // disamaratain aja lah mentok"). R43's 4-layer opening panels read as
+  // a distinct middle panel (straight folds vs the swag around them) —
+  // the "aneh ga nyatu" the user sees live — so they are DELETED below.
+  // But just restoring the R42 textures was NOT enough (proven by the
+  // R44 renders): the 7.2-wide planes at x -/+2.2 OVERLAP by 2.8 units,
+  // so the visible fabric jumps from photo col 479 to col 666 at world
+  // x = +1.4 — a hard vertical seam (screen step 45-59 vs natural folds
+  // ~3) plus a left/right brightness step (0.74-0.80). Fix: the planes
+  // are now 5.8x13.6 @ x -/+2.9, meeting EXACTLY at x = 0 (NO overlap
+  // at all), and the textures are a 1:1 split of the reconstructed
+  // 960-wide photo (L = cols 0..479, R = cols 480..959 — see
+  // r44/process_r44_portal.py; pending upload, same repo paths), so
+  // world x maps linearly to photo columns and the drape is ONE
+  // continuous photo across the whole 11.6-wide portal: no seam, no
+  // jump, no double-rendered overlap. The top-centre dip (10 rows) is
+  // filled and R's brightness is matched to L's, so the top is one
+  // smooth dome and both halves read as one fabric (render: |dTop| 0px,
+  // junction step 10-11, L/R brightness 0.87-1.03). The 0.02 z-stagger
+  // is kept (harmless, avoids any tie at the exact seam line).
+  const finalePortalR = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 13.6), finalePortalMatR);
+  finalePortalR.position.set(2.9, 0.5, -52.02); finalePortalR.renderOrder = 4; m2Group.add(finalePortalR);
+  // rev(r44): the R43 OPENING drapes (finalePortalOpenL/R) are DELETED
+  // — they overlapped the overall drapes and read as a distinct inner
+  // panel (different folds), the "aneh ga nyatu" the user sees live.
+  // The portal is back to TWO drapes only (above), meeting flush at
+  // x = 0. The R43 textures (with the doorway hole) are SUPERSEDED by
+  // the R44 textures (no hole — see r44/process_r44_portal.py); do NOT
+  // upload the R43 files. NOTE: until the R44 textures are uploaded,
+  // the live R43 (hole) files leave a dark doorway hole in the centre
+  // of the closed portal — upload promptly. loadTex errors still count
+  // toward the loader, so the door is never blocked.
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   // rev(r22): finale moved -55.0 -> -63.0 — the room is 8 units longer, so
@@ -3146,21 +3143,15 @@
     // DELETED with the wall — the camera crosses z -44 through open
     // space now.)
     const finalePortalOpen = smoothstep(-46.0, -52.0, pose.z);
-    // rev(r43): 4-LAYER PORTAL — the OVERALL drapes (unified arch frame)
-    // and the OPENING drapes (hole fillers) BOTH part + fade. The overall
-    // pair keeps the R42 slide/fade so the doorway fully clears AND the
-    // portal still opens on the R42 textures (no hole yet) before the R43
-    // textures are uploaded; the opening pair parts through the hole, so
-    // the doorway reads as opening from the centre. When closed
-    // (open = 0) nothing moves, so the top is the one symmetric arch.
-    finalePortalL.position.x = -(2.2 + finalePortalOpen * 5.6);
-    finalePortalR.position.x =  (2.2 + finalePortalOpen * 5.6);
+    // rev(r44): TWO drapes only (the R43 opening layers are deleted).
+    // They slide apart + fade exactly as before (R25/R40 behaviour);
+    // the slide base is now 2.9 (planes 5.8 wide @ x -/+2.9, meeting
+    // flush at x = 0 when closed). When closed (open = 0) nothing
+    // moves, so the top is the one even arch.
+    finalePortalL.position.x = -(2.9 + finalePortalOpen * 5.6);
+    finalePortalR.position.x =  (2.9 + finalePortalOpen * 5.6);
     finalePortalMatL.opacity = finalePortalMatR.opacity = Math.max(0.0, 0.96 * (1 - finalePortalOpen));
     finalePortalL.visible = finalePortalR.visible = finalePortalOpen < 0.99;
-    finalePortalOpenL.position.x = -(0.9 + finalePortalOpen * 5.6);
-    finalePortalOpenR.position.x =  (0.9 + finalePortalOpen * 5.6);
-    finalePortalOpenL.material.opacity = finalePortalOpenR.material.opacity = Math.max(0.0, 0.96 * (1 - finalePortalOpen));
-    finalePortalOpenL.visible = finalePortalOpenR.visible = finalePortalOpen < 0.99;
     starryDome.material.opacity = smoothstep(-44.0, -50.0, pose.z);
     starryDome.visible = starryDome.material.opacity > 0.01;
     finalePoolMat.opacity = 0.92 * starryDome.material.opacity;
