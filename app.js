@@ -901,8 +901,10 @@
   // uses the same two files and is untouched.
   const portalVeilTexL = loadTex('assets/r2_arch_drape_left.webp');
   const portalVeilTexR = loadTex('assets/r2_arch_drape_right.webp');
-  // rev(r38): corridor-vista BACKDROP behind the R1 arch. Plane 6.06 x 15.0
-  // (image aspect 610/1510 = 0.404, no distortion) centred on the arch
+  // rev(r38): corridor-vista BACKDROP behind the R1 arch. Plane 4.97 x 15.0
+  // (rev(r39): regenerated BRIGHT vestibule, image aspect 500/1510 =
+  // 0.331 — the old 6.06-wide plane matched the dark R38 image at 0.404;
+  // resized so the new image is not distorted) centred on the arch
   // opening (R37 measured: x -1.97..1.89, y -6.83..5.05, centre
   // (-0.04, -0.89)), z -17.0 — 1.8 behind the wall (z -15.2), behind the
   // static m2 portal curtain (z -16.1, transparent centre, so it does not
@@ -922,11 +924,38 @@
     () => { archInsertLoaded = true; },
     () => { archInsertLoaded = false; });
   const archInsertMat = new THREE.MeshBasicMaterial({ map: archInsertTex, color: 0xFFFFFF, transparent: true, opacity: 1.0, side: THREE.FrontSide, depthWrite: true, fog: false });
-  const archInsertMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.06, 15.0), archInsertMat);
+  const archInsertMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.97, 15.0), archInsertMat);
   archInsertMesh.position.set(-0.04, -0.89, -17.0);
   archInsertMesh.renderOrder = 2;
   archInsertMesh.visible = false;
   m1Group.add(archInsertMesh);
+
+  // rev(r39): ARCH JAMB SHADOW — a soft dark rim just inside the arch
+  // opening so the bright vestibule blends into the bright R1 plaster
+  // instead of reading as a flat picture pasted behind a hard-edged hole.
+  // Plane 4.00 x 12.00 @ (-0.04, -0.89, -15.35): a touch larger than the
+  // R37 opening (3.86 x 11.88) so its darkest rim tucks behind the wall;
+  // the canvas gradient is a square radial (stretched by the tall plane
+  // into an ellipse) — transparent in the middle, dark only at the rim,
+  // so the vista stays clear in the centre and the shadow only softens
+  // the edge. renderOrder 3 (same as the wall; the renderer draws the
+  // further shadow before the closer wall). Rides the same fade + loaded
+  // gate as the backdrop, so it never appears without the vista.
+  const archJambTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    g.addColorStop(0.00, 'rgba(46,22,16,0)');
+    g.addColorStop(0.72, 'rgba(46,22,16,0)');
+    g.addColorStop(0.88, 'rgba(46,22,16,0.30)');
+    g.addColorStop(1.00, 'rgba(46,22,16,0.50)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  });
+  const archJambMat = new THREE.MeshBasicMaterial({ map: archJambTex, transparent: true, opacity: 1.0, depthWrite: false, fog: false });
+  const archJambMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.00, 12.00), archJambMat);
+  archJambMesh.position.set(-0.04, -0.89, -15.35);
+  archJambMesh.renderOrder = 3;
+  archJambMesh.visible = false;
+  m1Group.add(archJambMesh);
 
   // =========================================================================
   // 5. MOMENT 2: INTIMATE MOODY LUXURY VELVET RECEPTION HALL (z = -15.6 .. -56.0)
@@ -1912,9 +1941,9 @@
   // =========================================================================
   const STATIONS = [
     { id: 'intro-door', tStart:  0.0, tEnd:  2.5, tDwell:  0.5, label: 'Pintu Utama',          pos: [0.0, 0.0, 14.2],      look: [0.0, 0.0, -10.0] },
-    { id: 'anchor-qs-arrum', tStart:  2.5, tEnd:  9.5, tDwell:  5.2, label: 'QS. Ar-Rum : 21',      pos: [-1.1, 0.70, -1.0],    look: [-3.8, 0.72, -7.0] },
-    { id: 'anchor-bride-groom', tStart:  9.5, tEnd: 17.5, tDwell: 12.2, label: 'Mempelai & Akad',     pos: [0.0, 0.25, -3.85],    look: [0.0, 0.15, -9.5] },
-    { id: 'anchor-threshold', tStart: 17.5, tEnd: 24.0, tDwell: 20.5, label: 'Ambang Ruang II',     pos: [0.0, -0.05, -9.8],    look: [0.0, 0.25, -15.6] },
+    { id: 'anchor-qs-arrum', tStart:  2.5, tEnd:  9.5, tDwell:  5.2, label: 'QS. Ar-Rum : 21',      pos: [-1.1, 0.70, 3.0],     look: [-3.8, 0.72, -7.0] },
+    { id: 'anchor-bride-groom', tStart:  9.5, tEnd: 17.5, tDwell: 12.2, label: 'Mempelai & Akad',     pos: [0.0, 0.25, 1.0],      look: [0.0, 0.15, -9.5] },
+    { id: 'anchor-threshold', tStart: 17.5, tEnd: 24.0, tDwell: 20.5, label: 'Ambang Ruang II',     pos: [0.0, -0.05, -7.6],    look: [0.0, 0.25, -15.6] },
     { id: 'gallery-1', tStart: 24.0, tEnd: 30.0, tDwell: 25.8, label: 'Galeri · Walking Drums', pos: [-0.28, 0.20, -16.0], look: [-3.4, 0.20, -21.0] },
     { id: 'gallery-2', tStart: 30.0, tEnd: 35.0, tDwell: 31.4, label: 'Galeri · Surat Jl. Opak', pos: [0.28, 0.20, -19.0], look: [3.4, 0.20, -24.0] },
     { id: 'gallery-3', tStart: 35.0, tEnd: 40.0, tDwell: 36.4, label: 'Galeri · Jaga Jarak',  pos: [-0.28, 0.20, -22.0], look: [-3.4, 0.20, -27.0] },
@@ -1930,17 +1959,33 @@
   const KEYFRAMES = [
     { t:  0.0, x:  0.00, y:  0.00, z:  14.20, lx:  0.00, ly:  0.00, lz: -10.0, door: 0.0, stationId: 'intro-door' },
     { t:  1.6, x:  0.00, y:  0.20, z:   7.40, lx:  0.00, ly:  0.40, lz: -10.0, door: 1.0, stationId: 'intro-door' },
-    { t:  2.5, x:  0.00, y:  0.55, z:   3.20, lx:  0.00, ly:  0.65, lz:  -4.0, door: 1.0, stationId: 'intro-door' },
-    { t:  4.2, x: -1.10, y:  0.70, z:  -1.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
+    // rev(r39): R1 CAMERA PULLBACK — the user asked for the camera pulled
+    // back so the room reads spacious in portrait (side windows toward the
+    // frame). R1 keyframes (t 2.5-22.6) moved +2.0..+4.85 in z; look targets
+    // unchanged, so the view widens without reframing the subjects. The
+    // pullback is largest at the straight-on pose (t 10.4/11.8: -3.85 ->
+    // +1.0) and smallest at the title-card pose (t 13.0/17.0: -7.60 ->
+    // -5.5, to protect the title-card legibility — the name would shrink
+    // 53% at -4.0, vs 43% at -5.5). t 0.0/1.6 (intro door)
+    // and t 25.2+ (R2) are untouched. Combined with the FOV 64 (see the
+    // render loop). Feasibility (see verify_r39.py): BOTH side windows at
+    // once in portrait at the R1 dwells is not reachable without fisheye
+    // or the camera outside the room — this pullback + FOV shows the LEFT
+    // window fully at the QS dwell and the RIGHT window 87% at the
+    // title-card pose, and widens every R1 view ~40-100%; at straight-on
+    // the RIGHT window is still just outside (visible to x +4.5, window
+    // starts +4.80) — a hard portrait limit, not a tuning gap.
+    { t:  2.5, x:  0.00, y:  0.55, z:   5.20, lx:  0.00, ly:  0.65, lz:  -4.0, door: 1.0, stationId: 'intro-door' },
+    { t:  4.2, x: -1.10, y:  0.70, z:  3.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
     // rev(r21): QS dwell 4.2-7.8 -> 4.2-9.2 (+1.4s — the pause was too fast
     // to read the verse); the glide to the bride/groom absorbs it (9.2->10.4).
-    { t:  9.2, x: -1.10, y:  0.70, z:  -1.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
-    { t: 10.4, x:  0.00, y:  0.25, z:  -3.85, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
-    { t: 11.8, x:  0.00, y:  0.25, z:  -3.85, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
-    { t: 13.0, x:  2.20, y:  0.30, z:  -7.60, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
-    { t: 17.0, x:  2.20, y:  0.30, z:  -7.60, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
-    { t: 18.5, x:  0.00, y: -0.05, z:  -9.40, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
-    { t: 22.6, x:  0.00, y: -0.05, z: -10.60, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
+    { t:  9.2, x: -1.10, y:  0.70, z:  3.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
+    { t: 10.4, x:  0.00, y:  0.25, z:  1.00, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
+    { t: 11.8, x:  0.00, y:  0.25, z:  1.00, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
+    { t: 13.0, x:  2.20, y:  0.30, z:  -5.50, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
+    { t: 17.0, x:  2.20, y:  0.30, z:  -5.50, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
+    { t: 18.5, x:  0.00, y: -0.05, z:  -6.40, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
+    { t: 22.6, x:  0.00, y: -0.05, z: -7.60, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
     { t: 25.2, x: -0.28, y:  0.20, z: -16.00, lx: -3.40, ly:  0.20, lz: -21.0, door: 1.0, stationId: 'gallery-1' },
     { t: 29.4, x: -0.28, y:  0.20, z: -16.00, lx: -3.40, ly:  0.20, lz: -21.0, door: 1.0, stationId: 'gallery-1' },
     { t: 30.8, x:  0.28, y:  0.20, z: -19.00, lx:  3.40, ly:  0.20, lz: -24.0, door: 1.0, stationId: 'gallery-2' },
@@ -2715,6 +2760,15 @@
     }
 
     camera.position.set(pose.x, pose.y, pose.z);
+    // rev(r39): R1 WIDE VIEW — FOV 64 deg while in R1 (t <= 22.6), easing
+    // to the tuned 54 deg by gallery-1 (t 25.2) so R2 keeps its framing.
+    // The ease happens during the wall transit + backdrop dissolve, when
+    // the forward dolly masks the zoom. FOV 64 is a moderate wide angle,
+    // not fisheye (see verify_r39.py). Combined with the pulled-back R1
+    // keyframes above. The camera is created at 54; this overrides it
+    // every frame (updateProjectionMatrix only when the value changes).
+    const fovNow = 54.0 + 10.0 * (1 - smoothstep(22.6, 25.2, simTime));
+    if (Math.abs(camera.fov - fovNow) > 0.01) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
     if (appState === 'PLAYING' && !snapCameraLook && !prefersReducedMotion) {
       const alphaLook = 1 - Math.exp(-dt * 8.0);
       smoothLookVec.lerp({ x: pose.lx, y: pose.ly, z: pose.lz }, alphaLook);
@@ -2771,9 +2825,11 @@
 
     // rev(r3): threshold photo fades on CAMERA DISTANCE (pose.z, the same
     // principle as the other distance fades). Fade-in as the camera moves
-    // from the pedestal (z -7.6) to the threshold (z -9.4) -- complete just
-    // as it settles, behind the still-closed portal curtains, so it is not
-    // visible from the doorway. Fade-out RETUNED: the old window (-19.2 to
+    // from the title card (z -4.0) to the threshold dwell (z -7.6) -- complete
+    // just as it settles, so it is not visible from the doorway / straight-on
+    // (rev(r39): the R1 pullback moved the title card -7.6 -> -4.0 and the
+    // threshold dwell -10.6 -> -7.6, so the old -7.8..-9.2 band never fired
+    // at the dwell and the couple never appeared there). Fade-out RETUNED: the old window (-19.2 to
     // -16.2) only started AFTER the camera had passed the photo plane
     // (-15.55), so the dissolve happened behind the camera and was never
     // seen. It now starts at z -12.8 -- while the camera still faces the
@@ -2784,7 +2840,7 @@
     // dissolve, still finishing before the photo plane (-15.55).
     // rev(r7): narrowed once more to -12.8..-14.0 (was -12.8..-14.4) --
     // same start, faster dissolve, still finishing well before the plane.
-    coupleMesh.material.opacity = smoothstep(-7.8, -9.2, pose.z) * (1 - smoothstep(-12.8, -14.0, pose.z));
+    coupleMesh.material.opacity = smoothstep(-5.0, -7.6, pose.z) * (1 - smoothstep(-12.8, -14.0, pose.z));
     coupleHaloMat.opacity = 0.35 * coupleMesh.material.opacity;
     // rev(r38): the R1->R2 portal drapes are gone (see the r38 note by the
     // backdrop); the vista fades out on CAMERA DISTANCE instead, mirroring
@@ -2799,6 +2855,9 @@
     const archInsertOp = 1 - smoothstep(-13.5, -15.0, pose.z);
     archInsertMat.opacity = archInsertOp;
     archInsertMesh.visible = archInsertLoaded && archInsertOp > 0.015;
+    // rev(r39): the arch jamb shadow rides the same fade + loaded gate.
+    archJambMat.opacity = archInsertOp;
+    archJambMesh.visible = archInsertLoaded && archInsertOp > 0.015;
     // rev(r26): FINALE ENTRANCE PORTAL parts like the R1->R2 portal so
     // the camera can pass through the drape into the finale (the portal
     // is at z -52.0; the new retimed path crosses it at t ~66.0, arriving
