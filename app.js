@@ -1271,7 +1271,13 @@
     // rev(r23): BANK/account/name are now DERIVED from the intro's
     // measured wrap (see below) — 675/809/942 with real Cormorant, one
     // line-height lower if a fallback font wraps the intro to 3 lines.
-    const kicker = 48, body = 52, sub = 56, dataLg = 96, bodyLH = Math.round(body * 1.35);
+    // rev(r25): the holder name is now its own size (40px, was `sub` 56px).
+    // Measured (real Cormorant Garamond): at 56px the name spans 956px of
+    // the 1024px canvas and touches the inner moulding on both sides, while
+    // the account number (96px) spans only 624px with clear margins. At
+    // 40px the name spans 683px — the same presence as the account number,
+    // with margins like it. BANK MANDIRI keeps `sub` 56px (434px, fine).
+    const kicker = 48, body = 52, sub = 56, name = 40, dataLg = 96, bodyLH = Math.round(body * 1.35);
     const put = (s, x, y, size) => {
       ctx.fillText(s, x, y);
     };
@@ -1293,8 +1299,8 @@
     put('BANK MANDIRI', w / 2, bankY, sub);
     ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
     put('1410019016658', w / 2, acctY, dataLg);
-    ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    put('FITRIA SURYA MADINA NASUTION', w / 2, nameY, sub);
+    ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + name + 'px "Cormorant Garamond", serif';
+    put('FITRIA SURYA MADINA NASUTION', w / 2, nameY, name);
   }), 6);
   let copyBtnLabel = 'SALIN REKENING';
   // rev(r4): the button plane moves -3.45 -> -3.37 (RIGHT, not left). The
@@ -1305,7 +1311,15 @@
   // would double the visible error; -3.37 lands it visually centred on
   // the text/plaque from the dwell camera. Size, label, colours and
   // behaviour unchanged.
-  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 2.15, 0.54, -3.37, -1.11, -36.8, 0.34, (ctx, w, h) => {
+  // rev(r25): button SHRUNK and RAISED. It was 2.15x0.54 at y -1.11 — its
+  // bottom edge (image y ~2980) sat inside the plaque's bottom scroll
+  // ornament (which starts ~y2800), covering the ornament's middle. Now
+  // 1.76x0.44 (aspect 4.0 = the 760x190 canvas, so the label shrinks
+  // proportionally, 2.15 -> 1.76 world) at y -0.84: the bottom edge clears
+  // the ornament by ~0.23 world (~165 image px) and the label reads
+  // proportional to the frame instead of dominating it. x -3.37 (parallax
+  // centring) and z -36.8 unchanged.
+  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.76, 0.44, -3.37, -0.84, -36.8, 0.34, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#632C2A'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.roundRect(12, 12, w - 24, h - 24, 80); ctx.fill(); ctx.stroke();
@@ -1339,21 +1353,29 @@
   // The plane (5.6 x 9.3) stays parallel to the plaque (same rotY 0.34,
   // centred on it, 0.4 behind it); the ring rides the kasih fade and stays
   // behind the whole plaque in room space, never on the panel.
+  // rev(r25): halo SHRUNK to match the frame. The plane was 5.24x9.30
+  // (1.72x the plaque) with the bright band at canvas radius 0.62-0.66 —
+  // the glow sprawled far past the plaque and read as "too big". Now
+  // 4.20x7.45 (1.38x the plaque, same 0.563 aspect) with the band moved
+  // out to canvas radius 0.76-0.80, so it still sits just proud of the
+  // plaque (world radii ~1.60-1.68 x 2.83-2.98 vs plaque 1.52 x 2.70) while
+  // the faint outer glow ends at the plane's edge (2.10 x 3.73) instead of
+  // sprawling to 2.62 x 4.65. Opacity 0.72 unchanged.
   const kasihRingTex = makeCanvasTex(256, 256, (ctx, w, h) => {
     const cx = w / 2, cy = h / 2, r = w / 2;
     const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
     gr.addColorStop(0.00, 'rgba(255, 214, 140, 0)');
-    gr.addColorStop(0.56, 'rgba(255, 214, 140, 0)');
-    gr.addColorStop(0.62, 'rgba(255, 214, 140, 0.9)');
-    gr.addColorStop(0.66, 'rgba(255, 214, 140, 1)');
-    gr.addColorStop(0.72, 'rgba(255, 214, 140, 0.5)');
-    gr.addColorStop(0.82, 'rgba(255, 214, 140, 0.12)');
+    gr.addColorStop(0.70, 'rgba(255, 214, 140, 0)');
+    gr.addColorStop(0.76, 'rgba(255, 214, 140, 0.9)');
+    gr.addColorStop(0.80, 'rgba(255, 214, 140, 1)');
+    gr.addColorStop(0.86, 'rgba(255, 214, 140, 0.5)');
+    gr.addColorStop(0.94, 'rgba(255, 214, 140, 0.12)');
     gr.addColorStop(1.00, 'rgba(255, 214, 140, 0)');
     ctx.fillStyle = gr;
     ctx.fillRect(0, 0, w, h);
   });
   const kasihRingMat = new THREE.MeshBasicMaterial({ map: kasihRingTex, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
-  const kasihRing = new THREE.Mesh(new THREE.PlaneGeometry(5.24, 9.3), kasihRingMat);
+  const kasihRing = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 7.45), kasihRingMat);
   kasihRing.position.set(-3.55, -0.05, -37.7);
   kasihRing.rotation.y = 0.34;
   kasihRing.renderOrder = 3;
@@ -1490,9 +1512,25 @@
   // positions, tint, fog behaviour unchanged; the pelmet is the same
   // photo's top swag (see the r24 note below). This also fixes item 1
   // (the pelmet texture mismatch — pelmet and panels are one photo now).
-  const drapeTex = loadTex('assets/r2_curtain_stage.webp');
-  addPlane(m2Group, drapeTex, 1.5, 8.5, -2.25, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.136, ox: 0, ry: 0.966, oy: 0 } });
-  addPlane(m2Group, drapeTex, 1.5, 8.5, 2.25, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.136, ox: 0.864, ry: 0.966, oy: 0 } });
+  // rev(r25): R2 BACK WALL — full end-to-end drape (item 3). The narrow
+  // trio (6.0 wide, two 1.5x8.5 panels + 6.0x2.6 pelmet from
+  // assets/r2_curtain_stage.webp) is DELETED — the user rejected it as
+  // stiff, only in the middle, obviously pasted-on, with holes at the
+  // right/left/middle. The replacement is the same full-drape texture as
+  // the finale wall (assets/finale_curtain_wall.webp, 937x818, alpha
+  // 100% — a solid rectangle of fabric, no cutout holes), as ONE wall
+  // 12.6 wide x 11.0 high (x -6.3..6.3 wall to wall, y -3.8..7.2 floor to
+  // ceiling) at z -44.0, split into two halves that PART like the portal
+  // curtains so the closing->finale camera (which crosses z -44 at
+  // x ~0.02) can pass through without clipping the fabric. When closed
+  // (camera at the calendar/closing dwells) the halves meet at x 0 — a
+  // continuous drape, no gap, the calendar + monogram in front of it as
+  // the focal point. The halves slide apart + fade as the camera crosses
+  // (r2WallOpen, updated per-frame beside the portal — see below).
+  // The chandelier stays in front (z -43.6). The old trio asset
+  // (assets/r2_curtain_stage.webp) is now UNUSED.
+  const r2WallL = addPlane(m2Group, 'assets/finale_curtain_wall.webp', 6.3, 11.0, -3.15, 1.7, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, opacity: 0.95, renderOrder: 3, uv: { rx: 0.5, ox: 0, ry: 1, oy: 0 } });
+  const r2WallR = addPlane(m2Group, 'assets/finale_curtain_wall.webp', 6.3, 11.0, 3.15, 1.7, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, opacity: 0.95, renderOrder: 3, uv: { rx: 0.5, ox: 0.5, ry: 1, oy: 0 } });
   // rev(r22): FULL-WIDTH SCALLOPED PELMET — replaces the r4 valance. [SUPERSEDED
   // by rev(r24) below: the canvas pelmet is DELETED, the photo swag is used.]
   // The r21 UV crop fixed what each panel SHOWED, but the composition still
@@ -1524,7 +1562,8 @@
   // texture before upload (diffusion fill, 6 iterations, verified clean
   // in the preview render); the white background was cut to transparency.
   // Geometry (6.0x2.6 at (0, 5.3, -43.9)), z, renderOrder unchanged.
-  addPlane(m2Group, drapeTex, 6.0, 2.6, 0, 5.3, -43.9, { rotY: 0, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 1, ox: 0, ry: 0.541, oy: 0.459 } });
+  // (rev r25: the photo pelmet is DELETED — the full wall texture above
+  // carries its own swag, so there is no separate pelmet plane any more.)
   makeChandelier(m2Group, 0.0, 5.6, -43.6, 0.95);
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
@@ -1579,21 +1618,29 @@
   finalePool.renderOrder = 3;
   finaleGroup.add(finalePool);
 
-  // rev(r24): CURTAIN BACKDROP behind the finale group (item 6). The
-  // user's full draped backdrop photo (assets/finale_curtain_backdrop.webp,
-  // 1000x1000) with the white background cut to transparency and darkened
-  // x0.45 to the finale's dark maroon (#2A100F). Plane 6.0x7.4 at local
-  // (0, -0.30, -2.0) — 2 units behind the card, so it frames the card
-  // (3.40x4.53) and its gold backing (3.64x4.77) with ~1.1 of curtain on
-  // each side and a swag above; the pooling bottom dips just below the
-  // pool disc (y -3.76) and reads as fabric pooling onto the floor. It is
-  // a cutout (alphaTest 0.06), not a full rectangle — the dome's starfield
-  // still shows through around it — and it rides the finale's floatFade
-  // (registered below) so it appears and leaves with the group. fog:false
-  // like the dome (the backdrop is environment, not a fading moment).
-  // renderOrder 4: behind card (7), backing (6), florals (5), in front
-  // of dome/pool (3). User uploads the file.
-  const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_backdrop.webp', 6.0, 7.4, 0.0, -0.30, -2.0, {
+  // rev(r25): FINALE BACK WALL — the drapery IS the room's back wall
+  // (item 4). The r24 backdrop (6.0x7.4 plane at local z -2.0) is DELETED
+  // — it read as a picture hanging on the wall, and it was effectively
+  // invisible: the mesh renders fine (visible, opacity 1, texture loaded,
+  // fade op 1 — verified by a live diagnostic), but the texture's top 12%
+  // is fully transparent (the curtain photo's top never reaches the
+  // frame's top edge) and that top strip is the ONLY part of the plane not
+  // covered by the finale group (card, gold backing, florals, swans) — so
+  // the fabric-bearing middle/bottom was entirely hidden behind the group
+  // and the exposed top strip was transparent. Not a z / renderOrder /
+  // fade / dome / pool bug: the plane was simply too small and its
+  // texture too empty at the top. The replacement is the full wall:
+  // 12.6 wide x 11.0 high (x -6.3..6.3, y -3.8..7.2, floor to ceiling)
+  // at local z -4.0 (world -67.0, the room's end wall), using the solid
+  // wall texture (assets/finale_curtain_wall.webp, 937x818, alpha 100% —
+  // the transparent margins filled by a smooth blur, so the whole
+  // rectangle is fabric). It extends far beyond the group on all sides,
+  // so it reads as the room's back wall, not a picture — no visible
+  // picture edges in the frame; its edges meet the side walls / floor /
+  // ceiling. The group stays in front of it. It still rides the finale's
+  // floatFade (registered below). The old asset
+  // (assets/finale_curtain_backdrop.webp) is now UNUSED.
+  const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_wall.webp', 12.6, 11.0, 0.0, 1.7, -4.0, {
     transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
   });
 
@@ -2574,6 +2621,16 @@
     portalCurtainR.position.x =  (2.2 + portalOpen * 5.6);
     portalCurtainMatL.opacity = portalCurtainMatR.opacity = Math.max(0.0, 0.96 * (1 - portalOpen));
     portalCurtainL.visible = portalCurtainR.visible = portalOpen < 0.99;
+    // rev(r25): R2 back-wall drape parts like the portal so the camera can
+    // cross z -44 (the closing->finale path crosses at x ~0.02, t ~65).
+    // Closed (open 0) at the calendar/closing dwells — a continuous drape,
+    // no gap. Fully parted + faded once past the wall; the camera never
+    // looks back, so the halves stay hidden behind the side walls.
+    const r2WallOpen = smoothstep(-40.0, -44.5, pose.z);
+    r2WallL.position.x = -(3.15 + r2WallOpen * 5.5);
+    r2WallR.position.x =  (3.15 + r2WallOpen * 5.5);
+    r2WallL.material.opacity = r2WallR.material.opacity = Math.max(0.0, 0.95 * (1 - r2WallOpen));
+    r2WallL.visible = r2WallR.visible = r2WallOpen < 0.99;
     starryDome.material.opacity = smoothstep(-44.0, -50.0, pose.z);
     starryDome.visible = starryDome.material.opacity > 0.01;
     finalePoolMat.opacity = 0.92 * starryDome.material.opacity;
