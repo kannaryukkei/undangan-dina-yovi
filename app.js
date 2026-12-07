@@ -1855,6 +1855,26 @@
   // arch top is identical in world coords for both drapes.
   const finalePortalR = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), finalePortalMatR);
   finalePortalR.position.set(2.2, 0.5, -52.02); finalePortalR.renderOrder = 4; m2Group.add(finalePortalR);
+  // rev(r43): 4-LAYER PORTAL (user: "main layer aja" — aligning 2 drapes
+  // kept failing after R40/R41/R42, so split them). The OVERALL drapes
+  // above never change shape: they are the unified arch frame (one
+  // symmetric R42 arch, with a doorway HOLE cut at the bottom centre —
+  // see r43/process_r43_portal.py; pending upload, same repo paths).
+  // The OPENING drapes below fill that hole when closed and PART when
+  // the portal opens (per-frame, beside finalePortalOpen). They reuse
+  // the SAME two texture files (no new upload) via addPlane's uv crop:
+  // a solid-fabric region (rows 600..1019, 100% fabric, mean alpha 255)
+  // so they read as the same velvet. Each is 2.6x10.0 @ x -/+0.9, y
+  // -1.3, so together they cover the hole (world x -1.6..1.6, y
+  // -6.3..3.0) with margin; their top/side edges hide behind the
+  // overall fabric. z-staggered -52.10/-52.12 (0.02, like the overall
+  // pair) to avoid a coplanar tie where they overlap in the centre;
+  // renderOrder 3 so the overall drapes (renderOrder 4) draw over them.
+  // Missing texture: loadTex's error still counts toward the loader, so
+  // the door is never blocked; a not-yet-uploaded file leaves the mesh
+  // sampling the (still valid) R42 texture, never a black quad.
+  const finalePortalOpenL = addPlane(m2Group, portalVeilTexL, 2.6, 10.0, -0.9, -1.3, -52.10, { uv: { rx: 0.210, ry: 0.411, ox: 0.208, oy: 0.0 }, alphaTest: 0.06, depthWrite: true, fog: false, renderOrder: 3, opacity: 0.96, side: THREE.DoubleSide });
+  const finalePortalOpenR = addPlane(m2Group, portalVeilTexR, 2.6, 10.0, 0.9, -1.3, -52.12, { uv: { rx: 0.210, ry: 0.411, ox: 0.583, oy: 0.0 }, alphaTest: 0.06, depthWrite: true, fog: false, renderOrder: 3, opacity: 0.96, side: THREE.DoubleSide });
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   // rev(r22): finale moved -55.0 -> -63.0 — the room is 8 units longer, so
@@ -2225,7 +2245,7 @@
     { t: 56.0, x:  1.89, y:  0.18, z: -32.61, lx:  3.25, ly:  0.27, lz: -37.0, door: 1.0, stationId: 'wing-resepsi' },
     { t: 57.4, x: -1.35, y:  0.15, z: -31.80, lx: -3.45, ly:  0.10, lz: -37.1, door: 1.0, stationId: 'wing-tandakasih' },
     { t: 61.4, x: -1.35, y:  0.15, z: -31.80, lx: -3.45, ly:  0.10, lz: -37.1, door: 1.0, stationId: 'wing-tandakasih' },
-    { t: 62.4, x: -2.75, y:  0.22, z: -36.40, lx: -0.60, ly:  0.22, lz: -43.5, door: 1.0, stationId: 'closing-mirror' },
+    { t: 62.4, x: -0.75, y:  0.22, z: -36.40, lx: -0.60, ly:  0.22, lz: -43.5, door: 1.0, stationId: 'closing-mirror' }, // rev(r43): x -2.75 -> -0.75 — the off-axis approach made the LEFT drape ~4.8% closer, so it read ~40px TALLER by perspective (the 'left taller' the user sees); the arch itself was already symmetric (R42). Centring the approach (smooth interp between the Kasih station x -1.35 and the closing dwell x 0.0) drops the tilt to ~1.3%, so the unified arch reads as one arch. R29 closing->finale path (t 64.5+) untouched.
     { t: 63.6, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
     { t: 70.0, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
     // rev(r26): closing -> finale RETIMED (item 2). The 9.0s journey
@@ -2264,6 +2284,33 @@
     { t: 81.0, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' },
     { t: 82.0, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' }
   ];
+
+  // rev(r43): COVER FULL-BLEED — aspect-adaptive intro camera. R41 set
+  // the intro camera to z 14.5 calibrated for a 390x844 phone (aspect
+  // 0.462): at FOV 64 (R1, t<=22.6) the door (4.96 wide @ z 6.0) then
+  // fills the width (visible width 4.91). But the user's phone is WIDER
+  // (their screenshot is 541x972, aspect 0.557): the visible width there
+  // is 5.92, so the door fills only 84% and a cream border (~8% each
+  // side, top/bottom) shows around it — the R42 envelope/header
+  // enlargement could not fix a 3D-camera margin. Fix: compute the intro
+  // z from the live canvas aspect so the door fills the width on ANY
+  // portrait aspect (2% overshoot so no 1px sliver remains).
+  // z = 6.0 + 4.96 / (1.02 * 2 * tan(32deg) * aspect). At aspect 0.462
+  // -> z 14.42 (as R41); at 0.557 -> z 12.99. Clamped to [12.0, 16.0]
+  // so a very wide or narrow viewport cannot push the camera into the
+  // door or out of the room. The t 0.0 keyframe AND the intro-door
+  // station pos are both overridden (the sampler reads the keyframes;
+  // the station pos is the dwell pose). The t 1.6 dolly (z 7.4) is
+  // untouched, so the dolly is just shorter on wide phones. This runs
+  // once at init (camera.aspect is set by resize() above); a later
+  // rotation cannot reopen a margin at t 0.0 because the tour has
+  // already left the intro.
+  const INTRO_DOOR_Z = 6.0, INTRO_DOOR_W = 4.96;
+  const introAspect = camera.aspect || (9 / 16);
+  const introZ = Math.max(12.0, Math.min(16.0, INTRO_DOOR_Z + INTRO_DOOR_W / (1.02 * 2 * Math.tan(32 * Math.PI / 180) * introAspect)));
+  KEYFRAMES[0].z = introZ;
+  const introDoorStation = STATIONS.find(s => s.id === 'intro-door');
+  if (introDoorStation) introDoorStation.pos[2] = introZ;
 
   function smoothstep(e0, e1, x) {
     const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
@@ -3099,10 +3146,21 @@
     // DELETED with the wall — the camera crosses z -44 through open
     // space now.)
     const finalePortalOpen = smoothstep(-46.0, -52.0, pose.z);
+    // rev(r43): 4-LAYER PORTAL — the OVERALL drapes (unified arch frame)
+    // and the OPENING drapes (hole fillers) BOTH part + fade. The overall
+    // pair keeps the R42 slide/fade so the doorway fully clears AND the
+    // portal still opens on the R42 textures (no hole yet) before the R43
+    // textures are uploaded; the opening pair parts through the hole, so
+    // the doorway reads as opening from the centre. When closed
+    // (open = 0) nothing moves, so the top is the one symmetric arch.
     finalePortalL.position.x = -(2.2 + finalePortalOpen * 5.6);
     finalePortalR.position.x =  (2.2 + finalePortalOpen * 5.6);
     finalePortalMatL.opacity = finalePortalMatR.opacity = Math.max(0.0, 0.96 * (1 - finalePortalOpen));
     finalePortalL.visible = finalePortalR.visible = finalePortalOpen < 0.99;
+    finalePortalOpenL.position.x = -(0.9 + finalePortalOpen * 5.6);
+    finalePortalOpenR.position.x =  (0.9 + finalePortalOpen * 5.6);
+    finalePortalOpenL.material.opacity = finalePortalOpenR.material.opacity = Math.max(0.0, 0.96 * (1 - finalePortalOpen));
+    finalePortalOpenL.visible = finalePortalOpenR.visible = finalePortalOpen < 0.99;
     starryDome.material.opacity = smoothstep(-44.0, -50.0, pose.z);
     starryDome.visible = starryDome.material.opacity > 0.01;
     finalePoolMat.opacity = 0.92 * starryDome.material.opacity;
