@@ -173,7 +173,11 @@ html, body {
 }
 
 #door-monogram {
-  /* rev(r16): monogram is styled text now (DZ) — see .mono below. */
+  /* rev(r20b): monogram is the polished gold DZ image now (809x530,
+     1.53:1 wide) — 66px wide keeps the old text height (~44px). */
+  display: block;
+  width: 66px;
+  height: auto;
   margin: 0 auto 4px;
   opacity: 0.95;
 }
@@ -485,8 +489,9 @@ html, body {
 }
 
 .bubble-monogram {
+  /* rev(r20b): height auto — the gold DZ image is 809x530 (1.53:1 wide). */
   width: 48px;
-  height: 48px;
+  height: auto;
   object-fit: contain;
   opacity: 0.90;
   flex-shrink: 0;
@@ -650,7 +655,14 @@ html, body {
 .mono-espresso .mono-d { font-size: 44px; }
 .mono-espresso .mono-z { font-size: 37px; }
 
-.end-mono { margin: 2px auto 10px; }
+.end-mono {
+  /* rev(r20b): monogram is the polished gold DZ image now (809x530,
+     1.53:1 wide) — 82px wide keeps the old text height (~54px). */
+  display: block;
+  width: 82px;
+  height: auto;
+  margin: 2px auto 10px;
+}
 
 .end-summary-card {
   position: relative;
@@ -1550,7 +1562,7 @@ html, body {
 .bubble-monogram {
   display: none;
   width: 34px;
-  height: 34px;
+  height: auto;
 }
 
 .bubble-role-badge[hidden] {

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const TOTAL_DURATION = 70.0;
+  const TOTAL_DURATION = 73.0; // rev(r21): closing->finale +3.0s (longer hold + curved drift)
   const WEDDING_TARGET_MS = new Date('2027-08-14T15:00:00+07:00').getTime();
   const VISIT_KEY = 'dina_zulfan_visited_v1';
   const WISHES_KEY = 'dina_zulfan_wishes_v1';
@@ -150,9 +150,11 @@
     // the tour (+2s after the cal leave, +2s more after the Kasih leave),
     // so each station keeps the mood it had (49.0 -> 51.0, 58.0 -> 62.0,
     // 66.0 -> 70.0 = new TOTAL_DURATION).
+    // rev(r21): closing->finale +3.0s — finale stop 62.0 -> 65.0, end stop
+    // 70.0 -> 73.0 = new TOTAL_DURATION.
     { t: 51.0, fog: '#362E26', bg: '#29221C', wall: '#5A4A3A', floor: '#4C3A2C', ceil: '#42362D', glow: '#D9F0C7', dark: 0.88 },
-    { t: 62.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 },
-    { t: 70.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 }
+    { t: 65.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 },
+    { t: 73.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 }
   ].map(c => ({
     t: c.t,
     fog: new THREE.Color(c.fog),
@@ -314,6 +316,19 @@
       fog
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    // rev(r21): optional UV crop { rx, ry, ox, oy } — shows a sub-rectangle
+    // of the texture (u' = ox + u*rx, v' = oy + v*ry) so one drape texture
+    // can dress panels of different aspects without squashing the folds.
+    if (options.uv) {
+      const uvR = options.uv;
+      const rx = uvR.rx != null ? uvR.rx : 1, ry = uvR.ry != null ? uvR.ry : 1;
+      const ox = uvR.ox != null ? uvR.ox : 0, oy = uvR.oy != null ? uvR.oy : 0;
+      const uvAttr = mesh.geometry.attributes.uv;
+      for (let i = 0; i < uvAttr.count; i++) {
+        uvAttr.setXY(i, ox + uvAttr.getX(i) * rx, oy + uvAttr.getY(i) * ry);
+      }
+      uvAttr.needsUpdate = true;
+    }
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotY;
     mesh.rotation.x = rotX;
@@ -770,7 +785,11 @@
   // to the bride/groom -- seen in frame, instead of a time window that
   // finished before the camera arrived. No dimming (M1 -- the dimming
   // applies to Room 2 only).
-  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], new THREE.Vector3(-1.1, 0.70, -1.0), false, { group: 'qs', timeEnv: [3.9, 4.9, 7.1, 8.1] });
+  // rev(r21): QS fade-in earlier + hold longer — the verse and mirror were
+  // appearing slightly too late (in-ramp finished 0.7s after the camera
+  // arrived); now the in-ramp completes 0.1s after arrival and the hold
+  // runs to the longer dwell end (9.2).
+  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], new THREE.Vector3(-1.1, 0.70, -1.0), false, { group: 'qs', timeEnv: [3.3, 4.3, 8.5, 9.5] });
 
   // Right Wing Conservatory: Limestone Akad Pedestal
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
@@ -1000,7 +1019,10 @@
   // Round-2: the backdrop pillar behind the calendar is GONE — the calendar is
   // now fully transparent against the dark room/fog. A subtle text shadow in
   // the calendar draw function (below) keeps the white/gold glyphs readable.
-  const calMonogram = addPlane(m2Group, 'assets/monogram_dz_gold.png', 1.24, 1.18, 0.0, 2.38, -35.80, { alphaTest: 0.05, depthWrite: false, renderOrder: 12 });
+  // rev(r20b): plane 1.24x1.18 -> 1.24x0.81 — the polished gold DZ image is
+  // 809x530 (1.53:1 wide), so the old near-square plane would squash it.
+  // y 2.38 -> 2.30 keeps its bottom just above the calendar top.
+  const calMonogram = addPlane(m2Group, 'assets/monogram_dz_gold.png', 1.24, 0.81, 0.0, 2.30, -35.80, { alphaTest: 0.05, depthWrite: false, renderOrder: 12 });
   let calAnimPhase = 0;
   const calendarMirrorCue = solidifyCard(makeTextPlane(m2Group, 1280, 1460, 3.32, 3.78, 0.0, -0.02, -35.90, 0, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
@@ -1148,26 +1170,29 @@
   // the font size. Safe with the OLD image too: on the dark oval the
   // near-black outline blends into the ground and the light fill still
   // reads. Colours, wording, fonts and sizes unchanged.
-  const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.30, -37.1, 0.34, (ctx, w, h) => {
+  const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, -0.05, -37.1, 0.34, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    const kicker = fpx(w, 'kicker'), body = fpx(w, 'body'),
-      sub = fpx(w, 'sub'), dataLg = fpx(w, 'dataLg'), bodyLH = flh(body);
-    // rev(r10): the R8 black outline is REMOVED -- the user (phone) says
-    // it looks ugly. The text now reads by COLOUR: dark maroon/bronze on
-    // the light-silver plaque (user upload 03e0baba), no stroke, no shadow.
+    // rev(r21): local sizes (TYPE is global — do not touch it). The plaque
+    // text was too small and the spacing asymmetric/spacey (171px hole
+    // between the body and BANK MANDIRI; block sat 90px high on the
+    // plaque with ~365px dead silver below). Baselines solved from
+    // measured ink boxes: uniform ~62px ink gaps, block ink-centred at
+    // canvas y 650; plane y -0.05 = plaque centre. Colours, wording and
+    // order unchanged; no outline (rev(r10) removal stands).
+    const kicker = 48, body = 52, sub = 56, dataLg = 96, bodyLH = Math.round(body * 1.35);
     const put = (s, x, y, size) => {
       ctx.fillText(s, x, y);
     };
     ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
-    put('T A N D A  K A S I H', w / 2, 290, kicker);
+    put('T A N D A  K A S I H', w / 2, 403, kicker);
     ctx.fillStyle = '#2A100F'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 385, w * 0.72, bodyLH);
+    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 504, w * 0.78, bodyLH);
     ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    put('BANK MANDIRI', w / 2, 650, sub);
+    put('BANK MANDIRI', w / 2, 673, sub);
     ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
-    put('1410019016658', w / 2, 770, dataLg);
+    put('1410019016658', w / 2, 801, dataLg);
     ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    put('FITRIA SURYA MADINA NASUTION', w / 2, 855, sub);
+    put('FITRIA SURYA MADINA NASUTION', w / 2, 927, sub);
   }), 6);
   let copyBtnLabel = 'SALIN REKENING';
   // rev(r4): the button plane moves -3.45 -> -3.37 (RIGHT, not left). The
@@ -1313,7 +1338,11 @@
   }), 7);
   // rev(r3): closing mirror rides the distance fade (anchor: the closing
   // dwell camera pose).
-  registerFloatFade(closingMirrorGroup.children, new THREE.Vector3(0.0, 0.28, -39.2), true, { group: 'closing', timeEnv: [55.3, 56.3, 59.9, 60.9] });
+  // rev(r21): the closing (doa + ucapan) no longer fades out on a timer —
+  // the out window is pushed past the tour end, so the mirror holds fully
+  // while the camera faces it and only dissolves as the camera drifts away
+  // (distOutFar 3.0 widens the distance dissolve from 0.9 to 3.0 units).
+  registerFloatFade(closingMirrorGroup.children, new THREE.Vector3(0.0, 0.28, -39.2), true, { group: 'closing', timeEnv: [55.3, 56.3, 99.0, 99.5], distOutFar: 3.0 });
   // rev(r3): FAR-END BACKDROP -- with the fades, the rearmost background of
   // Room 2 read empty. Two tall draped curtain panels (the same drape fabric
   // as the entrance archway) flank the closing mirror at z -44, framing it
@@ -1325,15 +1354,27 @@
   // threaded the gap 0.33 from the right curtain). Permanent
   // architecture: unfaded, in the maroon/gold palette, subtle -- a backdrop,
   // not a new moment.
-  addPlane(m2Group, 'assets/m2_portal_curtains.png', 3.3, 8.5, -4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3 });
-  addPlane(m2Group, 'assets/m2_portal_curtains.png', 3.3, 8.5, 4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3 });
+  // rev(r21): the far-end trio was mapping the WHOLE 16:9 tied-back-pair
+  // texture onto every panel — each 3.3x8.5 side panel showed BOTH curtains
+  // squashed 4.6x with a see-through slit down its middle, and the valance
+  // showed the whole pair squashed flat: the "pasted-on" look at the
+  // calendar station. Now each panel crops to the drape it is: side panels
+  // show ONE curtain each (measured opaque spans 0-370px and 823-1199px of
+  // 1200px: left u 0-0.31, right u 0.69-1.0). Geometry, positions, tint and
+  // fog behaviour unchanged; the entrance archway (correct aspect) is untouched.
+  const drapeTex = loadTex('assets/m2_portal_curtains.png');
+  addPlane(m2Group, drapeTex, 3.3, 8.5, -4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.31, ox: 0 } });
+  addPlane(m2Group, drapeTex, 3.3, 8.5, 4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.31, ox: 0.69 } });
   // rev(r4): CENTRE BACKDROP -- the two side curtains (r3) left the middle
   // of the far end bare, and the user still reads it as empty. A wide
   // draped valance ties the sides together across the top centre, above
   // the closing mirror, and a chandelier hangs in the upper centre in
   // front of it. Permanent architecture: unfaded, maroon/gold palette, a
   // backdrop -- not a new moment.
-  addPlane(m2Group, 'assets/m2_portal_curtains.png', 7.0, 2.6, 0.0, 4.9, -44.2, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3 });
+  // rev(r21): valance crops to the curtain tops (v 0.62-1.0) — a proper
+  // pelmet with vertical folds; its transparent centre sits behind the
+  // closing mirror and the chandelier, as a real valance gap would.
+  addPlane(m2Group, drapeTex, 7.0, 2.6, 0.0, 4.9, -44.2, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { ry: 0.38, oy: 0.62 } });
   makeChandelier(m2Group, 0.0, 5.6, -43.6, 0.95);
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -55.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
@@ -1416,7 +1457,7 @@
   // rev(r7): finale exit 63.8-64.5 -> 63.9-64.5 (0.7s -> 0.6s), the same
   // small step as the distance fade-out band; the card is still fully
   // gone 1.5s before the tour ends, so no pop at the end-sheet transition.
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -47.2), true, { group: 'finale', timeOut: { t0: 67.9, t1: 68.5 }, timeEnv: [62.7, 63.7, 66.5, 67.5] });
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -47.2), true, { group: 'finale', timeOut: { t0: 70.9, t1: 71.5 }, timeEnv: [65.7, 66.7, 69.5, 70.5] });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
@@ -1505,7 +1546,7 @@
   const BELL_BODY_HH = (170 / 600) * bellH / 2;   // ~0.187 world
 
   // =========================================================================
-  // 7. 66.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!)
+  // 7. 73.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!)
   // =========================================================================
   const STATIONS = [
     { id: 'intro-door',          tStart:  0.0, tEnd:  2.5, tDwell:  0.5, label: 'Pintu Utama',          pos: [0.0, 0.0, 14.2],      look: [0.0, 0.0, -10.0] },
@@ -1519,9 +1560,9 @@
     { id: 'wing-savedate',       tStart: 37.0, tEnd: 43.0, tDwell: 38.8, label: 'Save The Date · 14 Ags', pos: [0.0, 0.15, -30.0], look: [0.0, 0.10, -35.9] },
     { id: 'wing-resepsi',        tStart: 43.0, tEnd: 48.5, tDwell: 44.6, label: 'Resepsi · OLA SPACE',  pos: [1.89, 0.18, -32.61],  look: [3.25, 0.27, -37.0] }, // rev(r11): dolly in -- was 6.09 units from the plaque, now 4.6 (plaque ~63% -> ~82% of frame width); look recentred on the plaque+button group centre
     { id: 'wing-tandakasih',     tStart: 48.5, tEnd: 54.0, tDwell: 50.2, label: 'Tanda Kasih Mandiri',  pos: [-1.35, 0.15, -31.8], look: [-3.45, 0.10, -37.1] },
-    { id: 'closing-mirror',      tStart: 54.0, tEnd: 61.5, tDwell: 56.5, label: 'Cermin Terima Kasih',  pos: [0.0, 0.28, -39.2],   look: [0.0, 0.25, -45.2] },
-    { id: 'finale-starry',       tStart: 61.5, tEnd: 67.5, tDwell: 64.5, label: 'Starry Sanctuary',     pos: [0.0, -0.05, -47.2],  look: [0.0, -0.25, -55.0] },
-    { id: 'outro-endsheet',      tStart: 67.5, tEnd: 70.0, tDwell: 69.0, label: 'Folio & RSVP',         pos: [0.0, 1.30, -46.8],   look: [0.0, 1.00, -55.0] }
+    { id: 'closing-mirror',      tStart: 54.0, tEnd: 64.5, tDwell: 56.5, label: 'Cermin Terima Kasih',  pos: [0.0, 0.28, -39.2],   look: [0.0, 0.25, -45.2] },
+    { id: 'finale-starry',       tStart: 64.5, tEnd: 70.5, tDwell: 67.0, label: 'Starry Sanctuary',     pos: [0.0, -0.05, -47.2],  look: [0.0, -0.25, -55.0] },
+    { id: 'outro-endsheet',      tStart: 70.5, tEnd: 73.0, tDwell: 72.0, label: 'Folio & RSVP',         pos: [0.0, 1.30, -46.8],   look: [0.0, 1.00, -55.0] }
   ];
 
   const KEYFRAMES = [
@@ -1529,7 +1570,9 @@
     { t:  1.6, x:  0.00, y:  0.20, z:   7.40, lx:  0.00, ly:  0.40, lz: -10.0, door: 1.0, stationId: 'intro-door' },
     { t:  2.5, x:  0.00, y:  0.55, z:   3.20, lx:  0.00, ly:  0.65, lz:  -4.0, door: 1.0, stationId: 'intro-door' },
     { t:  4.2, x: -1.10, y:  0.70, z:  -1.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
-    { t:  7.8, x: -1.10, y:  0.70, z:  -1.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
+    // rev(r21): QS dwell 4.2-7.8 -> 4.2-9.2 (+1.4s — the pause was too fast
+    // to read the verse); the glide to the bride/groom absorbs it (9.2->10.4).
+    { t:  9.2, x: -1.10, y:  0.70, z:  -1.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
     { t: 10.4, x:  0.00, y:  0.25, z:  -3.85, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 11.8, x:  0.00, y:  0.25, z:  -3.85, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 13.0, x:  2.20, y:  0.30, z:  -7.60, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
@@ -1552,21 +1595,21 @@
     { t: 53.4, x: -1.35, y:  0.15, z: -31.80, lx: -3.45, ly:  0.10, lz: -37.1, door: 1.0, stationId: 'wing-tandakasih' },
     { t: 54.4, x: -2.75, y:  0.22, z: -36.40, lx: -0.60, ly:  0.22, lz: -43.5, door: 1.0, stationId: 'closing-mirror' },
     { t: 55.6, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
-    { t: 60.6, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
-    // rev(r10): this waypoint is the doorway through the R2 end curtains
-    // (gap x -3..3 at z -44) -- its old x 2.95 threaded the gap 0.33 from
-    // the right curtain's inner edge and crossed the mirror plane 0.35
-    // from the mirror's right edge at ~5.5 u/s, which the phone read as
-    // the camera passing THROUGH the wall into the finale. Now x 0.0:
-    // straight down the centre of the gap, 3.0 clear of each curtain.
-    // The mirror it crosses is already fully faded (invisible) by then,
-    // so nothing is seen being clipped. Look target unchanged -- the
-    // slight rightward glance keeps the swoop's feel in the view.
-    { t: 61.8, x:  0.00, y:  0.10, z: -45.10, lx:  0.60, ly: -0.10, lz: -53.5, door: 1.0, stationId: 'finale-starry' },
-    { t: 63.0, x:  0.00, y: -0.05, z: -47.20, lx:  0.00, ly: -0.25, lz: -55.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 67.2, x:  0.00, y: -0.05, z: -47.20, lx:  0.00, ly: -0.25, lz: -55.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 69.0, x:  0.00, y:  1.30, z: -46.80, lx:  0.00, ly:  1.00, lz: -55.0, door: 1.0, stationId: 'outro-endsheet' },
-    { t: 70.0, x:  0.00, y:  1.30, z: -46.80, lx:  0.00, ly:  1.00, lz: -55.0, door: 1.0, stationId: 'outro-endsheet' }
+    { t: 62.0, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
+    // rev(r21): closing -> finale is no longer a straight dash. The camera
+    // holds the closing mirror 1.4s longer, then drifts to the finale on a
+    // gentle S-curve (left + up, then right + down) through the R2 end
+    // curtain gap (x -3..3 at z -44) — both waypoints stay 2+ clear of
+    // each curtain. The closing mirror is already fully dissolved by the
+    // distance fade (distOutFar 3.0) before the camera crosses its plane
+    // (z -45.2, ~t 64.6), so nothing is seen being clipped. The look
+    // target pans with the drift, so the view curves too.
+    { t: 63.6, x: -1.20, y:  0.45, z: -42.50, lx: -0.40, ly:  0.10, lz: -50.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 65.0, x:  0.90, y:  0.05, z: -45.60, lx:  0.30, ly: -0.15, lz: -54.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 66.0, x:  0.00, y: -0.05, z: -47.20, lx:  0.00, ly: -0.25, lz: -55.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 70.2, x:  0.00, y: -0.05, z: -47.20, lx:  0.00, ly: -0.25, lz: -55.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 72.0, x:  0.00, y:  1.30, z: -46.80, lx:  0.00, ly:  1.00, lz: -55.0, door: 1.0, stationId: 'outro-endsheet' },
+    { t: 73.0, x:  0.00, y:  1.30, z: -46.80, lx:  0.00, ly:  1.00, lz: -55.0, door: 1.0, stationId: 'outro-endsheet' }
   ];
 
   function smoothstep(e0, e1, x) {
@@ -2189,8 +2232,8 @@
     { key: 'sec-savedate', tStart: 37.0, tEnd: 43.0,  kicker: 'Ruang II · Paviliun Utama',    title: 'Save The Date', body: 'Sabtu, 14 Agustus 2027 · Menuju hari bahagia.', dark: true },
     { key: 'sec-resepsi',  tStart: 43.0, tEnd: 48.5,  kicker: 'Ruang II · Sayap Resepsi',     title: 'OLA SPACE Surabaya', body: 'The GreenLake ClubHouse · 16.30–18.30 WIB.', dark: true },
     { key: 'sec-kasih',    tStart: 48.5, tEnd: 54.0,  kicker: 'Ruang II · Tanda Kasih',       title: 'Bank Mandiri', body: '1410019016658 a.n. Fitria Surya Madina Nasution.', dark: true },
-    { key: 'sec-closing',  tStart: 54.0, tEnd: 61.5,  kicker: 'Ruang II · Cermin Syukur',     title: 'Terima Kasih', body: 'Terima kasih atas doa restu yang tulus dari orang-orang terkasih.', dark: true },
-    { key: 'sec-finale',   tStart: 61.5, tEnd: 67.5,  kicker: 'Finale · Langit Bintang',      title: 'Dina & Zulfan', body: 'Melangkah bersama menuju sakinah, mawaddah, dan rahmah.', dark: true }
+    { key: 'sec-closing',  tStart: 54.0, tEnd: 64.5,  kicker: 'Ruang II · Cermin Syukur',     title: 'Terima Kasih', body: 'Terima kasih atas doa restu yang tulus dari orang-orang terkasih.', dark: true },
+    { key: 'sec-finale',   tStart: 64.5, tEnd: 70.5,  kicker: 'Finale · Langit Bintang',      title: 'Dina & Zulfan', body: 'Melangkah bersama menuju sakinah, mawaddah, dan rahmah.', dark: true }
   ];
 
   let activeBubbleKey = '';
