@@ -1214,14 +1214,68 @@
     ctx.font = '600 ' + body + 'px "Cormorant Garamond", serif';
     drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 620, w * 0.72, bodyLH);
   }), 7);
-  const btnMaps3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.92, 0.48, 3.25, -0.78, -36.85, -0.34, (ctx, w, h) => {
+  // rev(r31) item 6: FRAMELESS in-tour buttons (user: "salin rekening sama
+  // lokasi ini gaperlu make frame ga sih bro? yang kontras dan ada ikon
+  // salin dan lokasi aja? biar lebih clean"). No pill background/border:
+  // the button is ink on its ground — a drawn line icon + bold Cormorant
+  // text + a hairline underline under the text, which
+  // carries the tap affordance (no frame). The plane (hit area), position,
+  // fade wiring and click handling are UNCHANGED; only the canvas drawing
+  // changes. The DOM end-sheet buttons are NOT touched. `icon` is 'copy'
+  // (Kasih) or 'pin' (Resepsi). Font is bumped 1.15x (49 -> 56px on the
+  // 760-wide canvas) so the row still reads clearly without the pill.
+  function drawFramelessButton(ctx, w, h, label, icon, ink = '#2A100F') {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#632C2A'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.roundRect(12, 12, w - 24, h - 24, 80); ctx.fill(); ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const button = fpx(w, 'button');
-    ctx.fillStyle = '#F3EDE0'; ctx.font = '700 ' + button + 'px "Cormorant Garamond", serif';
-    ctx.fillText('📍  LIHAT LOKASI', w / 2, h / 2 + 2);
+    const INK = ink; // dark maroon by default; cream for the Resepsi button,
+    // which hangs below its plaque on the dark wall (see its call below)
+    const button = Math.round(fpx(w, 'button') * 1.15);
+    ctx.fillStyle = INK; ctx.strokeStyle = INK;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = '700 ' + button + 'px "Cormorant Garamond", serif';
+    const textW = ctx.measureText(label).width;
+    const gap = 16, iconW = icon === 'pin' ? 36 : 40;
+    const totalW = iconW + gap + textW;
+    const x0 = (w - totalW) / 2, cy = h / 2 + 2;
+    const ix = x0, tx = x0 + iconW + gap;
+    ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (icon === 'copy') {
+      // two overlapping pages: front rect + back corner (top/right edges
+      // only — the left edge stops at the front rect's top so no stroke
+      // crosses the front page).
+      ctx.beginPath(); ctx.roundRect(ix, cy - 14, 30, 38, 6); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ix + 10, cy - 14); ctx.lineTo(ix + 10, cy - 24);
+      ctx.lineTo(ix + 40, cy - 24); ctx.lineTo(ix + 40, cy + 4);
+      ctx.stroke();
+    } else {
+      // location pin: circle + tip + centre dot.
+      ctx.beginPath(); ctx.arc(ix + 18, cy - 13, 15, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ix + 7, cy - 3); ctx.lineTo(ix + 18, cy + 28);
+      ctx.lineTo(ix + 29, cy - 3);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(ix + 18, cy - 13, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillText(label, tx, cy);
+    // hairline underline under the TEXT only — the tap affordance, no frame.
+    ctx.fillRect(tx, cy + 26, textW, 3);
+  }
+
+  // rev(r31): button SHRUNK 1.92x0.48 -> 1.536x0.384 (0.80x, aspect 4.0 kept,
+  // canvas 760x190 unchanged so the label shrinks proportionally) to match
+  // the Kasih "SALIN REKENING" button, which was shrunk by the same 0.80x
+  // in r29. x 3.25, y -0.78, z -36.85 unchanged; still fully visible.
+  const btnMaps3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.536, 0.384, 3.25, -0.78, -36.85, -0.34, (ctx, w, h) => {
+    // rev(r31) item 6: FRAMELESS — drawn pin icon + text + underline, no
+    // pill. The 📍 emoji is replaced by a drawn pin (one consistent
+    // line-icon style with the copy icon). Ink is CREAM, not dark: this
+    // button hangs BELOW the plaque (plaque bottom -0.32, button top
+    // -0.588), so its ground is the dark corridor wall and dark text
+    // would be unreadable (verified by render). It cannot move onto the
+    // plaque — the address wraps to 3 lines with real Cormorant (bottom
+    // 0.021), leaving only a 0.34-tall empty band for a 0.384-tall button.
+    // Plane 1.536x0.384 @ -0.78 kept.
+    drawFramelessButton(ctx, w, h, 'LIHAT LOKASI', 'pin', '#F3EDE0');
   }), 8);
   // rev(r3): Resepsi plaque + button ride the distance fade (anchor: the
   // resepsi dwell camera pose).
@@ -1259,7 +1313,13 @@
   // the font size. Safe with the OLD image too: on the dark oval the
   // near-black outline blends into the ground and the light fill still
   // reads. Colours, wording, fonts and sizes unchanged.
-  const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.24, -37.1, 0.34, (ctx, w, h) => {
+  // rev(r31): text plane RAISED 0.24 -> 0.54 (and the button -0.84 -> -0.51
+  // below). Measured from the Kasih dwell camera the ink was centred in the
+  // panel but the layout read bottom-heavy: panel top -> ink top 0.144 of
+  // frame height vs button bottom -> bottom ornament only 0.026. Now top
+  // 0.092 / middle 0.037 / bottom 0.086 — the ink+button block is centred
+  // in the flat panel with even margins. Font sizes and wording unchanged.
+  const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.54, -37.1, 0.34, (ctx, w, h) => {
     ctx.textAlign = 'center';
     // rev(r22): the r21 block read TOO LOW on the phone (plane y -0.05 put
     // the ink centre exactly on the plaque centre, and the ~63px gaps felt
@@ -1332,14 +1392,15 @@
   // (0.80x). Bottom edge -0.84-0.175 = -1.015, still clears the bottom
   // scroll ornament (top ~-1.29) by ~0.28. x -3.37, y -0.84, z -36.8
   // unchanged.
-  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.40, 0.35, -3.37, -0.84, -36.8, 0.34, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#632C2A'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.roundRect(12, 12, w - 24, h - 24, 80); ctx.fill(); ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const button = fpx(w, 'button');
-    ctx.fillStyle = '#F3EDE0'; ctx.font = '700 ' + button + 'px "Cormorant Garamond", serif';
-    ctx.fillText(copyBtnLabel, w / 2, h / 2 + 2);
+  // rev(r31): button RAISED -0.84 -> -0.51 with the text above (same layout
+  // fix): button bottom -> ornament is now 0.086 of frame height (was
+  // 0.026) and the ink+button block is centred in the flat panel. Size
+  // 1.40x0.35, x -3.37, z -36.8 unchanged.
+  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.40, 0.35, -3.37, -0.51, -36.8, 0.34, (ctx, w, h) => {
+    // rev(r31) item 6: FRAMELESS — drawn copy icon + dark text + underline,
+    // no pill. The pressed label ('✓ REKENING TERSALIN') still swaps in via
+    // copyBtnLabel and re-centres (measureText). Plane 1.40x0.35 @ -0.51 kept.
+    drawFramelessButton(ctx, w, h, copyBtnLabel, 'copy');
   }), 8);
   // rev(r3): the flat light-silver inner panel is DELETED
   // entirely -- geometry, texture and fade wiring. No background behind the
@@ -1347,70 +1408,15 @@
   // on the light-silver plaque itself -- the user uploaded the edited
   // plaque (03e0baba, oval erased), so the light text + black outline of
   // r8 are both gone; the outline looked ugly on the phone.
-  // rev(r4): the Kasih halo is a REAL RING (5th attempt) -- the r3 donut
-  // failed live (d299a6f8): only a sunburst above the plaque, nothing on
-  // the sides or below. The r3 diagnosis was wrong in detail: the band was
-  // never INSIDE the plaque (it mapped to world radii 1.90-2.30 x 3.16-3.81,
-  // OUTSIDE the 1.625 x 2.70 plaque) -- it was OUTSIDE THE FRAME. At the
-  // dwell the plaque fills ~96% of the portrait frame width (visible
-  // half-width 1.70 at the plaque plane vs plaque half-width 1.625), so a
-  // band 0.3-1.1 proud of the plaque falls outside the frame on the sides
-  // and below, leaving only the top arc visible. The fix is a TIGHTER band
-  // hugging the plaque: bright core at canvas radius 0.62-0.68, i.e. world
-  // radii ~1.74-1.90 x 2.88-3.14, only ~0.1-0.3 proud of the plaque on all
-  // four sides (a canvas circle maps to a plaque-aspect ellipse because
-  // the plane shares the plaque's aspect). It reads as a full ring during
-  // the approach (framing wider) and as the top arc + side slivers at the
-  // dwell; the left arc sits at the frame edge because the plaque's left
-  // edge is only 0.05 from it -- a hard framing limit, not a texture one.
-  // The plane (5.6 x 9.3) stays parallel to the plaque (same rotY 0.34,
-  // centred on it, 0.4 behind it); the ring rides the kasih fade and stays
-  // behind the whole plaque in room space, never on the panel.
-  // rev(r25): halo SHRUNK to match the frame. The plane was 5.24x9.30
-  // (1.72x the plaque) with the bright band at canvas radius 0.62-0.66 —
-  // the glow sprawled far past the plaque and read as "too big". Now
-  // 4.20x7.45 (1.38x the plaque, same 0.563 aspect) with the band moved
-  // out to canvas radius 0.76-0.80, so it still sits just proud of the
-  // plaque (world radii ~1.60-1.68 x 2.83-2.98 vs plaque 1.52 x 2.70) while
-  // the faint outer glow ends at the plane's edge (2.10 x 3.73) instead of
-  // sprawling to 2.62 x 4.65. Opacity 0.72 unchanged.
-  // rev(r29): halo SHRUNK again — plane 4.20x7.45 (1.38x the plaque) ->
-  // 3.50x6.21 (1.15x, same 0.563 aspect), and the gradient re-tuned so the
-  // bright band sits at canvas radius 0.91-0.96 (same world radii
-  // 1.60-1.68 x 2.83-2.98, still just proud of the plaque) with the
-  // falloff compressed to 0.96-1.00. Measured from the Kasih dwell
-  // camera: the old glow's alpha-0.12 contour spanned 109% of the frame
-  // width at 9:16 (133% at 390x844) and the plane edge 117% — the golden
-  // wash filled the screen edge-to-edge, which is what the user saw on
-  // their phone (screenshot: gold bbox 94% wide vs plaque 81%). The
-  // bright band itself was already tight (5-10% proud); the sprawl was
-  // the outer falloff. Now the alpha-0.12 contour spans 96% at 9:16
-  // (117% at 390x844, only 7% beyond the plaque — which itself is 109%
-  // wide there, a hard framing limit) and the plane edge 97%: the glow
-  // ends just past the plaque instead of filling the screen. Opacity
-  // 0.72, centre, rotY, renderOrder unchanged.
-  const kasihRingTex = makeCanvasTex(256, 256, (ctx, w, h) => {
-    const cx = w / 2, cy = h / 2, r = w / 2;
-    const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    gr.addColorStop(0.00, 'rgba(255, 214, 140, 0)');
-    gr.addColorStop(0.88, 'rgba(255, 214, 140, 0)');
-    gr.addColorStop(0.91, 'rgba(255, 214, 140, 0.9)');
-    gr.addColorStop(0.94, 'rgba(255, 214, 140, 1)');
-    gr.addColorStop(0.97, 'rgba(255, 214, 140, 0.5)');
-    gr.addColorStop(0.99, 'rgba(255, 214, 140, 0.12)');
-    gr.addColorStop(1.00, 'rgba(255, 214, 140, 0)');
-    ctx.fillStyle = gr;
-    ctx.fillRect(0, 0, w, h);
-  });
-  const kasihRingMat = new THREE.MeshBasicMaterial({ map: kasihRingTex, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
-  const kasihRing = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 6.21), kasihRingMat);
-  kasihRing.position.set(-3.55, -0.05, -37.7);
-  kasihRing.rotation.y = 0.34;
-  kasihRing.renderOrder = 3;
-  m2Group.add(kasihRing);
+  // rev(r31): the Kasih halo (the gold oval ring light) is DELETED
+  // entirely at the user's request: it read as an ugly gold wash on the phone
+  // (after two shrinks in r25/r29 it still filled the screen). The plaque
+  // now stands alone with no glow behind it; frame, text and button are
+  // unchanged (items 2-3 above). The ring's texture/material/mesh and its
+  // registerFloatFade entry are gone.
   // rev(r3): plaque + text + button + ring ride the distance fade (anchor:
   // the kasih dwell camera pose).
-  registerFloatFade([kasihPlaqueMesh, kasihText.mesh, btnCopy3D.mesh, kasihRing], new THREE.Vector3(-1.35, 0.15, -31.8), true, { group: 'kasih', timeEnv: [49.1, 50.1, 52.7, 53.7] });
+  registerFloatFade([kasihPlaqueMesh, kasihText.mesh, btnCopy3D.mesh], new THREE.Vector3(-1.35, 0.15, -31.8), true, { group: 'kasih', timeEnv: [49.1, 50.1, 52.7, 53.7] });
 
   // ZONE 2C: CLOSING SILVER MIRROR UNDER GREEN GLASS FLOWER LAMP + SHEER LACE CURTAINS (kak_dina Slide 8!)
   const closingMirrorGroup = new THREE.Group();
@@ -1678,9 +1684,9 @@
   // and the exposed top strip was transparent. Not a z / renderOrder /
   // fade / dome / pool bug: the plane was simply too small and its
   // texture too empty at the top. The replacement is the full wall:
-  // 12.6 wide x 9.90 high (x -6.3..6.3, y -3.8..6.10, floor to just above the frame top)
+  // 12.6 wide x 11.0 high (x -6.3..6.3, y -3.8..7.20, floor to ceiling)
   // at local z -4.0 (world -67.0, the room's end wall), using the solid
-  // wall texture (assets/finale_curtain_wall.webp, 937x736 after the r28 bottom crop + r30 side fix,
+  // wall texture (assets/finale_curtain_wall.webp, 937x818 after the r28 bottom crop + r30 side fix + r31 top fix,
   // alpha 100% — the whole rectangle is fabric, see the r28/r30 notes below). It extends far beyond
   // the group on all sides,
   // so it reads as the room's back wall, not a picture — no visible
@@ -1708,7 +1714,27 @@
   // MIRROR-EXTENDED from the sharp fabric just inside (cols 93-186 /
   // 749-842) with a narrow seam-softening blend. Texture stays 937x736,
   // plane unchanged (12.6x9.90 @ y 1.15) — no stretch, full coverage.
-  const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_wall.webp', 12.6, 9.90, 0.0, 1.15, -4.0, {
+  // rev(r31): the TOP is still empty on the phone after the r30 upload.
+  // Measured: the top ~18% of the texture (rows 0-130) is a FLAT DARK
+  // band — mean|dY| 0.50-1.04, mean L 11-18 vs 3.44-6.04 / L 28-37 in the
+  // folds below — and at the dwell the frame-top wall pixel maps to
+  // texture row v=39, so the top ~7% of the frame shows that flat band
+  // (plus the DOM top scrim) and reads as empty. The wall geometry is
+  // fine (top NDC 1.088 at the dwell — the edge is above the frame).
+  // The folds ARE there (mean|dX| 5.6-7.7), just underexposed, so the
+  // band is enhanced in place (gamma 0.72 lift + mild unsharp, feathered
+  // out by row 180) instead of mirrored in: the first mirror attempt put
+  // a symmetric hourglass knot at the top centre, the second a visible
+  // horizontal seam (fold ridges don't line up; phase alignment barely
+  // helped). The texture is also extended upward by mirroring the
+  // enhanced band (exactly continuous seam) to 937x818, so the plane
+  // returns to 12.6x11.0 @ y 1.70 — top exactly at the ceiling (7.20),
+  // bottom at the floor (-3.80), aspect 1.1455 = texture, no stretch.
+  // That also shrinks the transit's empty top (22.4% -> 17.6% at t 63.5,
+  // 11.7% -> 5.1% at t 65.6); it cannot remove it entirely — from far
+  // away the frame top at the wall plane is y~10.8, above any ceiling,
+  // so the early-transit void is corridor geometry, not texture.
+  const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_wall.webp', 12.6, 11.0, 0.0, 1.70, -4.0, {
     transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
   });
 
@@ -1789,8 +1815,8 @@
   ];
   // fix(r2): the kasih sprite is GONE from this list -- it never read as a
   // ring (its bright core was occluded by the plaque from the dwell
-  // camera's angle). The Kasih halo is now a donut ring plane parallel to
-  // the plaque (kasihRing, see the Kasih section).
+  // camera's angle). The Kasih halo (a donut ring plane parallel to
+  // the plaque) was DELETED in rev(r31) at the user's request.
   // rev(mood): every M2 glow rides its moment's fade -- calendar, plaques,
   // closing mirror and finale glows appear with their element and die with
   // it, so the darkened room reads as pools of light instead of empty space.
@@ -2616,10 +2642,24 @@
     storyBubble.style.transform = rm ? 'none' : 'none';
   }
 
+  // rev(r31): the font mix is BY DESIGN — the whole build uses exactly three
+  // families (Cormorant Garamond for body/data, Alex Brush for script display
+  // names, Amiri for the Arabic verse; the DOM uses the same three) and every
+  // canvas text plane is re-baked after document.fonts.ready (dynamicCanvases).
+  // The user asked whether the different styles mean the fonts had not rendered
+  // yet: no — the Kasih screenshot shows real Cormorant (old-style figures,
+  // italic body). The one real gap was the preload list: the italic 500/600
+  // and upright 500 Cormorant faces used by the Kasih intro, the QS verse and
+  // the closing text were never explicitly loaded (they load lazily on first
+  // canvas use), so the fonts.ready redraw could in principle bake before
+  // they arrived. They are now preloaded like the other faces.
   if (document.fonts) {
     Promise.allSettled([
       document.fonts.load('400 84px "Alex Brush"'),
+      document.fonts.load('500 44px "Cormorant Garamond"'),
+      document.fonts.load('500 italic 44px "Cormorant Garamond"'),
       document.fonts.load('600 44px "Cormorant Garamond"'),
+      document.fonts.load('600 italic 44px "Cormorant Garamond"'),
       document.fonts.load('700 44px "Cormorant Garamond"'),
       document.fonts.load('700 76px "Amiri"')
     ]).then(() => document.fonts.ready).then(() => { dynamicCanvases.forEach(fn => fn()); });
