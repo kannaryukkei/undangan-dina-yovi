@@ -1652,9 +1652,9 @@
   // and the exposed top strip was transparent. Not a z / renderOrder /
   // fade / dome / pool bug: the plane was simply too small and its
   // texture too empty at the top. The replacement is the full wall:
-  // 12.6 wide x 11.0 high (x -6.3..6.3, y -3.8..7.2, floor to ceiling)
+  // 12.6 wide x 9.90 high (x -6.3..6.3, y -3.8..6.10, floor to just above the frame top)
   // at local z -4.0 (world -67.0, the room's end wall), using the solid
-  // wall texture (assets/finale_curtain_wall.webp, 937x818, alpha 100% —
+  // wall texture (assets/finale_curtain_wall.webp, 937x736 after the r28 bottom crop, alpha 100% —
   // the transparent margins filled by a smooth blur, so the whole
   // rectangle is fabric). It extends far beyond the group on all sides,
   // so it reads as the room's back wall, not a picture — no visible
@@ -1664,7 +1664,14 @@
   // (registered below) so it is already visible during the transit.
   // The old asset
   // (assets/finale_curtain_backdrop.webp) is now UNUSED.
-  const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_wall.webp', 12.6, 11.0, 0.0, 1.7, -4.0, {
+  // rev(r28): the bottom 10% of the texture (rows 736-818) was blur-fill
+  // (56-92% transparent after the R25 resize, filled with a sigma-25
+  // blur) and read on the phone as a blurry band at the floor. It is
+  // cropped off (texture now 937x736) and the plane is re-fit to the
+  // new aspect (12.6/1.2731 = 9.90) with the bottom fixed at the floor
+  // (y -3.8) — no stretch; the top (6.10) stays above the frame top
+  // (~5.6) at the finale dwell, so no top edge shows.
+  const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_wall.webp', 12.6, 9.90, 0.0, 1.15, -4.0, {
     transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
   });
 
@@ -1690,18 +1697,28 @@
   const finaleFloralL = addPlane(finaleGroup, 'assets/botanical_altar_white.png', 2.20, 3.25, -2.35, groundY(3.25, 0.25), 0.5, { rotY: 0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
   const finaleFloralR = addPlane(finaleGroup, 'assets/botanical_berry_plinth.png', 2.25, 2.88, 2.35, groundY(2.88, 0.25), 0.5, { rotY: -0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
   // rev(r3): the finale group rides the distance fade in (anchor: the finale
-  // dwell camera pose). Its exit is TIME-based: the camera ENDS at the finale
-  // and never leaves, so a distance fade-out never triggers -- the group
-  // fades out during the rise to the outro, as before. The dome
-  // and pool are the environment and never fade.
+  // dwell camera pose). The camera ENDS at the finale and never leaves,
+  // so a distance fade-out never triggers. rev(r28): no time-based exit
+  // either — the group stays at op 1 through the outro until the end
+  // sheet appears at 74.0 (see below). The dome and pool are the
+  // environment and never fade.
   // rev(r22): anchor -47.2 -> -55.2 (new finale dwell pose); in-ramp
   // 70.7-71.7 (arrive 71.0), out-window 74.5-75.5, exit 75.9-76.5 — the
   // card is still fully gone 1.5s before the tour ends, so no pop at the
   // end-sheet transition.
-  // rev(r26): retime -4.0s — in-ramp 66.7-67.7 (arrive 67.0), out-window
-  // 70.5-71.5, exit 71.9-72.5; card still fully gone 1.5s before the tour
-  // ends (74.0).
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeOut: { t0: 71.9, t1: 72.5 }, timeEnv: [66.7, 67.7, 70.5, 71.5] });
+  // rev(r26): retime -4.0s — in-ramp 66.7-67.7 (arrive 67.0).
+  // rev(r28): NO fade-out — out-window 99.0-99.5, no timeOut (the closing
+  // group's pattern). The user asked the finale scene to stay until the
+  // end sheet appears: the old [70.5, 71.5] + {71.9, 72.5} left ~2.5s of
+  // empty maroon gradient + bokeh before t 74.0. Removing the time fade
+  // alone was NOT enough: the outro rise lifts the camera 1.41 units off
+  // the anchor (y -0.05 -> 1.30), and the distance fade (far 0.9 while
+  // leaving, 3.6 otherwise) would still dissolve the group to 0 at ~72.5
+  // and pop the wall back at 73.0. So the group also rides distInFar /
+  // distOutFar 25 — the in-ramp is still time-gated by [66.7, 67.7], so
+  // nothing telegraphs, and op stays ~1.0 through 74.0; the end sheet
+  // covers the scene then.
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeEnv: [66.7, 67.7, 99.0, 99.5], distInFar: 25, distOutFar: 25 });
   // rev(r27): the drape WALL rides its OWN early floatFade, decoupled from
   // the finale group's envelope. The group fades in at [66.7, 67.7] (after
   // the camera arrives at 67.0), so with the wall in the group it was
@@ -1711,11 +1728,14 @@
   // over [62.5, 64.5] — 0.5s after the closing dwell ends, full by the
   // time the finale portal starts parting (~64.3) — with distInFar 25 so
   // the distance fade does not choke it from afar (op 0.71 at 64.3, 0.80
-  // at 64.7, 0.93 at 65.6, 1.0 at arrival). The out-window [70.5, 71.5]
-  // and timeOut {71.9, 72.5} match the group, so the wall still leaves
-  // with the card at the outro. The wall is invisible at the closing
-  // dwell (timeEnv 0) and at every earlier station, so nothing telegraphs.
-  registerFloatFade([finaleCurtainMesh], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finaleWall', timeOut: { t0: 71.9, t1: 72.5 }, timeEnv: [62.5, 64.5, 70.5, 71.5], distInFar: 25 });
+  // at 64.7, 0.93 at 65.6, 1.0 at arrival). rev(r28): the out-window is
+  // now [99.0, 99.5] with no timeOut (same as the group) — the wall
+  // stays with the card until the end sheet at 74.0 — and distOutFar 25
+  // (matching distInFar): the outro rise would otherwise dissolve the
+  // wall to 0 mid-rise (leaving -> far 0.9) and pop it back at 73.0. The
+  // wall is invisible at the closing dwell (timeEnv 0) and at every
+  // earlier station, so nothing telegraphs.
+  registerFloatFade([finaleCurtainMesh], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finaleWall', timeEnv: [62.5, 64.5, 99.0, 99.5], distInFar: 25, distOutFar: 25 });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
