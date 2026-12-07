@@ -1321,7 +1321,18 @@
   // the ornament by ~0.23 world (~165 image px) and the label reads
   // proportional to the frame instead of dominating it. x -3.37 (parallax
   // centring) and z -36.8 unchanged.
-  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.76, 0.44, -3.37, -0.84, -36.8, 0.34, (ctx, w, h) => {
+  // rev(r29): button SHRUNK again — 1.76x0.44 -> 1.40x0.35 (aspect 4.0
+  // kept, canvas 760x190 unchanged so the label shrinks proportionally).
+  // Measured from the Kasih dwell camera: the 1.76 button spans 90% of
+  // the plaque's INNER width on screen (inner 2.13 world; the oblique
+  // view foreshortens the plaque more than the nearer button) — the user
+  // rightly read it as "nearly as wide as the plaque's contents". At
+  // 1.40 it spans 72% of the inner width on screen (0.452 of frame width
+  // at 9:16, 0.550 at 390x844) — clearly narrower, label still legible
+  // (0.80x). Bottom edge -0.84-0.175 = -1.015, still clears the bottom
+  // scroll ornament (top ~-1.29) by ~0.28. x -3.37, y -0.84, z -36.8
+  // unchanged.
+  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.40, 0.35, -3.37, -0.84, -36.8, 0.34, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#632C2A'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.roundRect(12, 12, w - 24, h - 24, 80); ctx.fill(); ctx.stroke();
@@ -1363,21 +1374,36 @@
   // plaque (world radii ~1.60-1.68 x 2.83-2.98 vs plaque 1.52 x 2.70) while
   // the faint outer glow ends at the plane's edge (2.10 x 3.73) instead of
   // sprawling to 2.62 x 4.65. Opacity 0.72 unchanged.
+  // rev(r29): halo SHRUNK again — plane 4.20x7.45 (1.38x the plaque) ->
+  // 3.50x6.21 (1.15x, same 0.563 aspect), and the gradient re-tuned so the
+  // bright band sits at canvas radius 0.91-0.96 (same world radii
+  // 1.60-1.68 x 2.83-2.98, still just proud of the plaque) with the
+  // falloff compressed to 0.96-1.00. Measured from the Kasih dwell
+  // camera: the old glow's alpha-0.12 contour spanned 109% of the frame
+  // width at 9:16 (133% at 390x844) and the plane edge 117% — the golden
+  // wash filled the screen edge-to-edge, which is what the user saw on
+  // their phone (screenshot: gold bbox 94% wide vs plaque 81%). The
+  // bright band itself was already tight (5-10% proud); the sprawl was
+  // the outer falloff. Now the alpha-0.12 contour spans 96% at 9:16
+  // (117% at 390x844, only 7% beyond the plaque — which itself is 109%
+  // wide there, a hard framing limit) and the plane edge 97%: the glow
+  // ends just past the plaque instead of filling the screen. Opacity
+  // 0.72, centre, rotY, renderOrder unchanged.
   const kasihRingTex = makeCanvasTex(256, 256, (ctx, w, h) => {
     const cx = w / 2, cy = h / 2, r = w / 2;
     const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
     gr.addColorStop(0.00, 'rgba(255, 214, 140, 0)');
-    gr.addColorStop(0.70, 'rgba(255, 214, 140, 0)');
-    gr.addColorStop(0.76, 'rgba(255, 214, 140, 0.9)');
-    gr.addColorStop(0.80, 'rgba(255, 214, 140, 1)');
-    gr.addColorStop(0.86, 'rgba(255, 214, 140, 0.5)');
-    gr.addColorStop(0.94, 'rgba(255, 214, 140, 0.12)');
+    gr.addColorStop(0.88, 'rgba(255, 214, 140, 0)');
+    gr.addColorStop(0.91, 'rgba(255, 214, 140, 0.9)');
+    gr.addColorStop(0.94, 'rgba(255, 214, 140, 1)');
+    gr.addColorStop(0.97, 'rgba(255, 214, 140, 0.5)');
+    gr.addColorStop(0.99, 'rgba(255, 214, 140, 0.12)');
     gr.addColorStop(1.00, 'rgba(255, 214, 140, 0)');
     ctx.fillStyle = gr;
     ctx.fillRect(0, 0, w, h);
   });
   const kasihRingMat = new THREE.MeshBasicMaterial({ map: kasihRingTex, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
-  const kasihRing = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 7.45), kasihRingMat);
+  const kasihRing = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 6.21), kasihRingMat);
   kasihRing.position.set(-3.55, -0.05, -37.7);
   kasihRing.rotation.y = 0.34;
   kasihRing.renderOrder = 3;
@@ -1503,7 +1529,7 @@
   // texture, aspect 0.196 vs panel 0.176, ~11% stretch): the outer edge
   // hangs to the floor (y -3.82) and the inner edge to y -2.35, a full
   // tied-back sweep. The gap is now x -1.5..1.5; the closing->finale
-  // path crosses z -44 at x ~0.02 (1.48 clear) and the closing mirror's
+  // path crosses z -44 at x ~-0.09 (1.41 clear) and the closing mirror's
   // visible centre (+/-1.41 on a tall phone) still fits the gap. Pelmet
   // texture, scallops, z, y and the panel tops' tuck unchanged.
   // rev(r24): source texture replaced — the trio is now the tied-back
@@ -1890,11 +1916,24 @@
     // 3.0) before the camera crosses its plane (z -45.2), so nothing is
     // seen being clipped. The look target pans with the drift, so the
     // view curves too. Finale dwell + outro shift -4.0s with the transit.
-    { t: 63.0, x: -0.90, y:  0.40, z: -42.20, lx: -0.30, ly:  0.15, lz: -48.0, door: 1.0, stationId: 'finale-starry' },
+    // rev(r29): closing -> finale STRAIGHTENED (item 2). The S-drift
+    // survived the r26 retime unchanged, so the same 2.0-unit lateral
+    // weave now happens in 5.0s instead of 9.0s — the user felt the road
+    // too winding for the short distance. Lateral x (and the look x,
+    // which pans with the drift) scaled x1/3: -0.90 -> -0.30, 1.10 ->
+    // 0.37, -0.60 -> -0.20, 0.40 -> 0.13; times, z, y and look z
+    // unchanged, so the 5.0s timing, TOTAL_DURATION 74.0 and the arrival
+    // pose are identical. Measured on an exact Catmull-Rom port of
+    // sampleCamera: max|x| 1.107 -> 0.372, peak-to-peak 2.01 -> 0.67,
+    // max heading 38.1 -> 14.7 deg, path length 17.33 -> 16.16 (straight
+    // z run 16.00). The path still crosses the finale portal gap (x
+    // -0.08 at z -52, gap +/-1.5) and passes the chandelier (x +0.12 at
+    // z -49). A gentle sway remains — the road is straighter, not stiff.
+    { t: 63.0, x: -0.30, y:  0.40, z: -42.20, lx: -0.10, ly:  0.15, lz: -48.0, door: 1.0, stationId: 'finale-starry' },
     { t: 63.8, x:  0.00, y:  0.25, z: -44.60, lx:  0.00, ly:  0.10, lz: -51.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 64.7, x:  1.10, y:  0.10, z: -47.60, lx:  0.40, ly: -0.05, lz: -54.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 65.6, x: -0.60, y:  0.00, z: -50.60, lx: -0.20, ly: -0.10, lz: -57.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 66.4, x:  0.40, y: -0.05, z: -53.40, lx:  0.10, ly: -0.15, lz: -60.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 64.7, x:  0.37, y:  0.10, z: -47.60, lx:  0.13, ly: -0.05, lz: -54.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 65.6, x: -0.20, y:  0.00, z: -50.60, lx: -0.07, ly: -0.10, lz: -57.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 66.4, x:  0.13, y: -0.05, z: -53.40, lx:  0.03, ly: -0.15, lz: -60.0, door: 1.0, stationId: 'finale-starry' },
     { t: 67.0, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' },
     { t: 71.2, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' },
     { t: 73.0, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' },
