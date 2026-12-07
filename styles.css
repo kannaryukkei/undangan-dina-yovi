@@ -608,35 +608,22 @@ html, body {
 }
 
 .end-panel {
-  /* rev(r16): transparent scroll wrapper — the card look moved to
-     .end-summary-card / .end-detail-card below. */
+  /* rev(r19): pinned outer wrapper — NO LONGER the scroller. The frame
+     (.end-summary-card) stays fixed and only .end-card-scroll inside it
+     scrolls. */
   position: relative;
   width: 100%;
   max-width: 348px;
   max-height: 92dvh;
-  overflow-y: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   padding: 0;
   background: transparent;
   border: none;
   box-shadow: none;
   text-align: center;
   color: var(--cream);
-  scrollbar-width: thin;
-  scrollbar-color: rgba(194, 162, 101, 0.48) transparent;
-}
-
-.end-panel::-webkit-scrollbar {
-  width: 4px;
-}
-
-.end-panel::-webkit-scrollbar-track {
-  background: transparent;
-  margin: 12px 0;
-}
-
-.end-panel::-webkit-scrollbar-thumb {
-  background: rgba(194, 162, 101, 0.45);
-  border-radius: 99px;
 }
 /* =========================================================================
    rev(r16): QUIET-LUXURY END CARD — monogram, florals, diamonds, CTA.
@@ -667,6 +654,12 @@ html, body {
 
 .end-summary-card {
   position: relative;
+  /* rev(r19): the pinned frame — fills the panel; its border, background
+     and florals stay fixed while .end-card-scroll inside it scrolls. */
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-radius: 24px;
   border: 1px solid rgba(233, 201, 123, 0.55);
@@ -678,6 +671,23 @@ html, body {
   padding: 26px 20px 22px;
   text-align: center;
   color: var(--cream);
+}
+
+/* rev(r19): the pinned card's inner scroll container — the ONLY scroller
+   on the end sheet. The card frame (border, background, florals) stays
+   fixed; this container scrolls. Scrollbar hidden (premium, no bar);
+   content stays scrollable by touch and wheel. */
+.end-card-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.end-card-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .end-summary-card > *:not(.end-floral) {
@@ -1056,17 +1066,12 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(194, 162, 101, 0.35) transparent;
+  /* rev(r19): scrollbar hidden (premium) — still scrollable. */
+  scrollbar-width: none;
 }
 
 .wishes-list::-webkit-scrollbar {
-  width: 3px;
-}
-
-.wishes-list::-webkit-scrollbar-thumb {
-  background: rgba(194, 162, 101, 0.38);
-  border-radius: 99px;
+  display: none;
 }
 
 .wish-item {
@@ -1392,6 +1397,12 @@ html, body {
   padding: 18px 14px 28px;
   background: linear-gradient(170deg, #FAF6EE 0%, #EDE4D3 100%);
   color: var(--espresso);
+  /* rev(r19): scrollbar hidden (premium) — still scrollable. */
+  scrollbar-width: none;
+}
+
+#webgl-fallback::-webkit-scrollbar {
+  display: none;
 }
 
 .fb-card {

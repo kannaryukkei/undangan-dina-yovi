@@ -2017,6 +2017,125 @@
   updateEndCountdown();
   setInterval(updateEndCountdown, 1000);
 
+  // =========================================================================
+  // rev(r19): INERTIAL SMOOTH SCROLL ("agak berat") — end sheet + fallback.
+  // Wheel/trackpad input glides toward its target with exponential
+  // smoothing (time constant ~90 ms), so scrolling feels weighty instead
+  // of stepping. Touch scrolling is NEVER intercepted: there are no touch
+  // listeners that preventDefault — native touch momentum runs untouched,
+  // and a touchstart only cancels an in-flight wheel glide so the two
+  // never fight. Keyboard scrolling also cancels a glide. One shared rAF
+  // loop drives every registered container and stops when idle.
+  // Programmatic scrolls go through the same loop (one animation
+  // authority) instead of native scrollIntoView({smooth}).
+  // =========================================================================
+  const INERTIAL_TAU_MS = 90;        // easing time constant — the "weight"
+  const INERTIAL_SNAP_PX = 0.5;      // settle threshold
+  const INERTIAL_WHEEL_MAX_PX = 240; // per-event wheel-delta clamp
+  // Users who prefer reduced motion get native scrolling, no glide.
+  const INERTIAL_ENABLED = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const inertialState = new Map(); // el -> { target, current, active }
+  let inertialRafId = 0;
+  let inertialLastNow = 0;
+
+  function inertialMaxScroll(el) {
+    return Math.max(0, el.scrollHeight - el.clientHeight);
+  }
+
+  function inertialTick(now) {
+    const dt = Math.min(50, Math.max(1, now - inertialLastNow)); // ms, clamped
+    inertialLastNow = now;
+    const k = 1 - Math.exp(-dt / INERTIAL_TAU_MS);
+    let anyActive = false;
+    inertialState.forEach((st, el) => {
+      if (!st.active) return;
+      if (Math.abs(el.scrollTop - st.current) > 1) {
+        // Something else moved the scroll position mid-glide (touch
+        // momentum, keyboard, layout clamp) — yield: cancel the glide
+        // and re-sync to the live position instead of fighting it.
+        st.active = false;
+        st.target = st.current = el.scrollTop;
+        return;
+      }
+      st.target = Math.max(0, Math.min(inertialMaxScroll(el), st.target)); // re-clamp (layout may have changed)
+      st.current += (st.target - st.current) * k;
+      if (Math.abs(st.target - st.current) < INERTIAL_SNAP_PX) {
+        st.current = st.target;
+        st.active = false;
+      }
+      el.scrollTop = st.current;
+      st.current = el.scrollTop; // adopt the browser-clamped value
+      if (st.active) anyActive = true;
+    });
+    if (anyActive) {
+      inertialRafId = requestAnimationFrame(inertialTick);
+    } else {
+      inertialRafId = 0;
+    }
+  }
+
+  function inertialEnsureLoop() {
+    if (!inertialRafId) {
+      inertialLastNow = performance.now();
+      inertialRafId = requestAnimationFrame(inertialTick);
+    }
+  }
+
+  // Yield to native scrolling (touch / keyboard): stop the glide and
+  // re-sync the target to the live scroll position.
+  function inertialCancel(el) {
+    const st = inertialState.get(el);
+    if (!st) return;
+    st.active = false;
+    st.target = st.current = el.scrollTop;
+  }
+
+  // Programmatic smooth scroll through the same inertial loop.
+  function inertialGlideTo(el, targetTop) {
+    const st = inertialState.get(el);
+    if (!st || !INERTIAL_ENABLED) { el.scrollTop = targetTop; return; } // not registered / reduced motion: direct set
+    st.target = Math.max(0, Math.min(inertialMaxScroll(el), targetTop));
+    st.current = el.scrollTop;
+    st.active = true;
+    inertialEnsureLoop();
+  }
+
+  function attachInertialScroll(el) {
+    if (!el || inertialState.has(el) || !INERTIAL_ENABLED) return;
+    inertialState.set(el, { target: 0, current: 0, active: false });
+    el.addEventListener('wheel', e => {
+      const st = inertialState.get(el);
+      // A nested inertial scroller that already handled this event stopped
+      // propagation, so reaching here means it is ours — or it bubbled up
+      // from a nested scroller that was at its limit (native chaining).
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 16;                    // lines -> px
+      else if (e.deltaMode === 2) dy *= el.clientHeight;  // pages -> px
+      dy = Math.max(-INERTIAL_WHEEL_MAX_PX, Math.min(INERTIAL_WHEEL_MAX_PX, dy));
+      const max = inertialMaxScroll(el);
+      const canScroll = (dy < 0 && el.scrollTop > 0) || (dy > 0 && el.scrollTop < max);
+      if (!canScroll) return; // at the limit: let it bubble (native chaining)
+      e.preventDefault();
+      e.stopPropagation();
+      if (!st.active) { st.target = el.scrollTop; st.current = el.scrollTop; }
+      st.target = Math.max(0, Math.min(max, st.target + dy));
+      st.active = true;
+      inertialEnsureLoop();
+    }, { passive: false });
+    // Touch: never intercepted — just cancel any in-flight wheel glide so
+    // native touch momentum takes over cleanly.
+    el.addEventListener('touchstart', () => inertialCancel(el), { passive: true });
+    // Keyboard scroll keys: same — cancel the glide, let native take over.
+    el.addEventListener('keydown', e => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) inertialCancel(el);
+    });
+  }
+
+  // Attach the inertial treatment to every scrollable surface.
+  attachInertialScroll(document.getElementById('end-card-scroll'));
+  document.querySelectorAll('.wishes-list').forEach(attachInertialScroll);
+  attachInertialScroll(document.getElementById('webgl-fallback'));
+
   // "Lihat Detail Acara" toggles the detail section below the summary card.
   // Default expanded (aria-expanded=true): everything that used to be visible
   // stays visible; collapsing is the guest's choice.
@@ -2036,12 +2155,20 @@
   }
 
   // "Konfirmasi Kehadiran" opens the RSVP form: expand the detail section
-  // if collapsed, scroll the panel to the form, focus the name field.
+  // if collapsed, scroll the pinned card's inner container to the form,
+  // focus the name field.
   const rsvpCta = document.getElementById('btn-rsvp-cta');
   if (rsvpCta) {
     rsvpCta.addEventListener('click', () => {
       setDetailOpen(true);
-      rsvpForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // rev(r19): glide via the inertial loop (one animation authority) —
+      // replaces scrollIntoView({smooth}), which would fight the loop.
+      const scroller = document.getElementById('end-card-scroll');
+      if (scroller && rsvpForm) {
+        const c = scroller.getBoundingClientRect();
+        const r = rsvpForm.getBoundingClientRect();
+        inertialGlideTo(scroller, scroller.scrollTop + (r.top - c.top));
+      }
       rsvpName.focus({ preventScroll: true });
     });
   }

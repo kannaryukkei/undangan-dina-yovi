@@ -128,6 +128,9 @@
             <circle cx="104" cy="46" r="1.6" fill="#C9A25E" />
             <circle cx="72" cy="18" r="1.6" fill="#C9A25E" />
           </svg>
+          <!-- rev(r19): pinned frame — the summary card stays fixed; only
+               this inner container scrolls (frame pinned, content scrolls). -->
+          <div class="end-card-scroll" id="end-card-scroll">
           <div class="end-mono mono" role="img" aria-label="Monogram DZ"><span class="mono-d">D</span><span class="mono-z">Z</span></div>
           <div class="end-kicker-rule"><span class="end-kicker-line"></span><span class="kicker-brass">The Wedding of</span><span class="end-kicker-line"></span></div>
           <h2 class="font-script end-names">Dina &amp; Zulfan</h2>
@@ -177,9 +180,7 @@
           </button>
           <p class="end-blessing-copy">Kehadiran, ucapan hangat, dan doa restu Anda adalah hadiah yang amat kami cintai di awal langkah ini.</p>
           <div class="end-diamond end-diamond-sm" aria-hidden="true"><span></span><i>◆</i><span></span></div>
-        </article>
-
-        <div class="end-detail" id="end-detail">
+          <div class="end-detail" id="end-detail">
           <section class="end-detail-card" aria-label="Kartu Kenangan">
             <div class="kicker-brass">Kartu Kenangan</div>
             <div class="end-hero-wrap">
@@ -231,7 +232,9 @@
             </form>
             <div class="wishes-list" id="wishes-list"></div>
           </section>
+          </div>
         </div>
+        </article>
       </div>
       <button type="button" class="btn-editorial ghost btn-xs" id="btn-replay" style="padding:7px 18px;">↺ Ulangi Tur 3D</button>
     </div>
