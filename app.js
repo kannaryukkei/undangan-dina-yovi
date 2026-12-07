@@ -1310,7 +1310,16 @@
   // The halo ring narrows to the new aspect (5.6 -> 5.24 wide, height
   // 9.30 kept, still 1.723x the plaque). Text sizes, wording, colours
   // and the r23 dynamic drawWrapped positioning are unchanged.
-  const kasihPlaqueMesh = addPlane(m2Group, 'assets/mandiri_plaque_smoked.webp', 3.04, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  // rev(r33): Kasih goes TRANSPARENT like the R2 Schedule (user, phone
+  // check: "Jadwal udah ok transparan, tapi Tanda Kasih masih yang awal").
+  // The frame image swaps to assets/mandiri_frame_clear.webp — the SAME
+  // clear frame R2 uses (light champagne panel cut out, scrollwork and
+  // moulding intact; already in the repo, uploaded by the user in r32).
+  // The text and button inks flip from DARK to LIGHT below (same
+  // gold/cream scheme as R2) because the ground is now the dark maroon
+  // far wall instead of the light panel. Size, position, rotY, fade
+  // group and layout are UNCHANGED; the halo stays deleted (r31).
+  const kasihPlaqueMesh = addPlane(m2Group, 'assets/mandiri_frame_clear.webp', 3.04, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   addPlane(m2Group, 'assets/ginkgo.png', 1.0, 1.76, -5.35, -1.24, -35.4, { rotY: 0.36, alphaTest: 0.14, renderOrder: 5 }); // thinned x0.75 (rev(m2)); fix(r2): moved forward so it does not overlap the new left table
   // rev(r3): the flat light-silver inner panel is GONE -- no added background
   // behind the text at all. The plaque image's own baked-in dark smoked oval
@@ -1358,9 +1367,9 @@
     const put = (s, x, y, size) => {
       ctx.fillText(s, x, y);
     };
-    ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#E9C97B'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     put('T A N D A  K A S I H', w / 2, 391, kicker);
-    ctx.fillStyle = '#2A100F'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#FAF6EE'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
     // rev(r23): BANK MANDIRI is placed from drawWrapped's RETURN VALUE
     // (last intro baseline + LH), NOT a hardcoded y. The r21/r22 layout
     // assumed the intro wraps to 2 lines; a wide fallback font wraps it
@@ -1372,11 +1381,11 @@
     // no collision under any font. Wording unchanged.
     const afterIntro = drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 499, w * 0.78, bodyLH);
     const bankY = afterIntro + 36, acctY = bankY + 134, nameY = acctY + 133;
-    ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#E9C97B'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
     put('BANK MANDIRI', w / 2, bankY, sub);
-    ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#FAF6EE'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
     put('1410019016658', w / 2, acctY, dataLg);
-    ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + name + 'px "Cormorant Garamond", serif';
+    ctx.fillStyle = '#FAF6EE'; ctx.font = '700 ' + name + 'px "Cormorant Garamond", serif';
     put('FITRIA SURYA MADINA NASUTION', w / 2, nameY, name);
   }), 6);
   let copyBtnLabel = 'SALIN REKENING';
@@ -1412,10 +1421,14 @@
   // 0.026) and the ink+button block is centred in the flat panel. Size
   // 1.40x0.35, x -3.37, z -36.8 unchanged.
   const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.40, 0.35, -3.37, -0.51, -36.8, 0.34, (ctx, w, h) => {
-    // rev(r31) item 6: FRAMELESS — drawn copy icon + dark text + underline,
+    // rev(r31) item 6: FRAMELESS — drawn copy icon + text + underline,
     // no pill. The pressed label ('✓ REKENING TERSALIN') still swaps in via
     // copyBtnLabel and re-centres (measureText). Plane 1.40x0.35 @ -0.51 kept.
-    drawFramelessButton(ctx, w, h, copyBtnLabel, 'copy');
+    // rev(r33): ink is CREAM '#F3EDE0' now (was dark '#2A100F') — the frame
+    // interior is transparent, so the button's ground is the dark maroon
+    // wall (same as the R2 LIHAT LOKASI button); the pressed label inherits
+    // it through the same drawFramelessButton call.
+    drawFramelessButton(ctx, w, h, copyBtnLabel, 'copy', '#F3EDE0');
   }), 8);
   // rev(r3): the flat light-silver inner panel is DELETED
   // entirely -- geometry, texture and fade wiring. No background behind the
@@ -1423,6 +1436,11 @@
   // on the light-silver plaque itself -- the user uploaded the edited
   // plaque (03e0baba, oval erased), so the light text + black outline of
   // r8 are both gone; the outline looked ugly on the phone.
+  // rev(r33): the panel itself is GONE now too — the frame image is the
+  // clear one (transparent interior), so the text flips back to LIGHT
+  // (gold kicker/BANK, cream body/account/name) on the dark maroon wall,
+  // same scheme as the R2 Schedule. The r3 "light text" note above is
+  // true again; the r10 "dark text" note is history.
   // rev(r31): the Kasih halo (the gold oval ring light) is DELETED
   // entirely at the user's request: it read as an ugly gold wash on the phone
   // (after two shrinks in r25/r29 it still filled the screen). The plaque
