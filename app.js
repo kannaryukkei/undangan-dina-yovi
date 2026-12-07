@@ -1680,9 +1680,9 @@
   // texture too empty at the top. The replacement is the full wall:
   // 12.6 wide x 9.90 high (x -6.3..6.3, y -3.8..6.10, floor to just above the frame top)
   // at local z -4.0 (world -67.0, the room's end wall), using the solid
-  // wall texture (assets/finale_curtain_wall.webp, 937x736 after the r28 bottom crop, alpha 100% —
-  // the transparent margins filled by a smooth blur, so the whole
-  // rectangle is fabric). It extends far beyond the group on all sides,
+  // wall texture (assets/finale_curtain_wall.webp, 937x736 after the r28 bottom crop + r30 side fix,
+  // alpha 100% — the whole rectangle is fabric, see the r28/r30 notes below). It extends far beyond
+  // the group on all sides,
   // so it reads as the room's back wall, not a picture — no visible
   // picture edges in the frame; its edges meet the side walls / floor /
   // ceiling. The group stays in front of it. rev(r27): it no longer rides
@@ -1697,6 +1697,17 @@
   // new aspect (12.6/1.2731 = 9.90) with the bottom fixed at the floor
   // (y -3.8) — no stretch; the top (6.10) stays above the frame top
   // (~5.6) at the finale dwell, so no top edge shows.
+  // rev(r30): the SIDE margins (cols 0-93 left, 843-937 right) were the
+  // same R25 sigma-25 blur-fill (77-98% transparent after the resize;
+  // the right one also bright-washed, mean L 56 vs fabric ~27) and read
+  // on the phone as blurry left/right edges while the wall came into
+  // view during the transit (off-frame at the dwell — visible cols
+  // 217-719 — but in-frame at the frame edges at t~63.5). Cropping them
+  // would narrow the wall to 749 px (plane 10.07 wide with side gaps,
+  // or 12.39 high through the ceiling), so they are instead
+  // MIRROR-EXTENDED from the sharp fabric just inside (cols 93-186 /
+  // 749-842) with a narrow seam-softening blend. Texture stays 937x736,
+  // plane unchanged (12.6x9.90 @ y 1.15) — no stretch, full coverage.
   const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_wall.webp', 12.6, 9.90, 0.0, 1.15, -4.0, {
     transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
   });
