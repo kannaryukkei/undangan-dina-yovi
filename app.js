@@ -1000,7 +1000,7 @@
   // Round-2: the backdrop pillar behind the calendar is GONE — the calendar is
   // now fully transparent against the dark room/fog. A subtle text shadow in
   // the calendar draw function (below) keeps the white/gold glyphs readable.
-  const calMonogram = addPlane(m2Group, 'assets/monogram_zd_gold.png', 1.24, 1.18, 0.0, 2.38, -35.80, { alphaTest: 0.05, depthWrite: false, renderOrder: 12 });
+  const calMonogram = addPlane(m2Group, 'assets/monogram_dz_gold.png', 1.24, 1.18, 0.0, 2.38, -35.80, { alphaTest: 0.05, depthWrite: false, renderOrder: 12 });
   let calAnimPhase = 0;
   const calendarMirrorCue = solidifyCard(makeTextPlane(m2Group, 1280, 1460, 3.32, 3.78, 0.0, -0.02, -35.90, 0, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
@@ -2096,7 +2096,7 @@
       storyBubble.style.setProperty('--bubble-accent', '#E9C97B');
       bubbleTitle.textContent = sec.title;
       bubbleBody.textContent = sec.body;
-      bubbleMonogram.src = 'assets/monogram_zd_gold.png';
+      bubbleMonogram.src = 'assets/monogram_dz_gold.png';
     }
     const rm = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
     const fadeIn = smoothstep(sec.tStart, sec.tStart + 0.40, tSec);
