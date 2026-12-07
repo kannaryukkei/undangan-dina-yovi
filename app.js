@@ -413,6 +413,16 @@
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    tex.minFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    // rev(r23): NO mipmaps on text textures — the default trilinear
+    // minification (mipmap chain) softened every glyph ~2x at the dwell
+    // (the QS verse read blurry on the phone). With minFilter Linear
+    // the texture minifies by plain bilinear, which stays crisp at the
+    // ~2x minification the dwell cameras see (only minor aliasing while
+    // the camera is moving). Applies to every text plane (QS, Kasih,
+    // calendar, closing, Akad, copy button) — all of them are read at a
+    // dwell and all benefit.
 
     const mat = new THREE.MeshBasicMaterial({
       map: tex,
@@ -744,23 +754,40 @@
   const qsMirrorMesh = addPlane(m1Group, 'assets/mirror_sage_oval.webp', 3.75, 5.48, -3.9, 0.85, -7.1, { rotY: 0.28, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   const qsText = makeTextPlane(m1Group, 1280, 1720, 2.55, 3.43, -3.88, 0.78, -7.00, 0.28, (ctx, w, h) => {
     drawMirrorGlow(ctx, w, h);
-    // rev(r3): a strong DARK text shadow behind every glyph -- the pale-green
-    // mirror + the light glow wash made the dark text low-contrast. No
-    // wording, font or size change; no background panel added. The dark
-    // text tone is also unified to one tone (#2B1700, as the Arabic).
-    ctx.shadowColor = 'rgba(30, 20, 10, 0.55)';
-    ctx.shadowBlur = 14;
+    // rev(r23): NO shadow at all — the r3 dark halo (shadowBlur 14)
+    // smudged every glyph on the phone and was the blur the user
+    // reported (reproduced in a display-size render: the halo is
+    // visible around every glyph, worst on the thin Arabic strokes;
+    // without it the same text is crisp). The light glow wash already
+    // gives the dark text a light ground, so the shadow bought no
+    // contrast. shadowBlur is set to 0 explicitly so no earlier canvas
+    // draw can leak a shadow in here. No wording, font or size change.
+    ctx.shadowBlur = 0;
     ctx.textAlign = 'center';
-    const kicker = fpx(w, 'kicker'), arabic = fpx(w, 'arabic'),
-      body = fpx(w, 'body'), sub = fpx(w, 'sub'), bodyLH = flh(body);
+    const kicker = fpx(w, 'kicker');
+    let arabic = fpx(w, 'arabic');
+    const body = fpx(w, 'body'), sub = fpx(w, 'sub'), bodyLH = flh(body);
     ctx.fillStyle = '#2B1700';
     ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     ctx.fillText('FIRMAN ALLAH SWT', w / 2, 230);
     ctx.fillStyle = '#2B1700';
+    // rev(r23): auto-fit the Arabic — a wide fallback font made line 1
+    // overflow the oval's gold border (real Amiri: 880px, fits; unshaped
+    // / wide fallbacks are far wider). Measure all three lines and
+    // shrink the font until the widest fits 1080px (100px margin each
+    // side of the 1280 canvas, ~0.78 world inside the mirror edge).
+    // Real Amiri is untouched (880px < 1080px). Also ends the
+    // left-edge clipping the verse showed with wide fallback fonts.
+    const arLines = ['وَمِنْ اٰيٰتِهٖٓ اَنْ خَلَقَ لَكُمْ مِّنْ اَنْفُسِكُمْ',
+      'اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ',
+      'مَّوَدَّةً وَّرَحْمَةً'];
     ctx.font = '700 ' + arabic + 'px "Amiri", serif';
-    ctx.fillText('وَمِنْ اٰيٰتِهٖٓ اَنْ خَلَقَ لَكُمْ مِّنْ اَنْفُسِكُمْ', w / 2, 410);
-    ctx.fillText('اَزْوَاجًا لِّتَسْكُنُوْٓا اِلَيْهَا وَجَعَلَ بَيْنَكُمْ', w / 2, 520);
-    ctx.fillText('مَّوَدَّةً وَّرَحْمَةً', w / 2, 630);
+    const arWidest = Math.max(...arLines.map(s => ctx.measureText(s).width));
+    if (arWidest > 1080) arabic = Math.floor(arabic * 1080 / arWidest);
+    ctx.font = '700 ' + arabic + 'px "Amiri", serif';
+    ctx.fillText(arLines[0], w / 2, 410);
+    ctx.fillText(arLines[1], w / 2, 520);
+    ctx.fillText(arLines[2], w / 2, 630);
     ctx.fillStyle = '#2B1700';
     ctx.font = 'italic 600 ' + body + 'px "Cormorant Garamond", serif';
     const nextY = drawWrapped(
@@ -1203,6 +1230,9 @@
     // unchanged — the body sentence stays one block), BANK 675, account
     // 809, name 942; block ink 359-942, centre 650 = canvas centre.
     // Colours, wording and order unchanged; no outline (rev(r10) removal stands).
+    // rev(r23): BANK/account/name are now DERIVED from the intro's
+    // measured wrap (see below) — 675/809/942 with real Cormorant, one
+    // line-height lower if a fallback font wraps the intro to 3 lines.
     const kicker = 48, body = 52, sub = 56, dataLg = 96, bodyLH = Math.round(body * 1.35);
     const put = (s, x, y, size) => {
       ctx.fillText(s, x, y);
@@ -1210,13 +1240,23 @@
     ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     put('T A N D A  K A S I H', w / 2, 391, kicker);
     ctx.fillStyle = '#2A100F'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 499, w * 0.78, bodyLH);
+    // rev(r23): BANK MANDIRI is placed from drawWrapped's RETURN VALUE
+    // (last intro baseline + LH), NOT a hardcoded y. The r21/r22 layout
+    // assumed the intro wraps to 2 lines; a wide fallback font wraps it
+    // to 3 (third line "melalui:" at baseline 639) and BANK at 675
+    // printed ON TOP of it. The offsets below reproduce the r22 layout
+    // exactly with real Cormorant (2 lines: BANK 675, account 809, name
+    // 942) and shift the whole block down one line-height when the intro
+    // is 3 lines (BANK 745, account 879, name 1012) — same even gaps,
+    // no collision under any font. Wording unchanged.
+    const afterIntro = drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 499, w * 0.78, bodyLH);
+    const bankY = afterIntro + 36, acctY = bankY + 134, nameY = acctY + 133;
     ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    put('BANK MANDIRI', w / 2, 675, sub);
+    put('BANK MANDIRI', w / 2, bankY, sub);
     ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
-    put('1410019016658', w / 2, 809, dataLg);
+    put('1410019016658', w / 2, acctY, dataLg);
     ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    put('FITRIA SURYA MADINA NASUTION', w / 2, 942, sub);
+    put('FITRIA SURYA MADINA NASUTION', w / 2, nameY, sub);
   }), 6);
   let copyBtnLabel = 'SALIN REKENING';
   // rev(r4): the button plane moves -3.45 -> -3.37 (RIGHT, not left). The
@@ -1386,15 +1426,34 @@
   // show ONE curtain each (measured opaque spans 0-370px and 823-1199px of
   // 1200px: left u 0-0.31, right u 0.69-1.0). Geometry, positions, tint and
   // fog behaviour unchanged; the entrance archway (correct aspect) is untouched.
+  // rev(r23): NARROWED to fit the tall-phone portrait frame at the
+  // calendar station. The r22 trio (panels x +/-3.0..6.3, pelmet 12.6
+  // wide) filled the desktop browser's landscape frame (HFOV ~84°) but
+  // on a phone (HFOV ~26.5°) only a 0.3-wide sliver of each panel was in
+  // frame — and that sliver was the tied-back curtain's gathered-up inner
+  // wedge, ending at y ~+3..+4.4, ~7 units above the floor — while the
+  // pelmet was cut off at both screen edges with nothing hanging from
+  // it: the "kepotong" the user still saw. Now the trio is 6.0 wide
+  // (panels 1.5x8.5 at x +/-2.25, pelmet 6.0x2.6), fully inside the
+  // phone frame at the calendar station (half-width 3.30 at z -44, 0.30
+  // margin). Each panel crops to the curtain's LONG OUTER HANG (left
+  // u 0-0.11, right u 0.89-1.0 — the 132px outer slice of the 1200px
+  // texture, aspect 0.196 vs panel 0.176, ~11% stretch): the outer edge
+  // hangs to the floor (y -3.82) and the inner edge to y -2.35, a full
+  // tied-back sweep. The gap is now x -1.5..1.5; the closing->finale
+  // path crosses z -44 at x ~0.02 (1.48 clear) and the closing mirror's
+  // visible centre (+/-1.41 on a tall phone) still fits the gap. Pelmet
+  // texture, scallops, z, y and the panel tops' tuck unchanged.
   const drapeTex = loadTex('assets/m2_portal_curtains.png');
-  addPlane(m2Group, drapeTex, 3.3, 8.5, -4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.31, ox: 0 } });
-  addPlane(m2Group, drapeTex, 3.3, 8.5, 4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.31, ox: 0.69 } });
+  addPlane(m2Group, drapeTex, 1.5, 8.5, -2.25, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.11, ox: 0 } });
+  addPlane(m2Group, drapeTex, 1.5, 8.5, 2.25, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.11, ox: 0.89 } });
   // rev(r22): FULL-WIDTH SCALLOPED PELMET — replaces the r4 valance. The
   // r21 UV crop fixed what each panel SHOWED, but the composition still
   // read wrong on the phone: the side curtains hung "out of thin air"
   // (their tops cut off mid-air at y 4.45, 2.75 below the ceiling, with
   // nothing above them) and the centre valance ended in a hard abrupt
-  // cut. The pelmet spans wall to wall (x -6.3..6.3, 12.6 wide) at
+  // cut. The pelmet spans the trio (x -3.0..3.0, 6.0 wide, rev(r23) —
+  // was wall to wall 12.6) at
   // z -43.9, just in front of the side panels, so their tops tuck behind
   // it — the drapery now hangs FROM something. Its bottom edge is a row
   // of soft swag scallops with a gold trim (a finished edge, not a cut),
@@ -1451,7 +1510,7 @@
     ctx.fillRect(0, 0, w, 35);
     ctx.globalCompositeOperation = 'source-over';
   });
-  addPlane(m2Group, pelmetTex, 12.6, 2.6, 0, 5.3, -43.9, { rotY: 0, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide, renderOrder: 3 });
+  addPlane(m2Group, pelmetTex, 6.0, 2.6, 0, 5.3, -43.9, { rotY: 0, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide, renderOrder: 3 });
   makeChandelier(m2Group, 0.0, 5.6, -43.6, 0.95);
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
@@ -1685,8 +1744,8 @@
     // z -63, walls/floor/ceiling extended), so the camera travels 16 units
     // forward through the corridor (62.0 -> 71.0, ~1.8 u/s) on a gentle
     // S-curve, passing under the mid-corridor chandelier and through the
-    // R2 end curtain gap (x -3..3 at z -44) — the path stays 2+ clear of
-    // each curtain, and the closing mirror is already fully dissolved by
+    // R2 end curtain gap (x -1.5..1.5 at z -44, rev(r23)) — the path crosses
+    // at x ~0.02, 1.48 clear of each curtain, and the closing mirror is already fully dissolved by
     // the distance fade (distOutFar 3.0) before the camera crosses its
     // plane (z -45.2), so nothing is seen being clipped. The look target
     // pans with the drift, so the view curves too.
