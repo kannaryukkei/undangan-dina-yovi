@@ -271,8 +271,11 @@
   resize();
 
   const texLoader = new THREE.TextureLoader();
-  function loadTex(src) {
-    const t = texLoader.load(src);
+  // rev(r38): optional onLoad / onError callbacks — the corridor-vista
+  // backdrop must stay invisible when its texture file is missing (not
+  // uploaded yet), instead of rendering a black quad.
+  function loadTex(src, onLoad, onError) {
+    const t = texLoader.load(src, onLoad, undefined, onError);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return t;
@@ -887,61 +890,43 @@
   const coupleMesh = addPlane(thresholdGroup, 'assets/couple_standing.webp', 3.13, 4.42, 0.0, groundY(4.42, 0.02), -15.55, {
     transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, renderOrder: 6
   });
-  // Heavy Parting Velvet Portal Curtains shielding Room 2 until crossing Threshold (t ≈ 22.0..25.3)
-  // rev(r24): the flat maroon-wall texture is replaced by the user's new red
-  // velvet arched drapery (assets/r2_arch_drape_left/right.webp, 480x1020
-  // each): the arch's left/right halves, dark wall cut out, floor cropped
-  // off, darkened x0.75. Closed, the two halves meet at x=480 and form the
-  // complete arch (the centre panel is whole, not split); as they slide
-  // apart the panel parts down the middle — which reads as the curtains
-  // opening, not a tear (vertical folds, and they fade out as they part).
-  // Geometry, z-stagger (-16.5/-16.9), slide/fade animation and fog:false
-  // unchanged; material colour is now white (the maroon is baked in) and
-  // alphaTest 0.06 discards the cut-out wall. User uploads the two files.
+  // rev(r38): R1->R2 PORTAL DRAPES REMOVED. The heavy parting velvet
+  // curtains (r2_arch_drape_left/right, z -16.5/-16.9) are replaced by the
+  // corridor-vista backdrop below (assets/m1_archway_insert.webp, GPT
+  // revised vestibule). The user approved the swap: the view through the
+  // arch is now a dim vestibule with tied-back maroon curtains instead of
+  // a flat maroon wall, and the transition becomes a dissolve (backdrop
+  // fades out as the camera approaches) rather than drapes parting.
+  // The drape TEXTURES stay loaded: the FINALE entrance portal (z -52.0)
+  // uses the same two files and is untouched.
   const portalVeilTexL = loadTex('assets/r2_arch_drape_left.webp');
   const portalVeilTexR = loadTex('assets/r2_arch_drape_right.webp');
-  // rev(r12): fog:false -- the scene fog (near 14, far 36, pale cream
-  // #EDE4D3) was washing these dark-red curtains to ~85% pale cream from
-  // the entrance camera (~30 units away), so the portal read as a whitish
-  // glitch at the very start of R1 and only turned red as the camera
-  // advanced. The texture itself is dark maroon throughout (no pale
-  // region; the R10 taller top exposes nothing white) and the texture is
-  // fully opaque, so fog is the only whitener. With fog off the curtains
-  // read solid red from the door; up close the fog factor is ~0 anyway,
-  // so their close-up look is unchanged. z-stagger (-16.5 vs -16.9),
-  // size and slide/fade animation unchanged.
-  const portalCurtainMatL = new THREE.MeshBasicMaterial({ map: portalVeilTexL, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
-  const portalCurtainMatR = new THREE.MeshBasicMaterial({ map: portalVeilTexR, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
-  const portalCurtainL = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), portalCurtainMatL);
-  // rev(r3): parting curtains moved back -16.15 -> -16.5 -- they were only
-  // 0.05 behind the static archway drape (z -16.1) and both are transparent,
-  // so their draw order flipped as the camera moved and the composite
-  // shimmered. 0.4 separation makes the order stable; no appearance change.
-  // rev(r7): the RIGHT curtain is staggered a further 0.4 back (-16.5 ->
-  // -16.9). Diagnosis of the STILL-glitching curtain (phone, threshold
-  // dwell): the two curtains were EXACTLY coplanar (both z -16.5) AND
-  // overlapped 2.8 wide (x -1.4..+1.4) while closed -- same material and
-  // texture, both depthWrite:true, same renderOrder. In the overlap strip
-  // the two quads sample different parts of the maroon wall texture and
-  // the exact depth tie resolves per-pixel, so the strip (dead centre of
-  // the frame, above the couple photo, during the ~4s threshold dwell)
-  // shimmered as the camera drifted. r3 never touched this L-vs-R tie
-  // (it only moved the pair back from the drape). Now the left curtain is
-  // definitively in front in the strip: no tie, stable composite. Closed
-  // silhouette, slide animation and open x-positions are unchanged.
-  // rev(r10): curtains TALLER (10.6 -> 13.6) and raised (y 0.2 -> 0.5,
-  // top 5.5 -> 7.3). The user's phone shows a HOLE above the curtains:
-  // the arch opening in the M1 wall tops at y ~5.32, but from the low R1
-  // cameras the sightline over the wall's opening edge meets the curtain
-  // plane ABOVE its top -- 5.90 from the bride-groom camera, 6.84 from
-  // the threshold camera (z -10.6) -- so a light crescent (the M2
-  // ceiling) showed through above the dark curtains. The new top (7.3)
-  // clears the worst sightline with margin; the bottom (-6.3) stays
-  // below the floor (-3.8). Width, z-stagger (-16.5 vs -16.9, no
-  // coplanar tie) and slide/fade animation unchanged.
-  portalCurtainL.position.set(-2.2, 0.5, -16.5); portalCurtainL.renderOrder = 4; thresholdGroup.add(portalCurtainL);
-  const portalCurtainR = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), portalCurtainMatR);
-  portalCurtainR.position.set(2.2, 0.5, -16.9); portalCurtainR.renderOrder = 4; thresholdGroup.add(portalCurtainR);
+  // rev(r38): corridor-vista BACKDROP behind the R1 arch. Plane 6.06 x 15.0
+  // (image aspect 610/1510 = 0.404, no distortion) centred on the arch
+  // opening (R37 measured: x -1.97..1.89, y -6.83..5.05, centre
+  // (-0.04, -0.89)), z -17.0 — 1.8 behind the wall (z -15.2), behind the
+  // static m2 portal curtain (z -16.1, transparent centre, so it does not
+  // block the vista). Sized with margin so the opening is covered from
+  // every R1 camera (see verify_r38.py coverage check). fog:false (the
+  // R1 fog would wash the dim vestibule to pale cream from the door,
+  // same reason as the old portal drapes, rev(r12)). renderOrder 2 —
+  // drawn before the wall (3), so the wall's opaque plaster occludes it
+  // everywhere except through the transparent arch. Starts invisible:
+  // it only appears once the texture has actually loaded (see
+  // archInsertLoaded below) — if assets/m1_archway_insert.webp is not
+  // uploaded yet, the arch simply shows the dark R2 entrance (the static
+  // m2 portal curtain + maroon walls), exactly as before, and nothing
+  // renders black or breaks.
+  let archInsertLoaded = false;
+  const archInsertTex = loadTex('assets/m1_archway_insert.webp',
+    () => { archInsertLoaded = true; },
+    () => { archInsertLoaded = false; });
+  const archInsertMat = new THREE.MeshBasicMaterial({ map: archInsertTex, color: 0xFFFFFF, transparent: true, opacity: 1.0, side: THREE.FrontSide, depthWrite: true, fog: false });
+  const archInsertMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.06, 15.0), archInsertMat);
+  archInsertMesh.position.set(-0.04, -0.89, -17.0);
+  archInsertMesh.renderOrder = 2;
+  archInsertMesh.visible = false;
+  m1Group.add(archInsertMesh);
 
   // =========================================================================
   // 5. MOMENT 2: INTIMATE MOODY LUXURY VELVET RECEPTION HALL (z = -15.6 .. -56.0)
@@ -2801,11 +2786,19 @@
     // same start, faster dissolve, still finishing well before the plane.
     coupleMesh.material.opacity = smoothstep(-7.8, -9.2, pose.z) * (1 - smoothstep(-12.8, -14.0, pose.z));
     coupleHaloMat.opacity = 0.35 * coupleMesh.material.opacity;
-    const portalOpen = smoothstep(-10.2, -16.2, pose.z);
-    portalCurtainL.position.x = -(2.2 + portalOpen * 5.6);
-    portalCurtainR.position.x =  (2.2 + portalOpen * 5.6);
-    portalCurtainMatL.opacity = portalCurtainMatR.opacity = Math.max(0.0, 0.96 * (1 - portalOpen));
-    portalCurtainL.visible = portalCurtainR.visible = portalOpen < 0.99;
+    // rev(r38): the R1->R2 portal drapes are gone (see the r38 note by the
+    // backdrop); the vista fades out on CAMERA DISTANCE instead, mirroring
+    // the old portalOpen ramp and the threshold-photo fade. Fully visible
+    // while the camera is in R1 (z > -13.5: QS dwell, title card,
+    // threshold dwell), dissolving over z -13.5..-15.0 so it is gone just
+    // before the camera crosses the wall plane (z -15.2) — no pop, no
+    // clipping, and the camera passes through clean into R2. Position
+    // based, so scrubbing back to R1 restores the vista. The mesh also
+    // stays hidden until its texture has loaded (missing upload = the
+    // arch shows the dark R2 entrance, as before).
+    const archInsertOp = 1 - smoothstep(-13.5, -15.0, pose.z);
+    archInsertMat.opacity = archInsertOp;
+    archInsertMesh.visible = archInsertLoaded && archInsertOp > 0.015;
     // rev(r26): FINALE ENTRANCE PORTAL parts like the R1->R2 portal so
     // the camera can pass through the drape into the finale (the portal
     // is at z -52.0; the new retimed path crosses it at t ~66.0, arriving
