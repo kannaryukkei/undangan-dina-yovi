@@ -173,8 +173,11 @@ html, body {
 }
 
 #door-monogram {
-  /* rev(r20b): monogram is the polished gold DZ image now (809x530,
-     1.53:1 wide) — 66px wide keeps the old text height (~44px). */
+  /* rev(r20b): monogram is the polished DZ image (809x530, 1.53:1 wide) —
+     66px wide keeps the old text height (~44px).
+     rev(r34) item 5: ESPRESSO, not gold — the gold DZ was invisible on
+     the light door frame (gold ~1.1:1 vs espresso ~6.6:1 on the frame top
+     RGB 206,186,161). */
   display: block;
   width: 66px;
   height: auto;
