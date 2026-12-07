@@ -826,47 +826,34 @@
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.37, 0.45, -11.33, -0.32, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    // rev(r22): re-centred + tightened ("mampatin") — the text was spilling
-    // off the tablet. Measured on the pedestal image, the flat tablet panel
-    // is only x 331-541 of 864 (1.05 world wide), and the text plane sat
-    // 0.09 left of the tablet centre, so the date ('Sabtu, 14 Agustus
-    // 2027', 623px) crossed the left moulding by ~29px and 'Janji Suci'
-    // (~580px) by a hair. Plane x 4.38 -> 4.47 (tablet centre); script
-    // 148 -> 134px (~525px) and data 70 -> 60px (date 534px, time 416px),
-    // so every line now fits inside the tablet with a margin. Kicker 44,
-    // sub 50, body 48 unchanged; address still wraps to 3 lines within
-    // maxW 512, ending y~1125 of 1400.
-    // rev(r24): the USER still sees the whole text too far RIGHT — the r22
-    // centring missed two effects. (a) The text plane sits 0.2 in FRONT of
-    // the pedestal (z -11.30 vs -11.5), so its centre is shifted +0.082
-    // along the tablet's local +x (the z-offset projects onto the surface
-    // tangent, rotY -0.32). (b) The 0.184 float in front of the surface,
-    // seen 11.8 deg off the surface normal from the dwell camera
-    // (0, 0.25, -3.85), adds +0.041 of parallax to the right. Total
-    // apparent shift +0.103 right of the tablet centre (ray from the dwell
-    // camera through the plane centre meets the pedestal at local x +0.123
-    // vs tablet centre +0.02). Fix: move the plane -0.103 along the
-    // surface tangent (x 4.47 -> 4.37, z -11.30 -> -11.33), which lands the
-    // apparent glyph centre on the tablet centre (+0.019 vs +0.02). The
-    // panel measurement (x 331-541, centre 436px) was re-verified and is
-    // correct; only the placement was off. y unchanged (vertical was fine).
-    const kicker = 44, script = 134, body = 48, sub = 50, data = 60, bodyLH = flh(body);
+    // rev(r32) item 1: R1 is now a TITLE CARD (user: the Resepsi schedule in
+    // Room 2 was just a repetition of the Akad in Room 1). The Akad details
+    // are GONE (no 'Janji Suci', no time, no venue, no address on the
+    // tablet) — only the D&Z monogram (a separate plane above, espresso on
+    // the light limestone for contrast), the names and the date. Layout
+    // solved from measured ink boxes (real Cormorant Garamond): names
+    // 'Dina & Zulfan' italic 600 at 100px spans 544px of the 565px flat
+    // panel (the panel is only x 331-541 of 864, 1.05 world wide); date
+    // '14 Agustus 2027' 700 at 60px spans 369px. Monogram ink + names +
+    // rule + date are stacked with even gaps (48/40/40px ink-edge) and the
+    // block ink (411..989) is centred on the canvas centre 700. Pose,
+    // dwell and fade (none — permanent R1 architecture) unchanged.
     ctx.shadowColor = 'rgba(255, 248, 230, 0.9)'; ctx.shadowBlur = 14;
-    ctx.fillStyle = '#632C2A'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
-    ctx.fillText('A K A D  N I K A H', w / 2, 330);
-    ctx.fillStyle = '#3A2B1E'; ctx.font = '400 ' + script + 'px "Alex Brush", cursive';
-    ctx.fillText('Janji Suci', w / 2, 495);
+    ctx.fillStyle = '#3A2B1E'; ctx.font = 'italic 600 100px "Cormorant Garamond", serif';
+    ctx.fillText('Dina & Zulfan', w / 2, 823);
     ctx.strokeStyle = 'rgba(194, 162, 101, 0.85)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(w * 0.30, 565); ctx.lineTo(w * 0.70, 565); ctx.stroke();
-    ctx.fillStyle = '#3A2B1E'; ctx.font = '700 ' + data + 'px "Cormorant Garamond", serif';
-    ctx.fillText('Sabtu, 14 Agustus 2027', w / 2, 680);
-    ctx.fillStyle = '#475031'; ctx.font = '700 ' + data + 'px "Cormorant Garamond", serif';
-    ctx.fillText('15.00 – 16.00 WIB', w / 2, 770);
-    ctx.fillStyle = '#3A2B1E'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    ctx.fillText('O L A  S P A C E', w / 2, 915);
-    ctx.font = '500 ' + body + 'px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'The GreenLake ClubHouse, Lidah Kulon, Surabaya', w / 2, 995, w * 0.50, bodyLH);
+    ctx.beginPath(); ctx.moveTo(w * 0.30, 892); ctx.lineTo(w * 0.70, 892); ctx.stroke();
+    ctx.fillStyle = '#632C2A'; ctx.font = '700 60px "Cormorant Garamond", serif';
+    ctx.fillText('14 Agustus 2027', w / 2, 972);
   });
+  // rev(r32) item 1: the D&Z monogram for the title card — ESPRESSO (not
+  // gold): the tablet is light limestone (RGB ~239,232,221), so the gold
+  // monogram would be unreadable (~2:1) while the espresso reads 10:1.
+  // Same pattern as the calendar monogram (separate plane, alphaTest, no
+  // depthWrite); 0.85x0.56 keeps the 809x530 aspect (1.53:1). World y 0.71
+  // puts its ink at the top of the title-card stack (canvas y 411). No
+  // fade registration — the tablet is permanent R1 architecture.
+  addPlane(m1Group, 'assets/monogram_dz_espresso.png', 0.85, 0.56, 4.37, 0.71, -11.31, { rotY: -0.32, alphaTest: 0.05, depthWrite: false, renderOrder: 12 });
 
   // Threshold Portal Centerpiece (Couple Standing + Personal Doa Cloud)
   const thresholdGroup = new THREE.Group();
@@ -1193,26 +1180,45 @@
   // wing had this table -- mirror the table to the left so both wings read
   // equally dressed. Architecture (like the other M2 florals): unfaded.
   addPlane(m2Group, 'assets/botanical_espresso_table.webp', 2.55, 3.19, -5.15, groundY(3.19, 0.02), -37.8, { rotY: 0.36, alphaTest: 0.22, depthWrite: true, renderOrder: 5 });
-  const resepsiPlaque = solidifyCard(makeTextPlane(m2Group, 1140, 960, 2.24, 1.88, 3.25, 0.62, -37.00, -0.34, (ctx, w, h) => {
+  // rev(r32) item 2: R2 carries the FULL schedule in the SAME ornate silver
+  // baroque frame as Tanda Kasih — but with a TRANSPARENT interior (user:
+  // cleaner, more immersive). The frame is a NEW image,
+  // assets/mandiri_frame_clear.webp (the light champagne panel cut out of
+  // mandiri_plaque_smoked.webp — region-grown on the smooth panel, edge
+  // smoothed, scrollwork intact; Kasih keeps the panel version), so the
+  // gold/cream text floats on the dark maroon far wall (11-17:1 contrast,
+  // no scrim needed — the ground behind the text is the plain dark wall).
+  // The schedule is re-stacked vertically for the portrait frame (the old
+  // plaque was 2.24x1.88 landscape — this is a re-layout, not a stretch):
+  // kicker, script 'Resepsi', two time lines, venue, 3-line address.
+  // Baselines solved from measured ink boxes (real Cormorant/Alex Brush):
+  // kicker 287, script 435, rule 510, akad 591, resepsi 676, rule 734,
+  // venue 810, address first 898 (LH 63); block ink 262..1038 centred on
+  // the canvas centre 650 with even gaps. Script is 150px (not the TYPE
+  // 121px) for presence in the tall frame. Text plane x 3.19 (not 3.25):
+  // the plane sits 0.2 in front of the frame and the dwell camera is to
+  // its left, so parallax shifts it right on screen; 3.19 lands its
+  // projected centre on the frame's (verified by render). Frame, text and
+  // button all ride the 'res' fade.
+  const resepsiFrameMesh = addPlane(m2Group, 'assets/mandiri_frame_clear.webp', 3.04, 5.40, 3.25, -0.05, -37.3, { rotY: -0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  const resepsiPlaque = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, 3.19, 0.54, -37.1, -0.34, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.beginPath(); ctx.roundRect(22, 22, w - 44, h - 44, 38);
-    ctx.fillStyle = '#FAF5EA'; ctx.fill();
-    ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6; ctx.stroke();
-    ctx.strokeStyle = 'rgba(107, 35, 55, 0.28)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(38, 38, w - 76, h - 76, 28); ctx.stroke();
     ctx.textAlign = 'center';
-    const kicker = fpx(w, 'kicker'), script = fpx(w, 'script'),
-      body = fpx(w, 'body'), sub = fpx(w, 'sub'), bodyLH = flh(body);
-    ctx.fillStyle = '#632C2A'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
-    ctx.fillText('W E D D I N G  S C H E D U L E', w / 2, 165);
-    ctx.fillStyle = '#3A2B1E'; ctx.font = '400 ' + script + 'px "Alex Brush", cursive';
-    ctx.fillText('Resepsi', w / 2, 315);
-    ctx.fillStyle = '#475031'; ctx.font = '700 ' + body + 'px "Cormorant Garamond", serif';
-    ctx.fillText('Akad 15.00–16.00 · Resepsi 16.30–18.30 WIB', w / 2, 435);
-    ctx.fillStyle = '#3A2B1E'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    ctx.fillText('O L A  S P A C E', w / 2, 540);
-    ctx.font = '600 ' + body + 'px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 620, w * 0.72, bodyLH);
+    ctx.fillStyle = '#E9C97B'; ctx.font = '700 38px "Cormorant Garamond", serif';
+    ctx.fillText('W E D D I N G  S C H E D U L E', w / 2, 287);
+    ctx.fillStyle = '#FAF6EE'; ctx.font = '400 150px "Alex Brush", cursive';
+    ctx.fillText('Resepsi', w / 2, 435);
+    ctx.strokeStyle = 'rgba(194, 162, 101, 0.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(w / 2 - 180, 510); ctx.lineTo(w / 2 + 180, 510); ctx.stroke();
+    ctx.fillStyle = '#FAF6EE'; ctx.font = '600 47px "Cormorant Garamond", serif';
+    ctx.fillText('Akad Nikah · 15.00 – 16.00 WIB', w / 2, 591);
+    ctx.fillText('Resepsi · 16.30 – 18.30 WIB', w / 2, 676);
+    ctx.strokeStyle = 'rgba(194, 162, 101, 0.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(w / 2 - 180, 734); ctx.lineTo(w / 2 + 180, 734); ctx.stroke();
+    ctx.fillStyle = '#E9C97B'; ctx.font = '600 47px "Cormorant Garamond", serif';
+    ctx.fillText('O L A  S P A C E', w / 2, 810);
+    ctx.fillStyle = '#FAF6EE'; ctx.font = '500 47px "Cormorant Garamond", serif';
+    drawWrapped(ctx, 'The GreenLake ClubHouse, Jl. Citra Utama Lidah Kulon 1, Blok C-6, Surabaya 60213', w / 2, 898, w * 0.72, 63);
   }), 7);
   // rev(r31) item 6: FRAMELESS in-tour buttons (user: "salin rekening sama
   // lokasi ini gaperlu make frame ga sih bro? yang kontras dan ada ikon
@@ -1265,7 +1271,16 @@
   // canvas 760x190 unchanged so the label shrinks proportionally) to match
   // the Kasih "SALIN REKENING" button, which was shrunk by the same 0.80x
   // in r29. x 3.25, y -0.78, z -36.85 unchanged; still fully visible.
-  const btnMaps3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.536, 0.384, 3.25, -0.78, -36.85, -0.34, (ctx, w, h) => {
+  // rev(r32) item 2: button moves INSIDE the new frame (x 3.25 -> 3.12, y
+  // -0.78 -> -0.72). x 3.12 is the parallax-corrected centre (the button
+  // sits 0.45 in front of the frame and the dwell camera is to its left,
+  // so it shifts right on screen; 3.12 lands its projected centre on the
+  // frame's, verified by render). y -0.72 puts it just below the address
+  // (content bottom -0.35) with a 0.18 gap, inside the frame (bottom -0.91,
+  // frame bottom -2.75). Cream ink stays right — its ground is still the
+  // dark wall (the frame interior is transparent). Size, label, draw and
+  // fade unchanged.
+  const btnMaps3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 1.536, 0.384, 3.12, -0.72, -36.85, -0.34, (ctx, w, h) => {
     // rev(r31) item 6: FRAMELESS — drawn pin icon + text + underline, no
     // pill. The 📍 emoji is replaced by a drawn pin (one consistent
     // line-icon style with the copy icon). Ink is CREAM, not dark: this
@@ -1279,7 +1294,7 @@
   }), 8);
   // rev(r3): Resepsi plaque + button ride the distance fade (anchor: the
   // resepsi dwell camera pose).
-  registerFloatFade([resepsiPlaque.mesh, btnMaps3D.mesh], new THREE.Vector3(1.89, 0.18, -32.61), true, { group: 'res', timeEnv: [43.7, 44.7, 47.3, 48.3] });
+  registerFloatFade([resepsiFrameMesh, resepsiPlaque.mesh, btnMaps3D.mesh], new THREE.Vector3(1.89, 0.18, -32.61), true, { group: 'res', timeEnv: [43.7, 44.7, 47.3, 48.3] });
 
   // Left Ceremonial Wing (x = -3.5, z = -37.2, rotY = +0.34): Botanical Ivory Gift Backdrop + Mandiri Plaque + Clickable Copy
   // rev(r24): the plaque image is the user's NEW ornate silver frame
@@ -1425,49 +1440,27 @@
   addPlane(closingMirrorGroup, 'assets/closing_mirror_lace.webp', 5.2, 6.4, 0.0, 0.35, 0.0, {
     transparent: true, alphaTest: 0.04, depthWrite: true, renderOrder: 6
   });
-  // rev(r11): RECTANGULAR backdrop -- the r8/r10 "rectangle" was still a
-  // RADIAL gradient clipped to a roundRect, so the visible dark region
-  // was always a disc (the gradient falls off toward the sides/top long
-  // before the rect's boundary) no matter the stops or corner radius.
-  // Now the alpha is a true rounded-rectangle SIGNED DISTANCE function,
-  // computed per pixel (ImageData, 512x640): opaque inside the rect,
-  // fading to transparent only in a short 14px band OUTSIDE its
-  // boundary, so the visible shape has straight vertical sides, a
-  // straight top/bottom, and squarer corners (r 15px). The colour is a
-  // rectangular (Chebyshev) falloff #2A100F -> #1F0C0B -> #1A0B0A, so
-  // the tint follows the rect, not a circle. Same plane (2.7 x 3.45 at
-  // (0.02, -0.25, 0.04)), fully inside the frame opening, same depth
-  // (0.04), same dark maroon, no green/border/shimmer, same fade wiring,
-  // text unchanged. Verified by replicating the SDF in Python/PIL:
-  // alpha stays 1 across the FULL width at mid-height and the FULL
-  // height at mid-width (a radial gradient would fall off).
-  const closingBackdropTex = makeCanvasTex(512, 640, (ctx, w, h) => {
-    const cx = w / 2, cy = h / 2, hw = w / 2 * 0.98, hh = h / 2 * 0.98;
-    const R = 15, F = 14; // corner radius px, edge fade band px
-    const img = ctx.createImageData(w, h);
-    const px = img.data;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const dx = Math.abs(x + 0.5 - cx) - (hw - R);
-        const dy = Math.abs(y + 0.5 - cy) - (hh - R);
-        const qx = Math.max(dx, 0), qy = Math.max(dy, 0);
-        const d = Math.sqrt(qx * qx + qy * qy) + Math.min(Math.max(dx, dy), 0) - R;
-        let a = 1;
-        if (d > 0) { if (d >= F) a = 0; else { const t = d / F; a = 1 - t * t * (3 - 2 * t); } }
-        // rectangular colour falloff: 0 centre -> 1 edge (Chebyshev)
-        const tc = Math.min(1, Math.max(Math.abs(x + 0.5 - cx) / hw, Math.abs(y + 0.5 - cy) / hh));
-        const cr = 42 + (26 - 42) * tc, cg = 15 + (10 - 15) * tc, cb = 20 + (12 - 20) * tc;
-        const i = (y * w + x) * 4;
-        px[i] = cr; px[i + 1] = cg; px[i + 2] = cb; px[i + 3] = Math.round(a * 255);
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-  });
-  addPlane(closingMirrorGroup, closingBackdropTex, 2.7, 3.45, 0.02, -0.25, 0.04, {
-    transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 6
-  });
-  solidifyCard(makeTextPlane(closingMirrorGroup, 1000, 1180, 2.75, 3.24, 0.0, -0.05, 0.06, 0, (ctx, w, h) => {
+  // rev(r32) item 3: the maroon inner background panel is DELETED entirely
+  // (user: it did not fill the frame — gaps around it — and the text sat
+  // too high with unregulated spacing). The closingBackdropTex SDF panel
+  // (2.7x3.45) and its plane are gone; the blessing text now floats
+  // directly on the mirror's dark smoked glass (RGB ~53-61), like the
+  // Room 1 QS mirror — gold/cream text keeps ~11:1 contrast, so no scrim
+  // and no panel are needed. That removes the gap problem at its root:
+  // there is no panel left to mis-fill the frame.
+  solidifyCard(makeTextPlane(closingMirrorGroup, 1000, 1180, 2.75, 3.24, 0.0, -0.28, 0.06, 0, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
+    // rev(r32) item 3: layout re-solved from measured ink boxes (real
+    // Cormorant/Alex Brush). The OLD ink box was 200..819, centre 510 —
+    // 80px above the canvas centre 590 — with uneven gaps (75/63/10px;
+    // the sub->script gap was only 10px, the 'unregulated spacing'). Now
+    // every gap is 60px ink-edge and the ink (264..916) is centred on the
+    // canvas centre 590; the plane moved down (y -0.05 -> -0.28) so the
+    // canvas centre lands on the mirror glass centre (world y -0.08,
+    // glass measured x 192..630 / y 324..898 of 817x1020). Text colours
+    // unchanged (gold/cream on the dark glass). The r4 canvas-panel
+    // deletion below still stands; the r32 change deletes the SEPARATE
+    // closingBackdropTex plane above it.
     // rev(r4): the maroon background panel is DELETED entirely (gradient,
     // gold border, gold shimmer) -- the text now floats directly on the
     // mirror glass, like the Room 1 QS mirror. The mirror image itself is
@@ -1480,19 +1473,19 @@
     const kicker = fpx(w, 'kicker'), script = fpx(w, 'script'),
       body = fpx(w, 'body'), sub = fpx(w, 'sub'), bodyLH = flh(body);
     ctx.fillStyle = '#E9C97B'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
-    ctx.fillText('T E R I M A  K A S I H', w / 2, 225);
+    ctx.fillText('T E R I M A  K A S I H', w / 2, 290);
     ctx.fillStyle = '#FAF6EE'; ctx.font = 'italic 500 ' + body + 'px "Cormorant Garamond", serif';
     const ny = drawWrapped(
       ctx,
       '“Merupakan sebuah kehormatan besar bagi kami untuk merayakan hari istimewa ini bersama orang-orang terkasih. Atas kehadiran serta doa restu yang tulus, kami menghaturkan terima kasih.”',
-      w / 2, 335, w * 0.74, bodyLH
+      w / 2, 384, w * 0.74, bodyLH
     );
     // rev(r3): sub-head unified to the TYPE sub role (46px at this width) --
     // it was the only 34px sub-head in the build.
     ctx.fillStyle = '#E9C97B'; ctx.font = '600 ' + sub + 'px "Cormorant Garamond", serif';
-    ctx.fillText('Kami yang berbahagia,', w / 2, ny + 48);
+    ctx.fillText('Kami yang berbahagia,', w / 2, ny + 46);
     ctx.fillStyle = '#FAF6EE'; ctx.font = '400 ' + script + 'px "Alex Brush", cursive';
-    ctx.fillText('Dina & Zulfan', w / 2, ny + 150);
+    ctx.fillText('Dina & Zulfan', w / 2, ny + 198);
   }), 7);
   // rev(r3): closing mirror rides the distance fade (anchor: the closing
   // dwell camera pose).
@@ -2588,7 +2581,7 @@
   // =========================================================================
   const VENUE_SECTIONS = [
     { key: 'sec-arrum',    tStart:  2.5, tEnd:  9.5,  kicker: 'Ruang I · Conservatory Terang', title: 'QS. Ar-Rum : 21', body: 'Pondasi ketenteraman, cinta & kasih sayang.', dark: false },
-    { key: 'sec-akad',     tStart:  9.5, tEnd: 17.5,  kicker: 'Ruang I · Akad Nikah',         title: 'The Bride & Groom', body: 'Sabtu, 14 Agustus 2027 · 15.00–16.00 WIB · OLA SPACE.', dark: false },
+    { key: 'sec-akad',     tStart:  9.5, tEnd: 17.5,  kicker: 'Ruang I · Akad Nikah',         title: 'The Bride & Groom', body: 'Sabtu, 14 Agustus 2027 · OLA SPACE.', dark: false },
     { key: 'sec-thresh',   tStart: 17.5, tEnd: 24.0,  kicker: 'Ambang Pintu',                 title: 'Doa & Restu', body: 'Kehadiran dan doa restu Anda adalah karunia terbaik.', dark: false },
     { key: 'sec-gal1',     tStart: 24.0, tEnd: 28.0,  kicker: 'Ruang II · Our Moments (1/4)', title: 'Walking Drums', body: 'Dari perkenalan sederhana hingga bukber pertama berenam.', dark: true },
     { key: 'sec-gal2',     tStart: 28.0, tEnd: 31.0,  kicker: 'Ruang II · Our Moments (2/4)', title: 'Surat Jl. Opak', body: 'Plot twist: dari kampus UC & Tunjungan ke pesan pertama Jopi.', dark: true },
