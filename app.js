@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const TOTAL_DURATION = 78.0; // rev(r22): closing->finale +5.0s (longer ROOM + forward journey)
+  const TOTAL_DURATION = 74.0; // rev(r26): closing->finale retimed 9.0s -> 5.0s (journey ~1.9 -> ~3.4 u/s — the user felt the trip too long for the distance); finale dwell + outro shift -4.0s
   const WEDDING_TARGET_MS = new Date('2027-08-14T15:00:00+07:00').getTime();
   const VISIT_KEY = 'dina_zulfan_visited_v1';
   const WISHES_KEY = 'dina_zulfan_wishes_v1';
@@ -154,9 +154,11 @@
     // 70.0 -> 73.0 = new TOTAL_DURATION.
     // rev(r22): closing->finale +5.0s (longer room + journey) — finale stop
     // 65.0 -> 70.0, end stop 73.0 -> 78.0 = new TOTAL_DURATION.
+    // rev(r26): closing->finale retimed -4.0s — finale stop 70.0 -> 66.0,
+    // end stop 78.0 -> 74.0 = new TOTAL_DURATION.
     { t: 51.0, fog: '#362E26', bg: '#29221C', wall: '#5A4A3A', floor: '#4C3A2C', ceil: '#42362D', glow: '#D9F0C7', dark: 0.88 },
-    { t: 70.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 },
-    { t: 78.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 }
+    { t: 66.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 },
+    { t: 74.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 }
   ].map(c => ({
     t: c.t,
     fog: new THREE.Color(c.fog),
@@ -1512,25 +1514,20 @@
   // positions, tint, fog behaviour unchanged; the pelmet is the same
   // photo's top swag (see the r24 note below). This also fixes item 1
   // (the pelmet texture mismatch — pelmet and panels are one photo now).
-  // rev(r25): R2 BACK WALL — full end-to-end drape (item 3). The narrow
-  // trio (6.0 wide, two 1.5x8.5 panels + 6.0x2.6 pelmet from
-  // assets/r2_curtain_stage.webp) is DELETED — the user rejected it as
-  // stiff, only in the middle, obviously pasted-on, with holes at the
-  // right/left/middle. The replacement is the same full-drape texture as
-  // the finale wall (assets/finale_curtain_wall.webp, 937x818, alpha
-  // 100% — a solid rectangle of fabric, no cutout holes), as ONE wall
-  // 12.6 wide x 11.0 high (x -6.3..6.3 wall to wall, y -3.8..7.2 floor to
-  // ceiling) at z -44.0, split into two halves that PART like the portal
-  // curtains so the closing->finale camera (which crosses z -44 at
-  // x ~0.02) can pass through without clipping the fabric. When closed
-  // (camera at the calendar/closing dwells) the halves meet at x 0 — a
-  // continuous drape, no gap, the calendar + monogram in front of it as
-  // the focal point. The halves slide apart + fade as the camera crosses
-  // (r2WallOpen, updated per-frame beside the portal — see below).
-  // The chandelier stays in front (z -43.6). The old trio asset
-  // (assets/r2_curtain_stage.webp) is now UNUSED.
-  const r2WallL = addPlane(m2Group, 'assets/finale_curtain_wall.webp', 6.3, 11.0, -3.15, 1.7, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, opacity: 0.95, renderOrder: 3, uv: { rx: 0.5, ox: 0, ry: 1, oy: 0 } });
-  const r2WallR = addPlane(m2Group, 'assets/finale_curtain_wall.webp', 6.3, 11.0, 3.15, 1.7, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, opacity: 0.95, renderOrder: 3, uv: { rx: 0.5, ox: 0.5, ry: 1, oy: 0 } });
+  // rev(r26): R2 BACK WALL REMOVED (item 1). The r25 full drape wall
+  // (12.6x11.0 at z -44.0, assets/finale_curtain_wall.webp) is DELETED —
+  // the user said it is SWAPPED: the drape belongs at the finale / on the
+  // way to the finale, NOT in R2 (it showed behind the Lamaran gallery
+  // card). The R2 far end is open corridor again: no trio (r24, still
+  // unused) and no drape wall — just the plain maroon far end with the
+  // existing decor (chandelier at z -43.6, botanicals, tapestry alcoves).
+  // The camera crosses z -44 through OPEN SPACE (there is no wall mesh
+  // at z -44 — the side walls run to z -67, the floor/ceiling cover the
+  // corridor, and the closing mirror has already dissolved by distance
+  // fade before the camera crosses its plane at z -45.2), so no passage
+  // opening is needed and r2WallOpen is deleted with the wall. The drape
+  // moves to the finale entrance portal (z -52.0, see below) and the
+  // finale back wall (z -67.0, unchanged).
   // rev(r22): FULL-WIDTH SCALLOPED PELMET — replaces the r4 valance. [SUPERSEDED
   // by rev(r24) below: the canvas pelmet is DELETED, the photo swag is used.]
   // The r21 UV crop fixed what each panel SHOWED, but the composition still
@@ -1565,6 +1562,31 @@
   // (rev r25: the photo pelmet is DELETED — the full wall texture above
   // carries its own swag, so there is no separate pelmet plane any more.)
   makeChandelier(m2Group, 0.0, 5.6, -43.6, 0.95);
+
+  // rev(r26): FINALE ENTRANCE PORTAL (item 1b) — the drape the user asked
+  // for "on the way to the finale". Two parting arch drapes (the SAME
+  // hole-free arch texture as the R1->R2 portal,
+  // assets/r2_arch_drape_left/right.webp, re-keyed in r25) at z -52.0,
+  // 8 units past the R2 far end (z -44), so they read as the corridor /
+  // finale approach, NOT as R2: from the gallery/calendar stations they
+  // are 22-27 units away and out of the look direction; from the closing
+  // dwell they sit at the far end of the corridor behind the closing
+  // mirror. Same geometry and parting mechanism as the R1->R2 portal
+  // (7.2x13.6 planes at x +/-2.2, z-staggered -52.0/-52.4 to avoid the
+  // coplanar tie, fog:false, renderOrder 4): they slide apart + fade as
+  // the camera approaches (finalePortalOpen, updated per-frame beside
+  // portalOpen — see below), so the user passes THROUGH the drape into
+  // the finale sanctuary, then they close behind. The mid-corridor
+  // chandelier (z -49) and botanical pair (z -49) are the beats just
+  // before it: chandelier -> portal -> finale dwell (z -55.2). The
+  // finale back wall (z -67.0) is unchanged. No new binary: the arch
+  // drape files are already in the repo (uploaded by the user in r25).
+  const finalePortalMatL = new THREE.MeshBasicMaterial({ map: portalVeilTexL, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
+  const finalePortalMatR = new THREE.MeshBasicMaterial({ map: portalVeilTexR, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
+  const finalePortalL = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), finalePortalMatL);
+  finalePortalL.position.set(-2.2, 0.5, -52.0); finalePortalL.renderOrder = 4; m2Group.add(finalePortalL);
+  const finalePortalR = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), finalePortalMatR);
+  finalePortalR.position.set(2.2, 0.5, -52.4); finalePortalR.renderOrder = 4; m2Group.add(finalePortalR);
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   // rev(r22): finale moved -55.0 -> -63.0 — the room is 8 units longer, so
@@ -1674,7 +1696,10 @@
   // 70.7-71.7 (arrive 71.0), out-window 74.5-75.5, exit 75.9-76.5 — the
   // card is still fully gone 1.5s before the tour ends, so no pop at the
   // end-sheet transition.
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo, finaleCurtainMesh], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeOut: { t0: 75.9, t1: 76.5 }, timeEnv: [70.7, 71.7, 74.5, 75.5] });
+  // rev(r26): retime -4.0s — in-ramp 66.7-67.7 (arrive 67.0), out-window
+  // 70.5-71.5, exit 71.9-72.5; card still fully gone 1.5s before the tour
+  // ends (74.0).
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo, finaleCurtainMesh], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeOut: { t0: 71.9, t1: 72.5 }, timeEnv: [66.7, 67.7, 70.5, 71.5] });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
@@ -1766,7 +1791,7 @@
   const BELL_BODY_HH = (170 / 600) * bellH / 2;   // ~0.187 world
 
   // =========================================================================
-  // 7. 78.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!)
+  // 7. 74.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!) — rev(r26): was 78.0, closing->finale retimed -4.0s
   // =========================================================================
   const STATIONS = [
     { id: 'intro-door',          tStart:  0.0, tEnd:  2.5, tDwell:  0.5, label: 'Pintu Utama',          pos: [0.0, 0.0, 14.2],      look: [0.0, 0.0, -10.0] },
@@ -1780,9 +1805,9 @@
     { id: 'wing-savedate',       tStart: 37.0, tEnd: 43.0, tDwell: 38.8, label: 'Save The Date · 14 Ags', pos: [0.0, 0.15, -30.0], look: [0.0, 0.10, -35.9] },
     { id: 'wing-resepsi',        tStart: 43.0, tEnd: 48.5, tDwell: 44.6, label: 'Resepsi · OLA SPACE',  pos: [1.89, 0.18, -32.61],  look: [3.25, 0.27, -37.0] }, // rev(r11): dolly in -- was 6.09 units from the plaque, now 4.6 (plaque ~63% -> ~82% of frame width); look recentred on the plaque+button group centre
     { id: 'wing-tandakasih',     tStart: 48.5, tEnd: 54.0, tDwell: 50.2, label: 'Tanda Kasih Mandiri',  pos: [-1.35, 0.15, -31.8], look: [-3.45, 0.10, -37.1] },
-    { id: 'closing-mirror',      tStart: 54.0, tEnd: 69.0, tDwell: 56.5, label: 'Cermin Terima Kasih',  pos: [0.0, 0.28, -39.2],   look: [0.0, 0.25, -45.2] },
-    { id: 'finale-starry',       tStart: 69.0, tEnd: 75.5, tDwell: 72.0, label: 'Starry Sanctuary',     pos: [0.0, -0.05, -55.2],  look: [0.0, -0.25, -63.0] },
-    { id: 'outro-endsheet',      tStart: 75.5, tEnd: 78.0, tDwell: 77.0, label: 'Folio & RSVP',         pos: [0.0, 1.30, -54.8],   look: [0.0, 1.00, -63.0] }
+    { id: 'closing-mirror',      tStart: 54.0, tEnd: 65.0, tDwell: 56.5, label: 'Cermin Terima Kasih',  pos: [0.0, 0.28, -39.2],   look: [0.0, 0.25, -45.2] },
+    { id: 'finale-starry',       tStart: 65.0, tEnd: 71.5, tDwell: 68.0, label: 'Starry Sanctuary',     pos: [0.0, -0.05, -55.2],  look: [0.0, -0.25, -63.0] },
+    { id: 'outro-endsheet',      tStart: 71.5, tEnd: 74.0, tDwell: 73.0, label: 'Folio & RSVP',         pos: [0.0, 1.30, -54.8],   look: [0.0, 1.00, -63.0] }
   ];
 
   const KEYFRAMES = [
@@ -1816,27 +1841,28 @@
     { t: 54.4, x: -2.75, y:  0.22, z: -36.40, lx: -0.60, ly:  0.22, lz: -43.5, door: 1.0, stationId: 'closing-mirror' },
     { t: 55.6, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
     { t: 62.0, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
-    // rev(r22): closing -> finale is a JOURNEY now, not a pause. R21 added
-    // time (+3s) and an S-drift, but the camera still lingered in nearly
-    // the same place (z -39.2 -> -47.2) — the user felt it "rotating in
-    // place just to give a pause". The room is longer now (finale at
-    // z -63, walls/floor/ceiling extended), so the camera travels 16 units
-    // forward through the corridor (62.0 -> 71.0, ~1.8 u/s) on a gentle
-    // S-curve, passing under the mid-corridor chandelier and through the
-    // R2 end curtain gap (x -1.5..1.5 at z -44, rev(r23)) — the path crosses
-    // at x ~0.02, 1.48 clear of each curtain, and the closing mirror is already fully dissolved by
-    // the distance fade (distOutFar 3.0) before the camera crosses its
-    // plane (z -45.2), so nothing is seen being clipped. The look target
-    // pans with the drift, so the view curves too.
-    { t: 63.8, x: -0.90, y:  0.40, z: -42.20, lx: -0.30, ly:  0.15, lz: -48.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 65.2, x:  0.00, y:  0.25, z: -44.60, lx:  0.00, ly:  0.10, lz: -51.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 66.8, x:  1.10, y:  0.10, z: -47.60, lx:  0.40, ly: -0.05, lz: -54.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 68.4, x: -0.60, y:  0.00, z: -50.60, lx: -0.20, ly: -0.10, lz: -57.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 70.0, x:  0.40, y: -0.05, z: -53.40, lx:  0.10, ly: -0.15, lz: -60.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 71.0, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 75.2, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 77.0, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' },
-    { t: 78.0, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' }
+    // rev(r26): closing -> finale RETIMED (item 2). The 9.0s journey
+    // (62.0 -> 71.0, ~1.8 u/s) was too slow for the distance — the user
+    // felt the trip drag. Same S-curve, same waypoints, now 5.0s
+    // (62.0 -> 67.0, ~3.4 u/s): the camera still passes under the
+    // mid-corridor chandelier (z -49), then THROUGH the finale entrance
+    // portal (z -52.0, parting drapes — see the r26 note by the portal),
+    // arriving at the finale dwell (z -55.2) at 67.0. The R2 end curtain
+    // gap is gone with the r25 wall (rev(r26) item 1): the camera crosses
+    // z -44 through OPEN SPACE — no geometry there, and the closing
+    // mirror is already fully dissolved by the distance fade (distOutFar
+    // 3.0) before the camera crosses its plane (z -45.2), so nothing is
+    // seen being clipped. The look target pans with the drift, so the
+    // view curves too. Finale dwell + outro shift -4.0s with the transit.
+    { t: 63.0, x: -0.90, y:  0.40, z: -42.20, lx: -0.30, ly:  0.15, lz: -48.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 63.8, x:  0.00, y:  0.25, z: -44.60, lx:  0.00, ly:  0.10, lz: -51.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 64.7, x:  1.10, y:  0.10, z: -47.60, lx:  0.40, ly: -0.05, lz: -54.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 65.6, x: -0.60, y:  0.00, z: -50.60, lx: -0.20, ly: -0.10, lz: -57.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 66.4, x:  0.40, y: -0.05, z: -53.40, lx:  0.10, ly: -0.15, lz: -60.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 67.0, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 71.2, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 73.0, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' },
+    { t: 74.0, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' }
   ];
 
   function smoothstep(e0, e1, x) {
@@ -2459,8 +2485,8 @@
     { key: 'sec-savedate', tStart: 37.0, tEnd: 43.0,  kicker: 'Ruang II · Paviliun Utama',    title: 'Save The Date', body: 'Sabtu, 14 Agustus 2027 · Menuju hari bahagia.', dark: true },
     { key: 'sec-resepsi',  tStart: 43.0, tEnd: 48.5,  kicker: 'Ruang II · Sayap Resepsi',     title: 'OLA SPACE Surabaya', body: 'The GreenLake ClubHouse · 16.30–18.30 WIB.', dark: true },
     { key: 'sec-kasih',    tStart: 48.5, tEnd: 54.0,  kicker: 'Ruang II · Tanda Kasih',       title: 'Bank Mandiri', body: '1410019016658 a.n. Fitria Surya Madina Nasution.', dark: true },
-    { key: 'sec-closing',  tStart: 54.0, tEnd: 69.0,  kicker: 'Ruang II · Cermin Syukur',     title: 'Terima Kasih', body: 'Terima kasih atas doa restu yang tulus dari orang-orang terkasih.', dark: true },
-    { key: 'sec-finale',   tStart: 69.0, tEnd: 75.5,  kicker: 'Finale · Langit Bintang',      title: 'Dina & Zulfan', body: 'Melangkah bersama menuju sakinah, mawaddah, dan rahmah.', dark: true }
+    { key: 'sec-closing',  tStart: 54.0, tEnd: 65.0,  kicker: 'Ruang II · Cermin Syukur',     title: 'Terima Kasih', body: 'Terima kasih atas doa restu yang tulus dari orang-orang terkasih.', dark: true },
+    { key: 'sec-finale',   tStart: 65.0, tEnd: 71.5,  kicker: 'Finale · Langit Bintang',      title: 'Dina & Zulfan', body: 'Melangkah bersama menuju sakinah, mawaddah, dan rahmah.', dark: true }
   ];
 
   let activeBubbleKey = '';
@@ -2621,16 +2647,21 @@
     portalCurtainR.position.x =  (2.2 + portalOpen * 5.6);
     portalCurtainMatL.opacity = portalCurtainMatR.opacity = Math.max(0.0, 0.96 * (1 - portalOpen));
     portalCurtainL.visible = portalCurtainR.visible = portalOpen < 0.99;
-    // rev(r25): R2 back-wall drape parts like the portal so the camera can
-    // cross z -44 (the closing->finale path crosses at x ~0.02, t ~65).
-    // Closed (open 0) at the calendar/closing dwells — a continuous drape,
-    // no gap. Fully parted + faded once past the wall; the camera never
-    // looks back, so the halves stay hidden behind the side walls.
-    const r2WallOpen = smoothstep(-40.0, -44.5, pose.z);
-    r2WallL.position.x = -(3.15 + r2WallOpen * 5.5);
-    r2WallR.position.x =  (3.15 + r2WallOpen * 5.5);
-    r2WallL.material.opacity = r2WallR.material.opacity = Math.max(0.0, 0.95 * (1 - r2WallOpen));
-    r2WallL.visible = r2WallR.visible = r2WallOpen < 0.99;
+    // rev(r26): FINALE ENTRANCE PORTAL parts like the R1->R2 portal so
+    // the camera can pass through the drape into the finale (the portal
+    // is at z -52.0; the new retimed path crosses it at t ~66.0, arriving
+    // at the finale dwell at 67.0). Closed (open 0) until the camera is
+    // 6 units away (z -46.0) — from the closing dwell the closed portal
+    // reads as the draped end of the corridor; fully parted + faded once
+    // past it, and the camera never looks back, so the halves stay hidden
+    // behind the side walls. (The r25 R2 wall parting, r2WallOpen, is
+    // DELETED with the wall — the camera crosses z -44 through open
+    // space now.)
+    const finalePortalOpen = smoothstep(-46.0, -52.0, pose.z);
+    finalePortalL.position.x = -(2.2 + finalePortalOpen * 5.6);
+    finalePortalR.position.x =  (2.2 + finalePortalOpen * 5.6);
+    finalePortalMatL.opacity = finalePortalMatR.opacity = Math.max(0.0, 0.96 * (1 - finalePortalOpen));
+    finalePortalL.visible = finalePortalR.visible = finalePortalOpen < 0.99;
     starryDome.material.opacity = smoothstep(-44.0, -50.0, pose.z);
     starryDome.visible = starryDome.material.opacity > 0.01;
     finalePoolMat.opacity = 0.92 * starryDome.material.opacity;
