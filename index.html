@@ -59,8 +59,31 @@
     <!-- Repeat-Visitor Skip Button -->
     <button id="btn-skip" type="button" hidden>Lewati Tur →</button>
 
+    <!-- Stage -1: Sealed Envelope Gate (rev r40) — the invitation opens on
+         a 3D envelope, not directly on the door. CSS 3D (not Three.js), so
+         it cannot disturb the tour. The door appears only after the
+         envelope opens AND the 3D scene is ready (see app.js). -->
+    <div id="env-stage" aria-label="Amplop undangan">
+      <div class="env3d" id="env3d">
+        <div class="env-back"></div>
+        <div class="env-letter" id="envLetter">
+          <img class="env-letter-mono" src="assets/monogram_dz_gold.png" alt="Monogram DZ" />
+          <p class="env-letter-title">Undangan Pernikahan</p>
+          <p class="env-letter-names">Dina &amp; Zulfan</p>
+          <p class="env-letter-sub">Sabtu, 14 Agustus 2027 · Surabaya</p>
+        </div>
+        <div class="env-front"></div>
+        <div class="env-flap" id="envFlap"></div>
+        <button class="wax-seal" id="wax-seal" type="button" aria-label="Buka undangan dari segel lilin"><img src="assets/monogram_dz_gold.png" alt="DZ" /></button>
+      </div>
+      <div class="env-to">Kepada Yth.<br /><span id="env-guest-name">Bapak/Ibu/Saudara/i</span></div>
+      <button class="env-open-btn" id="env-open-btn" type="button">✉ Buka Undangan</button>
+      <div class="env-lock-hint" id="env-lock-hint">Amplop tersegel — ketuk Buka Undangan untuk membuka</div>
+      <div class="env-loader" id="env-loader" aria-hidden="true"><div class="env-loader-track"><div class="env-loader-line" id="env-loader-line"></div></div><div class="env-loader-text" id="env-loader-text">Memuat undangan…</div></div>
+    </div>
+
     <!-- Stage 0: Walnut Arch Door Cover & Hanging Brass Bell (Clean Photorealistic, NO card blocking doors) -->
-    <div id="door-ui">
+    <div id="door-ui" class="hidden">
       <div id="door-header">
         <img id="door-monogram" class="door-monogram-img" src="assets/monogram_dz_espresso.png" alt="Monogram DZ" /> <!-- rev(r34) item 5: gold -> espresso — the gold DZ was invisible on the light door frame (gold ~1.1:1 vs espresso ~6.6:1 on the frame top RGB 206,186,161); same lesson as the R1 title card -->
         <div class="door-kicker">The Wedding of</div>

@@ -50,6 +50,15 @@
   const bubbleRoleText = document.getElementById('bubble-role-text');
   const bubbleMonogram = document.getElementById('bubble-monogram');
   const webglFallback = document.getElementById('webgl-fallback');
+  // rev(r40): ENVELOPE GATE — the invitation opens on a sealed 3D
+  // envelope (DOM/CSS 3D, not Three.js); the door appears only after it
+  // opens AND the 3D scene is ready (see the loader tracking below).
+  const envStage = document.getElementById('env-stage');
+  const envOpenBtn = document.getElementById('env-open-btn');
+  const waxSeal = document.getElementById('wax-seal');
+  const envLoaderLine = document.getElementById('env-loader-line');
+  const envLoaderText = document.getElementById('env-loader-text');
+  const envGuestName = document.getElementById('env-guest-name');
   const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
   const reducedMotionMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -84,8 +93,20 @@
     guestBadge.hidden = false;
     guestBadge.textContent = `Kepada Yth. ${guestName.trim()}`;
   }
+  // rev(r40): the envelope carries the same guest line as the badge.
+  if (envGuestName) envGuestName.textContent = guestName && guestName.trim() ? guestName.trim() : 'Bapak/Ibu/Saudara/i';
 
-  let appState = 'IDLE'; // 'IDLE' | 'BELL_RING' | 'PLAYING' | 'PAUSED' | 'ENDED'
+  let appState = 'ENVELOPE'; // 'ENVELOPE' | 'IDLE' | 'BELL_RING' | 'PLAYING' | 'PAUSED' | 'ENDED'
+  // rev(r40): ENVELOPE + LOADER state. texTotal/texLoaded count every
+  // loadTex request (a missing file still counts on error, so a 404 never
+  // blocks the door forever); fontsReady flips when document.fonts.ready
+  // resolves. The door appears only when isSceneReady() is true.
+  let envOpening = false;
+  let envOpened = false;
+  let envFadePending = false;
+  let texTotal = 0;
+  let texLoaded = 0;
+  let fontsReady = false;
   let simTime = 0;
 
   let hasVisitedBefore = false;
@@ -132,6 +153,69 @@
       }
     }, 1200);
   }
+
+  // =========================================================================
+  // ENVELOPE GATE (rev r40) — DOM/CSS 3D opening before the door, adapted
+  // from the Ahmad & Fatimah reference (perspective 1100, flap rotateX,
+  // letter rise on an arc; seal 0-250ms, flap 180-680ms, letter 430-1530ms,
+  // envelope fade from 1180ms). The envelope is also the LOADING SCREEN:
+  // the 3D scene initialises in the background while it is shown, and the
+  // door appears only after the scene is ready — so the tour starts smooth,
+  // no jank/pop-in. The loader is a thin gold progress line (always there,
+  // subtle) + a "Memuat undangan…" line that only shows if the envelope
+  // has to WAIT for the scene after the animation finishes.
+  // =========================================================================
+  function isSceneReady() {
+    return (texTotal === 0 || texLoaded >= texTotal) && fontsReady;
+  }
+  function updateEnvProgress() {
+    if (!envLoaderLine) return;
+    const pct = texTotal > 0 ? Math.min(100, (texLoaded / texTotal) * 100) : 100;
+    envLoaderLine.style.width = pct.toFixed(1) + '%';
+  }
+  function checkSceneReady() {
+    if (envFadePending && isSceneReady()) {
+      envFadePending = false;
+      if (envLoaderText) envLoaderText.classList.remove('show');
+      requestEnvelopeFinish();
+    }
+  }
+  function requestEnvelopeFinish() {
+    // The envelope fade + door are gated on scene readiness. If the scene
+    // is ready, fade the envelope and show the door after the fade
+    // (440ms, or immediately for reduced motion). If not, wait — the
+    // envelope stays visible with the loader line progressing, and
+    // checkSceneReady() resumes this when the last texture/font lands.
+    if (!isSceneReady()) {
+      envFadePending = true;
+      if (envLoaderText) envLoaderText.classList.add('show');
+      return;
+    }
+    if (envStage) envStage.classList.add('env-fade');
+    const wait = prefersReducedMotion ? 0 : 440;
+    setTimeout(finishEnvelope, wait);
+  }
+  function finishEnvelope() {
+    if (envOpened) return;
+    envOpened = true;
+    if (envStage) envStage.style.display = 'none';
+    if (doorUI) doorUI.classList.remove('hidden');
+    appState = 'IDLE';
+    updateSkipVisibility();
+  }
+  function openEnvelope() {
+    if (envOpening || envOpened) return;
+    envOpening = true;
+    // Reduced motion: no flap/letter choreography — go straight to the
+    // readiness gate (the envelope fades as soon as the scene is ready).
+    if (prefersReducedMotion) { requestEnvelopeFinish(); return; }
+    if (envStage) envStage.classList.add('opening');
+    setTimeout(() => { if (envStage) envStage.classList.add('flap-open'); }, 180);
+    setTimeout(() => { if (envStage) envStage.classList.add('letter-out'); }, 430);
+    setTimeout(() => { requestEnvelopeFinish(); }, 1180);
+  }
+  if (envOpenBtn) envOpenBtn.addEventListener('click', openEnvelope);
+  if (waxSeal) waxSeal.addEventListener('click', openEnvelope);
 
 
   // =========================================================================
@@ -192,6 +276,7 @@
   // =========================================================================
   function activateStaticFallback() {
     if (doorUI) doorUI.style.display = 'none';
+    if (envStage) envStage.style.display = 'none'; // rev(r40): no WebGL = no envelope gate either; the static fallback is the content.
     if (ambientControls) ambientControls.style.display = 'none';
     if (canvas) canvas.style.display = 'none';
     if (webglFallback) webglFallback.hidden = false;
@@ -274,8 +359,16 @@
   // rev(r38): optional onLoad / onError callbacks — the corridor-vista
   // backdrop must stay invisible when its texture file is missing (not
   // uploaded yet), instead of rendering a black quad.
+  // rev(r40): LOADER tracking — every request counts toward texTotal and
+  // every completion (load OR error, so a 404 never blocks the door)
+  // counts toward texLoaded; the envelope progress line + the scene-ready
+  // gate read these. The caller's own onLoad/onError still run.
   function loadTex(src, onLoad, onError) {
-    const t = texLoader.load(src, onLoad, undefined, onError);
+    texTotal++;
+    const _onLoad = onLoad, _onError = onError;
+    const wrappedLoad = (tex) => { texLoaded++; updateEnvProgress(); if (_onLoad) _onLoad(tex); checkSceneReady(); };
+    const wrappedError = (err) => { texLoaded++; updateEnvProgress(); if (_onError) _onError(err); checkSceneReady(); };
+    const t = texLoader.load(src, wrappedLoad, undefined, wrappedError);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return t;
@@ -731,18 +824,27 @@
   const m1FloorTex = loadTex('assets/m1_floor_stone.jpg');
   m1FloorTex.wrapS = THREE.MirroredRepeatWrapping;
   m1FloorTex.wrapT = THREE.MirroredRepeatWrapping;
-  m1FloorTex.repeat.set(3, 5);
+  m1FloorTex.repeat.set(3, 5.33); // rev(r40): 5 -> 5.33 keeps the tile size on the longer floor
+  // rev(r40): floor EXTENDED 23.0 -> 24.5 (centre z -4.5 -> -5.25) so it
+  // reaches z -17.5, past the R1 wall (z -15.2) and the backdrop (z -17.0).
+  // The strip of floor visible through the arch in the 1-unit gap between
+  // wall and backdrop was the dark-red M2 timber ("red bits peeking
+  // below"); now it is the same light stone as the rest of R1, matching
+  // the backdrop's bright tiled floor. The M2 floor's near edge moves to
+  // z -17.5 to match (edge-to-edge, no overlap, no z-fighting).
   const m1Floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(15.0, 23.0),
+    new THREE.PlaneGeometry(15.0, 24.5),
     new THREE.MeshBasicMaterial({ map: m1FloorTex, color: 0xF5EFE6 })
   );
   m1Floor.rotation.x = -Math.PI / 2;
-  m1Floor.position.set(0, -3.80, -4.5);
+  m1Floor.position.set(0, -3.80, -5.25);
   m1Group.add(m1Floor);
 
   // Botanicals & Silk Drapery matching kak_dina.zip Slide 2–4
-  addPlane(m1Group, 'assets/olive_drape.webp', 3.8, 8.2, -5.8, 0.4, -6.2, { rotY: 0.34, alphaTest: 0.16, depthWrite: true, renderOrder: 3 });
-  addPlane(m1Group, 'assets/olive_drape.webp', 3.8, 8.2, 5.8, 0.4, -6.8, { rotY: -0.34, alphaTest: 0.16, depthWrite: true, renderOrder: 3 });
+  // rev(r40): OLIVE DRAPES REMOVED — the green side drapes floated
+  // ("ngatung"): the fabric spans y 0-1514 of 1644 in the texture, so on
+  // the 8.2-tall plane (centre y 0.4) its bottom sat at y -3.05, 0.75
+  // above the floor (y -3.8). The user chose removal, no replacement.
   addPlane(m1Group, 'assets/botanical_calla_vase.png', 1.95, 3.05, -2.95, groundY(3.05), -2.0, { rotY: 0.22, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
   addPlane(m1Group, 'assets/botanical_altar_white.png', 2.20, 3.30, 3.10, groundY(3.30), -2.6, { rotY: -0.24, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
   addPlane(m1Group, 'assets/botanical_moss_arch.png', 2.80, 3.15, -5.25, groundY(3.15), -6.6, { rotY: 0.30, alphaTest: 0.16, depthWrite: true, renderOrder: 5 });
@@ -1010,11 +1112,25 @@
   m2Group.add(m2Ceil);
 
   // Dark Walnut Timber Flooring + Warm Golden Spotlight Pools
-  const m2FloorTex = loadTex('assets/m2_floor_timber.jpg');
+  // rev(r40): WALNUT FLOOR — the old timber (mean 19,12,6) read as flat
+  // black in the dark R2/finale, so the user asked for a floor asset. A
+  // dark-walnut image was generated on Canva (mediaId MAHdFJeL99I) but the
+  // Canva media CDN refuses downloads from this VM (curl exit 52), so the
+  // file is not retrievable here; the texture is procedural instead
+  // (r40/make_floor.py, 1024x512, mean 66,44,28 — dark walnut planks,
+  // staggered joints, periodic so it tiles cleanly under mirrored
+  // repeat). It covers R2 AND the finale (one M2 floor plane spans both).
+  // Graceful fallback: if the new file is not uploaded yet, the old timber
+  // texture (already in the repo) is used instead — no black floor. The
+  // onError fires async, after the material exists, so the guard is safe.
+  let m2FloorMat;
+  const m2FloorTex = loadTex('assets/m2_floor_walnut.jpg', undefined, () => {
+    if (m2FloorMat) { m2FloorMat.map = loadTex('assets/m2_floor_timber.jpg'); m2FloorMat.needsUpdate = true; }
+  });
   m2FloorTex.wrapS = THREE.MirroredRepeatWrapping;
   m2FloorTex.wrapT = THREE.MirroredRepeatWrapping;
-  m2FloorTex.repeat.set(3, 10.4); // rev(r22): 9 -> 10.4 keeps the plank density on the longer floor
-  const m2FloorMat = new THREE.MeshBasicMaterial({ map: m2FloorTex, color: 0x6F503C });
+  m2FloorTex.repeat.set(3, 10.14); // rev(r22): 9 -> 10.4 keeps the plank density on the longer floor; rev(r40): 10.4 -> 10.14 keeps it on the shorter floor
+  m2FloorMat = new THREE.MeshBasicMaterial({ map: m2FloorTex, color: 0x6F503C });
   // rev(r3): floor shortened 56.0 -> 53.0 (centre -41.5 -> -42.5) so it
   // starts at z -16.0, meeting the M1 floor edge-to-edge -- the two floors
   // overlapped 2.5 in z with only 0.01 separation (y -3.80 vs -3.81),
@@ -1022,9 +1138,14 @@
   // rev(r22): floor lengthened 53.0 -> 61.0 (centre -42.5 -> -46.5) to
   // cover the longer room; near edge stays at z -16.0 (edge-to-edge with
   // the M1 floor, no overlap, no z-fighting).
-  const m2Floor = new THREE.Mesh(new THREE.PlaneGeometry(24.0, 61.0), m2FloorMat);
+  // rev(r40): floor shortened 61.0 -> 59.5 (centre -46.5 -> -47.25) so its
+  // near edge moves to z -17.5, meeting the EXTENDED M1 floor (which now
+  // covers the wall-to-backdrop gap) edge-to-edge — same 0.01 separation,
+  // no overlap, no z-fighting. The gap strip through the arch is now
+  // light stone, not red timber.
+  const m2Floor = new THREE.Mesh(new THREE.PlaneGeometry(24.0, 59.5), m2FloorMat);
   m2Floor.rotation.x = -Math.PI / 2;
-  m2Floor.position.set(0, -3.81, -46.5);
+  m2Floor.position.set(0, -3.81, -47.25);
   m2Group.add(m2Floor);
 
   // Alternating Botanical Tapestry Niche Panels flush along both outer walls
@@ -1659,8 +1780,13 @@
   const finalePortalMatR = new THREE.MeshBasicMaterial({ map: portalVeilTexR, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
   const finalePortalL = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), finalePortalMatL);
   finalePortalL.position.set(-2.2, 0.5, -52.0); finalePortalL.renderOrder = 4; m2Group.add(finalePortalL);
-  const finalePortalR = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), finalePortalMatR);
-  finalePortalR.position.set(2.2, 0.5, -52.4); finalePortalR.renderOrder = 4; m2Group.add(finalePortalR);
+  // rev(r40): RIGHT drape z -52.4 -> -52.15 + enlarged 7.2x13.6 -> 7.3x13.8.
+  // The 0.4 z-stagger made the right drape ~3% smaller on screen, so the
+  // LEFT read taller by 27px at the closing dwell (t 64.5: L y -38..843 vs
+  // R y -24..830). The 0.15 stagger still avoids the coplanar tie, and the
+  // ~1.2% enlargement compensates the remaining perspective difference.
+  const finalePortalR = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 13.8), finalePortalMatR);
+  finalePortalR.position.set(2.2, 0.5, -52.15); finalePortalR.renderOrder = 4; m2Group.add(finalePortalR);
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   // rev(r22): finale moved -55.0 -> -63.0 — the room is 8 units longer, so
@@ -1940,7 +2066,7 @@
   // 7. 82.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!) — rev(r34): was 74.0, gallery dwells +2.0s per photo (+8.0s); rev(r26): was 78.0, closing->finale retimed -4.0s
   // =========================================================================
   const STATIONS = [
-    { id: 'intro-door', tStart:  0.0, tEnd:  2.5, tDwell:  0.5, label: 'Pintu Utama',          pos: [0.0, 0.0, 14.2],      look: [0.0, 0.0, -10.0] },
+    { id: 'intro-door', tStart:  0.0, tEnd:  2.5, tDwell:  0.5, label: 'Pintu Utama',          pos: [0.0, 0.0, 15.5],      look: [0.0, 0.0, -10.0] }, // rev(r40): z 14.2 -> 15.5 (cover framing — see the t 0.0 keyframe)
     { id: 'anchor-qs-arrum', tStart:  2.5, tEnd:  9.5, tDwell:  5.2, label: 'QS. Ar-Rum : 21',      pos: [-1.1, 0.70, 3.0],     look: [-3.8, 0.72, -7.0] },
     { id: 'anchor-bride-groom', tStart:  9.5, tEnd: 17.5, tDwell: 12.2, label: 'Mempelai & Akad',     pos: [0.0, 0.25, 1.0],      look: [0.0, 0.15, -9.5] },
     { id: 'anchor-threshold', tStart: 17.5, tEnd: 24.0, tDwell: 20.5, label: 'Ambang Ruang II',     pos: [0.0, -0.05, -7.6],    look: [0.0, 0.25, -15.6] },
@@ -1957,7 +2083,13 @@
   ];
 
   const KEYFRAMES = [
-    { t:  0.0, x:  0.00, y:  0.00, z:  14.20, lx:  0.00, ly:  0.00, lz: -10.0, door: 0.0, stationId: 'intro-door' },
+    // rev(r40): INTRO CAMERA PULLED BACK — the very first view was out of
+    // frame on the phone: at z 14.2 the 4.96-wide door frame was wider than
+    // the 4.74 visible width at FOV 64, cropped 9px left and right. At
+    // z 15.5 (9.5 from the door at z 6.0) the visible width is 5.49, so
+    // the frame is ~90% of the width. The t 1.6 dolly (z 7.4) is unchanged
+    // — it is a close push into the door and is meant to fill the frame.
+    { t:  0.0, x:  0.00, y:  0.00, z:  15.50, lx:  0.00, ly:  0.00, lz: -10.0, door: 0.0, stationId: 'intro-door' },
     { t:  1.6, x:  0.00, y:  0.20, z:   7.40, lx:  0.00, ly:  0.40, lz: -10.0, door: 1.0, stationId: 'intro-door' },
     // rev(r39): R1 CAMERA PULLBACK — the user asked for the camera pulled
     // back so the room reads spacious in portrait (side windows toward the
@@ -1986,6 +2118,15 @@
     { t: 17.0, x:  2.20, y:  0.30, z:  -5.50, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 18.5, x:  0.00, y: -0.05, z:  -6.40, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
     { t: 22.6, x:  0.00, y: -0.05, z: -7.60, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
+    // rev(r40): STRAIGHT R1->R2 TRANSIT — the camera used to slant left
+    // before passing the arch (lookX 0 -> -3.4 across t 22.6-25.2, heading
+    // -26.7 deg while still 0.3 before the wall), so the wall edge / dark
+    // void showed on the left ("bolong") and the R2 floor peeked below.
+    // This waypoint holds the camera straight (x 0, lookX 0) until just
+    // past the wall (z -15.2, crossed t ~24.45); the left turn into
+    // gallery-1 now happens t 24.6-25.2, AFTER the arch. The look is
+    // lerped linearly between keyframes, so lookX stays 0 until t 24.6.
+    { t: 24.6, x:  0.00, y:  0.15, z: -15.80, lx:  0.00, ly:  0.20, lz: -21.0, door: 1.0, stationId: 'gallery-1' },
     { t: 25.2, x: -0.28, y:  0.20, z: -16.00, lx: -3.40, ly:  0.20, lz: -21.0, door: 1.0, stationId: 'gallery-1' },
     { t: 29.4, x: -0.28, y:  0.20, z: -16.00, lx: -3.40, ly:  0.20, lz: -21.0, door: 1.0, stationId: 'gallery-1' },
     { t: 30.8, x:  0.28, y:  0.20, z: -19.00, lx:  3.40, ly:  0.20, lz: -24.0, door: 1.0, stationId: 'gallery-2' },
@@ -2176,6 +2317,7 @@
     markVisited();
     updateSkipVisibility();
     doorUI.classList.add('hidden');
+    if (envStage) envStage.style.display = 'none'; // rev(r40): a repeat visitor can skip during the envelope — hide it too.
     ambientControls.classList.remove('visible');
     gestureHint.classList.remove('show');
     stateToast.classList.remove('show'); // rev(r14): no stale "Jeda" on the end sheet.
@@ -2725,7 +2867,7 @@
       document.fonts.load('600 italic 44px "Cormorant Garamond"'),
       document.fonts.load('700 44px "Cormorant Garamond"'),
       document.fonts.load('700 76px "Amiri"')
-    ]).then(() => document.fonts.ready).then(() => { dynamicCanvases.forEach(fn => fn()); });
+    ]).then(() => document.fonts.ready).then(() => { dynamicCanvases.forEach(fn => fn()); fontsReady = true; checkSceneReady(); }); // rev(r40): fontsReady feeds the envelope scene-ready gate.
   }
   setInterval(() => { if (m2Group.visible) calendarMirrorCue.redraw(); }, 1000);
 
@@ -2852,7 +2994,11 @@
     // based, so scrubbing back to R1 restores the vista. The mesh also
     // stays hidden until its texture has loaded (missing upload = the
     // arch shows the dark R2 entrance, as before).
-    const archInsertOp = 1 - smoothstep(-13.5, -15.0, pose.z);
+    // rev(r40): fade band tightened -13.5..-15.0 -> -13.8..-15.15 — with the
+    // straight transit (t 24.6 waypoint) the fade now completes t ~24.44,
+    // just before the camera crosses the wall (t ~24.45), so the "hole"
+    // window between the backdrop dissolving and the wall passing is gone.
+    const archInsertOp = 1 - smoothstep(-13.8, -15.15, pose.z);
     archInsertMat.opacity = archInsertOp;
     archInsertMesh.visible = archInsertLoaded && archInsertOp > 0.015;
     // rev(r39): the arch jamb shadow rides the same fade + loaded gate.
