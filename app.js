@@ -404,7 +404,7 @@
       m.material.transparent = true;
       items.push({ mesh: m, mat: m.material, base: m.material.opacity, baseColor: m.material.color ? m.material.color.clone() : null, dim });
     }
-    if (items.length) floatFades.push({ items, anchor, group: opts.group || null, timeOut: opts.timeOut || null, latchAfter: opts.latchAfter || null, timeEnv: opts.timeEnv || null, distOutFar: opts.distOutFar != null ? opts.distOutFar : null, op: 0, prevDist: null });
+    if (items.length) floatFades.push({ items, anchor, group: opts.group || null, timeOut: opts.timeOut || null, latchAfter: opts.latchAfter || null, timeEnv: opts.timeEnv || null, distOutFar: opts.distOutFar != null ? opts.distOutFar : null, distInFar: opts.distInFar != null ? opts.distInFar : null, op: 0, prevDist: null });
   }
 
   function makeTextPlane(parent, cw, ch, worldW, worldH, x, y, z, rotY, drawFn, fadeOpts = null) {
@@ -1659,8 +1659,10 @@
   // rectangle is fabric). It extends far beyond the group on all sides,
   // so it reads as the room's back wall, not a picture — no visible
   // picture edges in the frame; its edges meet the side walls / floor /
-  // ceiling. The group stays in front of it. It still rides the finale's
-  // floatFade (registered below). The old asset
+  // ceiling. The group stays in front of it. rev(r27): it no longer rides
+  // the finale group's floatFade — it has its own early envelope
+  // (registered below) so it is already visible during the transit.
+  // The old asset
   // (assets/finale_curtain_backdrop.webp) is now UNUSED.
   const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_wall.webp', 12.6, 11.0, 0.0, 1.7, -4.0, {
     transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
@@ -1699,7 +1701,21 @@
   // rev(r26): retime -4.0s — in-ramp 66.7-67.7 (arrive 67.0), out-window
   // 70.5-71.5, exit 71.9-72.5; card still fully gone 1.5s before the tour
   // ends (74.0).
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo, finaleCurtainMesh], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeOut: { t0: 71.9, t1: 72.5 }, timeEnv: [66.7, 67.7, 70.5, 71.5] });
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeOut: { t0: 71.9, t1: 72.5 }, timeEnv: [66.7, 67.7, 70.5, 71.5] });
+  // rev(r27): the drape WALL rides its OWN early floatFade, decoupled from
+  // the finale group's envelope. The group fades in at [66.7, 67.7] (after
+  // the camera arrives at 67.0), so with the wall in the group it was
+  // invisible for the whole transit (op 0 at t 62-66.7 — and the distance
+  // fade, far 3.6, was 0 until t~66.2 too) and the user saw only the plain
+  // corridor wall + bokeh on the way to the finale. The wall now fades in
+  // over [62.5, 64.5] — 0.5s after the closing dwell ends, full by the
+  // time the finale portal starts parting (~64.3) — with distInFar 25 so
+  // the distance fade does not choke it from afar (op 0.71 at 64.3, 0.80
+  // at 64.7, 0.93 at 65.6, 1.0 at arrival). The out-window [70.5, 71.5]
+  // and timeOut {71.9, 72.5} match the group, so the wall still leaves
+  // with the card at the outro. The wall is invisible at the closing
+  // dwell (timeEnv 0) and at every earlier station, so nothing telegraphs.
+  registerFloatFade([finaleCurtainMesh], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finaleWall', timeOut: { t0: 71.9, t1: 72.5 }, timeEnv: [62.5, 64.5, 70.5, 71.5], distInFar: 25 });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
@@ -2700,7 +2716,11 @@
       // rev(r12): a group may widen its own fade-out band (gallery uses
       // distOutFar 2.2 so the distance fade does not choke the slower
       // time-envelope dissolve); the global bands are untouched.
-      const far = leaving ? (f.distOutFar != null ? f.distOutFar : DIST_FADE_OUT_FAR) : DIST_FADE_FAR;
+      // rev(r27): an entry may widen its own fade-IN band (the finale drape
+      // wall uses distInFar 25 so it is visible from far down the corridor
+      // during the transit, not only within 3.6 units of the dwell); the
+      // global bands are untouched.
+      const far = leaving ? (f.distOutFar != null ? f.distOutFar : DIST_FADE_OUT_FAR) : (f.distInFar != null ? f.distInFar : DIST_FADE_FAR);
       let op = 1 - smoothstep(DIST_FADE_NEAR, far, dist);
       if (f.timeOut) op *= 1 - smoothstep(f.timeOut.t0, f.timeOut.t1, simTime);
       // rev(r11): dwell TIME ENVELOPE -- ramps the group in over
