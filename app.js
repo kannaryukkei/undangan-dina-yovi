@@ -822,7 +822,7 @@
 
   // Right Wing Conservatory: Limestone Akad Pedestal
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
-  makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.47, 0.45, -11.30, -0.32, (ctx, w, h) => {
+  makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.37, 0.45, -11.33, -0.32, (ctx, w, h) => {
     ctx.textAlign = 'center';
     // rev(r22): re-centred + tightened ("mampatin") — the text was spilling
     // off the tablet. Measured on the pedestal image, the flat tablet panel
@@ -834,6 +834,20 @@
     // so every line now fits inside the tablet with a margin. Kicker 44,
     // sub 50, body 48 unchanged; address still wraps to 3 lines within
     // maxW 512, ending y~1125 of 1400.
+    // rev(r24): the USER still sees the whole text too far RIGHT — the r22
+    // centring missed two effects. (a) The text plane sits 0.2 in FRONT of
+    // the pedestal (z -11.30 vs -11.5), so its centre is shifted +0.082
+    // along the tablet's local +x (the z-offset projects onto the surface
+    // tangent, rotY -0.32). (b) The 0.184 float in front of the surface,
+    // seen 11.8 deg off the surface normal from the dwell camera
+    // (0, 0.25, -3.85), adds +0.041 of parallax to the right. Total
+    // apparent shift +0.103 right of the tablet centre (ray from the dwell
+    // camera through the plane centre meets the pedestal at local x +0.123
+    // vs tablet centre +0.02). Fix: move the plane -0.103 along the
+    // surface tangent (x 4.47 -> 4.37, z -11.30 -> -11.33), which lands the
+    // apparent glyph centre on the tablet centre (+0.019 vs +0.02). The
+    // panel measurement (x 331-541, centre 436px) was re-verified and is
+    // correct; only the placement was off. y unchanged (vertical was fine).
     const kicker = 44, script = 134, body = 48, sub = 50, data = 60, bodyLH = flh(body);
     ctx.shadowColor = 'rgba(255, 248, 230, 0.9)'; ctx.shadowBlur = 14;
     ctx.fillStyle = '#632C2A'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
@@ -879,7 +893,18 @@
     transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, renderOrder: 6
   });
   // Heavy Parting Velvet Portal Curtains shielding Room 2 until crossing Threshold (t ≈ 22.0..25.3)
-  const portalVeilTex = loadTex('assets/m2_wall_maroon.jpg');
+  // rev(r24): the flat maroon-wall texture is replaced by the user's new red
+  // velvet arched drapery (assets/r2_arch_drape_left/right.webp, 480x1020
+  // each): the arch's left/right halves, dark wall cut out, floor cropped
+  // off, darkened x0.75. Closed, the two halves meet at x=480 and form the
+  // complete arch (the centre panel is whole, not split); as they slide
+  // apart the panel parts down the middle — which reads as the curtains
+  // opening, not a tear (vertical folds, and they fade out as they part).
+  // Geometry, z-stagger (-16.5/-16.9), slide/fade animation and fog:false
+  // unchanged; material colour is now white (the maroon is baked in) and
+  // alphaTest 0.06 discards the cut-out wall. User uploads the two files.
+  const portalVeilTexL = loadTex('assets/r2_arch_drape_left.webp');
+  const portalVeilTexR = loadTex('assets/r2_arch_drape_right.webp');
   // rev(r12): fog:false -- the scene fog (near 14, far 36, pale cream
   // #EDE4D3) was washing these dark-red curtains to ~85% pale cream from
   // the entrance camera (~30 units away), so the portal read as a whitish
@@ -890,8 +915,8 @@
   // read solid red from the door; up close the fog factor is ~0 anyway,
   // so their close-up look is unchanged. z-stagger (-16.5 vs -16.9),
   // size and slide/fade animation unchanged.
-  const portalCurtainMatL = new THREE.MeshBasicMaterial({ map: portalVeilTex, color: 0x62362E, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false });
-  const portalCurtainMatR = new THREE.MeshBasicMaterial({ map: portalVeilTex, color: 0x62362E, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false });
+  const portalCurtainMatL = new THREE.MeshBasicMaterial({ map: portalVeilTexL, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
+  const portalCurtainMatR = new THREE.MeshBasicMaterial({ map: portalVeilTexR, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
   const portalCurtainL = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), portalCurtainMatL);
   // rev(r3): parting curtains moved back -16.15 -> -16.5 -- they were only
   // 0.05 behind the static archway drape (z -16.1) and both are transparent,
@@ -1201,7 +1226,20 @@
   registerFloatFade([resepsiPlaque.mesh, btnMaps3D.mesh], new THREE.Vector3(1.89, 0.18, -32.61), true, { group: 'res', timeEnv: [43.7, 44.7, 47.3, 48.3] });
 
   // Left Ceremonial Wing (x = -3.5, z = -37.2, rotY = +0.34): Botanical Ivory Gift Backdrop + Mandiri Plaque + Clickable Copy
-  const kasihPlaqueMesh = addPlane(m2Group, 'assets/mandiri_plaque_smoked.webp', 3.25, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  // rev(r24): the plaque image is the user's NEW ornate silver frame
+  // (assets/mandiri_plaque_smoked.webp, 2160x3840, ratio 0.562 — the old
+  // one was 639x1061, ratio 0.602; the user deleted the old file, the
+  // station has been 404 since). The new frame is already a transparent
+  // cutout (corners alpha 0) with a light champagne panel. Plane aspect
+  // follows the new image: 3.25x5.40 -> 3.04x5.40 (height kept, width =
+  // 5.40 x 0.5625). The text plane is raised 0.10 -> 0.24 so the ink block
+  // sits centred in the new panel (measured flat panel x 380-1785 /
+  // y 600-2860 of the image; verified with an overlay render) and the
+  // copy button rises with it (-1.25 -> -1.11, same text->button gap).
+  // The halo ring narrows to the new aspect (5.6 -> 5.24 wide, height
+  // 9.30 kept, still 1.723x the plaque). Text sizes, wording, colours
+  // and the r23 dynamic drawWrapped positioning are unchanged.
+  const kasihPlaqueMesh = addPlane(m2Group, 'assets/mandiri_plaque_smoked.webp', 3.04, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
   addPlane(m2Group, 'assets/ginkgo.png', 1.0, 1.76, -5.35, -1.24, -35.4, { rotY: 0.36, alphaTest: 0.14, renderOrder: 5 }); // thinned x0.75 (rev(m2)); fix(r2): moved forward so it does not overlap the new left table
   // rev(r3): the flat light-silver inner panel is GONE -- no added background
   // behind the text at all. The plaque image's own baked-in dark smoked oval
@@ -1219,7 +1257,7 @@
   // the font size. Safe with the OLD image too: on the dark oval the
   // near-black outline blends into the ground and the light fill still
   // reads. Colours, wording, fonts and sizes unchanged.
-  const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.10, -37.1, 0.34, (ctx, w, h) => {
+  const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.24, -37.1, 0.34, (ctx, w, h) => {
     ctx.textAlign = 'center';
     // rev(r22): the r21 block read TOO LOW on the phone (plane y -0.05 put
     // the ink centre exactly on the plaque centre, and the ~63px gaps felt
@@ -1267,7 +1305,7 @@
   // would double the visible error; -3.37 lands it visually centred on
   // the text/plaque from the dwell camera. Size, label, colours and
   // behaviour unchanged.
-  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 2.15, 0.54, -3.37, -1.25, -36.8, 0.34, (ctx, w, h) => {
+  const btnCopy3D = solidifyCard(makeTextPlane(m2Group, 760, 190, 2.15, 0.54, -3.37, -1.11, -36.8, 0.34, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#632C2A'; ctx.strokeStyle = '#C2A265'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.roundRect(12, 12, w - 24, h - 24, 80); ctx.fill(); ctx.stroke();
@@ -1315,7 +1353,7 @@
     ctx.fillRect(0, 0, w, h);
   });
   const kasihRingMat = new THREE.MeshBasicMaterial({ map: kasihRingTex, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
-  const kasihRing = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 9.3), kasihRingMat);
+  const kasihRing = new THREE.Mesh(new THREE.PlaneGeometry(5.24, 9.3), kasihRingMat);
   kasihRing.position.set(-3.55, -0.05, -37.7);
   kasihRing.rotation.y = 0.34;
   kasihRing.renderOrder = 3;
@@ -1444,11 +1482,20 @@
   // path crosses z -44 at x ~0.02 (1.48 clear) and the closing mirror's
   // visible centre (+/-1.41 on a tall phone) still fits the gap. Pelmet
   // texture, scallops, z, y and the panel tops' tuck unchanged.
-  const drapeTex = loadTex('assets/m2_portal_curtains.png');
-  addPlane(m2Group, drapeTex, 1.5, 8.5, -2.25, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.11, ox: 0 } });
-  addPlane(m2Group, drapeTex, 1.5, 8.5, 2.25, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.11, ox: 0.89 } });
-  // rev(r22): FULL-WIDTH SCALLOPED PELMET — replaces the r4 valance. The
-  // r21 UV crop fixed what each panel SHOWED, but the composition still
+  // rev(r24): source texture replaced — the trio is now the tied-back
+  // stage curtain photo (assets/r2_curtain_stage.webp, 735x588). Panels
+  // crop to the photo's outer hangs (left u 0-0.136 = x 0-100px, right
+  // u 0.864-1.0 = x 635-735px, y 20-588); the r23 UV numbers above
+  // (u 0-0.11 / 0.89-1.0 of the 1200px texture) are superseded. Geometry,
+  // positions, tint, fog behaviour unchanged; the pelmet is the same
+  // photo's top swag (see the r24 note below). This also fixes item 1
+  // (the pelmet texture mismatch — pelmet and panels are one photo now).
+  const drapeTex = loadTex('assets/r2_curtain_stage.webp');
+  addPlane(m2Group, drapeTex, 1.5, 8.5, -2.25, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.136, ox: 0, ry: 0.966, oy: 0 } });
+  addPlane(m2Group, drapeTex, 1.5, 8.5, 2.25, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.136, ox: 0.864, ry: 0.966, oy: 0 } });
+  // rev(r22): FULL-WIDTH SCALLOPED PELMET — replaces the r4 valance. [SUPERSEDED
+  // by rev(r24) below: the canvas pelmet is DELETED, the photo swag is used.]
+  // The r21 UV crop fixed what each panel SHOWED, but the composition still
   // read wrong on the phone: the side curtains hung "out of thin air"
   // (their tops cut off mid-air at y 4.45, 2.75 below the ceiling, with
   // nothing above them) and the centre valance ended in a hard abrupt
@@ -1461,56 +1508,23 @@
   // above instead of ending in a hard rectangle. Canvas-drawn maroon
   // velvet with vertical folds, in the maroon/gold palette. Permanent
   // architecture: unfaded. The chandelier still hangs in front of it.
-  const pelmetTex = makeCanvasTex(1260, 260, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    // scallop edge: 7 swags; fabric bottom oscillates canvas y 225 (crest)
-    // .. 255 (dip) — always below the side panels' tops (world y 4.45),
-    // so the panels tuck behind the pelmet everywhere.
-    const swagW = w / 7, crestY = 225, dipY = 255;
-    const edgeY = x => {
-      const u = (((x % swagW) + swagW) % swagW) / swagW;
-      return crestY + (dipY - crestY) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2));
-    };
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(w, 0);
-    ctx.lineTo(w, edgeY(w));
-    for (let x = w; x > 0; x -= 4) ctx.lineTo(x, edgeY(x));
-    ctx.lineTo(0, edgeY(0));
-    ctx.closePath();
-    ctx.save();
-    ctx.clip();
-    // vertical velvet folds: soft sinusoidal light/dark bands
-    for (let x = 0; x < w; x++) {
-      const s = 0.5 + 0.5 * Math.sin((x / w) * Math.PI * 2 * 9 + 0.6);
-      const v = 0.82 + 0.36 * s;
-      ctx.fillStyle = 'rgb(' + Math.round(72 * v) + ',' + Math.round(29 * v) + ',' + Math.round(38 * v) + ')';
-      ctx.fillRect(x, 0, 1, h);
-    }
-    // gentle darkening toward the bottom edge
-    const sh = ctx.createLinearGradient(0, 0, 0, h);
-    sh.addColorStop(0, 'rgba(20,5,5,0)');
-    sh.addColorStop(1, 'rgba(20,5,5,0.22)');
-    ctx.fillStyle = sh;
-    ctx.fillRect(0, 0, w, h);
-    ctx.restore();
-    // gold trim following the scallop edge
-    ctx.beginPath();
-    ctx.moveTo(0, edgeY(0) - 3);
-    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, edgeY(x) - 3);
-    ctx.strokeStyle = '#C2A265';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    // soft top fade: the pelmet melts into the dark above (no hard cut)
-    const tf = ctx.createLinearGradient(0, 0, 0, 35);
-    tf.addColorStop(0, 'rgba(0,0,0,1)');
-    tf.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = tf;
-    ctx.fillRect(0, 0, w, 35);
-    ctx.globalCompositeOperation = 'source-over';
-  });
-  addPlane(m2Group, pelmetTex, 6.0, 2.6, 0, 5.3, -43.9, { rotY: 0, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide, renderOrder: 3 });
+  // rev(r24): PELMET = THE SAME PHOTO as the side panels (item 1 FIXED by
+  // item 5's asset). The r22 pelmet was canvas-drawn maroon velvet (#481D26)
+  // and never blended with the photographic side curtains — the user called
+  // it a downgrade. The new pelmet is the stage curtain's own top swag
+  // (assets/r2_curtain_stage.webp, UV crop y 0-318 of 588 = the swag's
+  // U-dip plus the side drapes' tops), so pelmet + panels are one photo:
+  // same fabric, same folds, same light, same darkening. The canvas
+  // pelmet (makeCanvasTex 1260x260, scallops + gold trim) is DELETED.
+  // The swag's hem is a natural finished edge in the centre; at the sides
+  // the crop ends mid-hang and overlaps the panels' tops (pelmet bottom
+  // y 4.0 vs panel tops 4.45, same overlap as r22). Same tint/opacity as
+  // the panels (0xDFB89A / 0.88) so all three render identically.
+  // Watermark: the asset's Adobe Stock text was inpainted out of the
+  // texture before upload (diffusion fill, 6 iterations, verified clean
+  // in the preview render); the white background was cut to transparency.
+  // Geometry (6.0x2.6 at (0, 5.3, -43.9)), z, renderOrder unchanged.
+  addPlane(m2Group, drapeTex, 6.0, 2.6, 0, 5.3, -43.9, { rotY: 0, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 1, ox: 0, ry: 0.541, oy: 0.459 } });
   makeChandelier(m2Group, 0.0, 5.6, -43.6, 0.95);
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
@@ -1565,6 +1579,24 @@
   finalePool.renderOrder = 3;
   finaleGroup.add(finalePool);
 
+  // rev(r24): CURTAIN BACKDROP behind the finale group (item 6). The
+  // user's full draped backdrop photo (assets/finale_curtain_backdrop.webp,
+  // 1000x1000) with the white background cut to transparency and darkened
+  // x0.45 to the finale's dark maroon (#2A100F). Plane 6.0x7.4 at local
+  // (0, -0.30, -2.0) — 2 units behind the card, so it frames the card
+  // (3.40x4.53) and its gold backing (3.64x4.77) with ~1.1 of curtain on
+  // each side and a swag above; the pooling bottom dips just below the
+  // pool disc (y -3.76) and reads as fabric pooling onto the floor. It is
+  // a cutout (alphaTest 0.06), not a full rectangle — the dome's starfield
+  // still shows through around it — and it rides the finale's floatFade
+  // (registered below) so it appears and leaves with the group. fog:false
+  // like the dome (the backdrop is environment, not a fading moment).
+  // renderOrder 4: behind card (7), backing (6), florals (5), in front
+  // of dome/pool (3). User uploads the file.
+  const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_backdrop.webp', 6.0, 7.4, 0.0, -0.30, -2.0, {
+    transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
+  });
+
   // Feathered starlight couple card (pre-masked seamless maroon starfield glow — ZERO hard rectangle line!)
   // Round-2: enlarged 3.00x4.00 -> 3.40x4.53 (fits the 4.56-wide frame at the
   // finale station) with a thin gold frame backing behind it.
@@ -1595,7 +1627,7 @@
   // 70.7-71.7 (arrive 71.0), out-window 74.5-75.5, exit 75.9-76.5 — the
   // card is still fully gone 1.5s before the tour ends, so no pop at the
   // end-sheet transition.
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeOut: { t0: 75.9, t1: 76.5 }, timeEnv: [70.7, 71.7, 74.5, 75.5] });
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo, finaleCurtainMesh], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeOut: { t0: 75.9, t1: 76.5 }, timeEnv: [70.7, 71.7, 74.5, 75.5] });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
