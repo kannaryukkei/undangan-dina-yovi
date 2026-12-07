@@ -59,27 +59,24 @@
     <!-- Repeat-Visitor Skip Button -->
     <button id="btn-skip" type="button" hidden>Lewati Tur →</button>
 
-    <!-- Stage -1: Sealed Envelope Gate (rev r40) — the invitation opens on
-         a 3D envelope, not directly on the door. CSS 3D (not Three.js), so
-         it cannot disturb the tour. The door appears only after the
-         envelope opens AND the 3D scene is ready (see app.js). -->
+    <!-- Stage -1: Sealed Envelope Gate (rev r45) — the invitation opens on
+         a photo-real envelope (Canvas 2D, from the supplied
+         envelope_opening asset), not directly on the door. The letter
+         then becomes a FRAME (letter_frame.webp — the same rose/gold
+         card with a transparent window) with the 3D door + bell room
+         visible through it, then zooms into the room. The door appears
+         only after the envelope opens AND the 3D scene is ready (see
+         app.js). -->
     <div id="env-stage" aria-label="Amplop undangan">
-      <div class="env3d" id="env3d">
-        <div class="env-back"></div>
-        <div class="env-letter" id="envLetter">
-          <img class="env-letter-mono" src="assets/monogram_dz_gold.png" alt="Monogram DZ" />
-          <p class="env-letter-title">Undangan Pernikahan</p>
-          <p class="env-letter-names">Dina &amp; Zulfan</p>
-          <p class="env-letter-sub">Sabtu, 14 Agustus 2027 · Surabaya</p>
-        </div>
-        <div class="env-front"></div>
-        <div class="env-flap" id="envFlap"></div>
-        <button class="wax-seal" id="wax-seal" type="button" aria-label="Buka undangan dari segel lilin" disabled><img src="assets/monogram_dz_gold.png" alt="DZ" /></button>
+      <div id="env-bg" aria-hidden="true"></div>
+      <canvas id="env-canvas" width="1080" height="1920" aria-hidden="true"></canvas>
+      <img id="env-letter-frame" src="assets/letter_frame.webp" alt="" aria-hidden="true" />
+      <div class="env-controls">
+        <div class="env-to">Kepada Yth.<br /><span id="env-guest-name">Bapak/Ibu/Saudara/i</span></div>
+        <button class="env-open-btn" id="env-open-btn" type="button" disabled>✉ Buka Undangan</button>
+        <div class="env-lock-hint" id="env-lock-hint" aria-live="polite">Memuat undangan… tombol aktif saat loader penuh</div>
+        <div class="env-loader" id="env-loader" aria-hidden="true"><div class="env-loader-track"><div class="env-loader-line" id="env-loader-line"></div></div><div class="env-loader-text" id="env-loader-text">Memuat undangan…</div></div>
       </div>
-      <div class="env-to">Kepada Yth.<br /><span id="env-guest-name">Bapak/Ibu/Saudara/i</span></div>
-      <button class="env-open-btn" id="env-open-btn" type="button" disabled>✉ Buka Undangan</button>
-      <div class="env-lock-hint" id="env-lock-hint" aria-live="polite">Memuat undangan… tombol aktif saat loader penuh</div>
-      <div class="env-loader" id="env-loader" aria-hidden="true"><div class="env-loader-track"><div class="env-loader-line" id="env-loader-line"></div></div><div class="env-loader-text" id="env-loader-text">Memuat undangan…</div></div>
     </div>
 
     <!-- Stage 0: Walnut Arch Door Cover & Hanging Brass Bell (Clean Photorealistic, NO card blocking doors) -->

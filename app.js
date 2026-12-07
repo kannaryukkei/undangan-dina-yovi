@@ -50,12 +50,15 @@
   const bubbleRoleText = document.getElementById('bubble-role-text');
   const bubbleMonogram = document.getElementById('bubble-monogram');
   const webglFallback = document.getElementById('webgl-fallback');
-  // rev(r40): ENVELOPE GATE — the invitation opens on a sealed 3D
-  // envelope (DOM/CSS 3D, not Three.js); the door appears only after it
-  // opens AND the 3D scene is ready (see the loader tracking below).
+  // rev(r45): ENVELOPE GATE — the invitation opens on a photo-real
+  // envelope (Canvas 2D, from the supplied envelope_opening asset);
+  // the door appears only after it opens AND the 3D scene is ready
+  // (see the loader tracking below).
   const envStage = document.getElementById('env-stage');
+  const envBg = document.getElementById('env-bg');
+  const envCanvas = document.getElementById('env-canvas');
+  const envLetterFrame = document.getElementById('env-letter-frame');
   const envOpenBtn = document.getElementById('env-open-btn');
-  const waxSeal = document.getElementById('wax-seal');
   const envLoaderLine = document.getElementById('env-loader-line');
   const envLoaderText = document.getElementById('env-loader-text');
   const envLockHint = document.getElementById('env-lock-hint');
@@ -167,8 +170,148 @@
   // subtle) + a "Memuat undangan…" line that only shows if the envelope
   // has to WAIT for the scene after the animation finishes.
   // =========================================================================
+  // =========================================================================
+  // ENVELOPE GATE (rev r45) — photo-real envelope opening, from the
+  // supplied envelope_opening asset (Canvas 2D, pure function of time;
+  // seal lifts, flap rotates open in 3D, the rose/gold letter slides
+  // out). The letter then becomes a FRAME: the envelope canvas fades
+  // and a DOM letter-frame (letter_frame.webp — the same rose/gold
+  // card with a transparent window) fades in, with the 3D door + bell
+  // room visible through the window; the frame zooms in and fades,
+  // and the door appears. The envelope is also the LOADING SCREEN:
+  // the 3D scene initialises in the background while it is shown, and
+  // the door appears only after the scene is ready — so the tour starts
+  // smooth, no jank/pop-in. The loader is a thin gold progress line
+  // (always there, subtle) + a "Memuat undangan…" line that only shows
+  // if the envelope has to WAIT for the scene after the animation.
+  // The envelope art (envelope.webp / envelope_clean.webp /
+  // invitation.jpg) is preloaded here and joins the readiness gate
+  // (isSceneReady): the button stays disabled until the scene AND the
+  // envelope art are ready. If an envelope image fails to load, the
+  // canvas stays blank and openEnvelope() skips straight to the door
+  // (graceful — no black quad, no broken envelope).
+  // =========================================================================
+  // --- rev(r45): envelope renderer (adapted from the asset's
+  // envelope.js — Canvas 2D, draw(t) pure in asset-seconds). Layers
+  // back to front: background -> open flap -> interior -> letter ->
+  // front pocket -> flap -> wax seal. ---
+  const ENV_IMG = {};
+  const ENV_DUR = 8.6; // asset seconds
+  const ENV_SPEED = 1.8; // rev(r45): asset 8.6s -> ~4.8s real
+  const ENV_K = 1080 / 941, ENV_CX = 469.5, ENV_HY = 613, ENV_BY = 1243, ENV_TIPY = 1026.5, ENV_PX = 470, ENV_PY = 900, ENV_F = 2600;
+  const ENV_FLAP = [[102, 613], [837, 613], [837, 651], [ENV_CX, ENV_TIPY], [102, 651]];
+  const ENV_POCK = [[103, 646], [ENV_CX, ENV_TIPY], [836, 646], [836, ENV_BY], [103, ENV_BY]];
+  const ENV_SEAL = { x: 466.5, y: 962.5, rx: 96, ry: 100 };
+  const envEase = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10);
+  const envSeg = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+  const envPoly = (c, p) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
+  const envRgba = a => `rgba(0,0,0,${a})`;
+  function envFlapGeom(th) {
+    const c = Math.cos(th), s = Math.sin(th);
+    const pr = d => { const z = d * s, q = ENV_F / (ENV_F - z); return { y: ENV_PY + (ENV_HY + d * c - ENV_PY) * q, q, z, yy: ENV_HY + d * c }; };
+    return { pts: ENV_FLAP.map(([x, y]) => { const p = pr(y - ENV_HY); return [ENV_PX + (x - ENV_PX) * p.q, p.y]; }), pr };
+  }
+  function envDrawFlap(c, th) {
+    const g = envFlapGeom(th), D = ENV_TIPY - ENV_HY;
+    c.save(); envPoly(c, g.pts); c.clip();
+    if (th < Math.PI / 2) {
+      const N = 64;
+      for (let i = 0; i < N; i++) {
+        const d0 = D * i / N, d1 = D * (i + 1) / N, a = g.pr(d0), b = g.pr(d1), q = (a.q + b.q) / 2;
+        c.drawImage(ENV_IMG.clean, 0, ENV_HY + d0, 941, d1 - d0 + .6, ENV_PX - ENV_PX * q, a.y, 941 * q, Math.max(.1, b.y - a.y) + .7);
+      }
+      c.fillStyle = envRgba(.30 * Math.sin(th)); c.fillRect(0, 0, 941, 1672);
+    } else {
+      const h = g.pr(0).y, t = g.pr(D).y, gr = c.createLinearGradient(0, h, 0, t), k = Math.min(1, (th - Math.PI / 2) / 1.2);
+      gr.addColorStop(0, `rgb(${40 + 10 * k},4,10)`); gr.addColorStop(.55, `rgb(${70 + 22 * k},9,20)`); gr.addColorStop(1, `rgb(${88 + 26 * k},13,26)`);
+      c.fillStyle = gr; c.fillRect(0, 0, 941, 1672);
+      const sh = c.createLinearGradient(0, 0, 941, 0); sh.addColorStop(0, 'rgba(255,170,170,.07)'); sh.addColorStop(.5, 'rgba(255,170,170,0)'); sh.addColorStop(1, 'rgba(0,0,0,.18)');
+      c.fillStyle = sh; c.fillRect(0, 0, 941, 1672);
+    }
+    c.restore();
+    if (th >= Math.PI / 2) { c.save(); envPoly(c, g.pts); c.strokeStyle = 'rgba(255,150,150,.28)'; c.lineWidth = 1.4; c.stroke(); c.restore(); }
+  }
+  function envFlapShadow(c, th) {
+    if (th <= .02) return; const s = Math.sin(th), co = Math.cos(th);
+    const pts = ENV_FLAP.map(([x, y]) => { const d = y - ENV_HY, z = d * s; return [x + z * .35, ENV_HY + d * co + z * .55]; });
+    c.save(); c.beginPath(); c.rect(103, ENV_HY, 733, ENV_BY - ENV_HY); c.clip(); c.filter = 'blur(16px)';
+    envPoly(c, pts); c.fillStyle = envRgba(.5 * Math.min(1, th * 2.5) * (1 - envSeg(th, 1.5, 2.4))); c.fill(); c.restore();
+  }
+  function envDrawLetter(c, yb, s, tilt, rz, dx, shadowK, dim) {
+    const w = 675 * s, h = 1200 * s, cx = ENV_CX + dx, cy = yb - h / 2, N = 110, ph = 1200 / N;
+    c.save(); c.translate(cx, cy); c.rotate(rz); c.filter = 'blur(14px)'; c.fillStyle = envRgba(.5);
+    const o = 5 + 14 * shadowK; c.fillRect(-w / 2 + o * .6, -h / 2 + o, w, h); c.restore();
+    c.save(); c.translate(cx, cy); c.rotate(rz);
+    const LF = 2200, sn = Math.sin(tilt), cs = Math.cos(tilt);
+    for (let i = 0; i < N; i++) {
+      const v0 = i / N - .5, v1 = (i + 1) / N - .5;
+      const P = v => { const z = -v * h * sn, q = LF / (LF - z); return { y: v * h * cs * q, q }; }; const a = P(v0), b = P(v1), q = (a.q + b.q) / 2;
+      c.drawImage(ENV_IMG.art, 0, i * ph, 675, ph + .6, -w * q / 2, a.y, w * q, b.y - a.y + .8);
+    }
+    const gl = c.createLinearGradient(0, -h / 2, 0, h / 2); gl.addColorStop(0, `rgba(255,248,235,${.10 + .5 * Math.abs(sn)})`); gl.addColorStop(.5, 'rgba(255,248,235,0)'); gl.addColorStop(1, 'rgba(40,0,8,.10)');
+    c.fillStyle = gl; c.fillRect(-w / 2, -h / 2, w, h);
+    c.fillStyle = envRgba(dim); c.fillRect(-w / 2, -h / 2, w, h);
+    c.strokeStyle = 'rgba(255,252,240,.35)'; c.lineWidth = 1.2; c.strokeRect(-w / 2, -h / 2, w, h);
+    c.restore();
+    c.save(); c.translate(cx, cy); c.rotate(rz); c.beginPath(); c.rect(-w / 2, -h / 2, w, h); c.restore();
+    c.save(); c.translate(cx, cy); c.rotate(rz); c.beginPath(); c.rect(-w / 2, -h / 2, w, h); c.setTransform(c.getTransform()); c.clip();
+    c.rotate(-rz); c.translate(-cx, -cy); c.filter = 'blur(11px)'; envPoly(c, ENV_POCK); c.fillStyle = envRgba(.62); c.fill(); c.restore();
+  }
+  function envDraw(t, cv) {
+    if (!cv) return; const c = cv.getContext('2d'); if (!c) return; c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'none';
+    if (!ENV_IMG.env || !ENV_IMG.clean || !ENV_IMG.art) return;
+    const th = (170 * envEase(envSeg(t, 1.9, 4.3)) + (t > 4.3 ? 1.6 * Math.exp(-(t - 4.3) * 5) * Math.sin((t - 4.3) * 13) : 0)) * Math.PI / 180;
+    const u1 = envEase(envSeg(t, .9, 1.5)), u2 = envEase(envSeg(t, 1.5, 2.5)), lift = u1 * (1 - u2);
+    const p = envEase(envSeg(t, 4.9, 7.7)), p0 = envEase(envSeg(t, 3.6, 4.6));
+    const yb = 1186 - 24 * p0 - 292 * p, s = .434 + .212 * p, tilt = (5.5 * Math.sin(Math.PI * envSeg(t, 4.9, 7.7)) + 1.0 * p) * Math.PI / 180;
+    const rz = (.5 * Math.sin(Math.PI * 2 * envSeg(t, 4.9, 7.7)) * (1 - p * .6)) * Math.PI / 180, dx = 3.5 * Math.sin(Math.PI * 2 * envSeg(t, 4.9, 7.7) * .8);
+    const ty = -80 + 270 * envEase(envSeg(t, 4.7, 8.1)), cam = 1.025 - .025 * envEase(t / ENV_DUR);
+    c.fillStyle = '#1c0003'; c.fillRect(0, 0, 1080, 1920);
+    const bg = c.createRadialGradient(540, 980, 60, 540, 980, 1250); bg.addColorStop(0, '#46060f'); bg.addColorStop(1, '#18000300'); c.fillStyle = bg; c.fillRect(0, 0, 1080, 1920);
+    c.save(); c.translate(540, 1000 + ty * 0); c.scale(cam, cam); c.translate(-540, -1000 + ty); c.scale(ENV_K, ENV_K);
+    c.save(); c.filter = 'blur(26px)'; c.fillStyle = envRgba(.65); c.fillRect(110, ENV_HY + 22, 735, ENV_BY - ENV_HY + 4); c.restore();
+    if (th >= Math.PI / 2) envDrawFlap(c, th);
+    c.save(); c.beginPath(); c.rect(102, ENV_HY, 735, ENV_BY - ENV_HY); c.clip();
+    const ig = c.createLinearGradient(0, ENV_HY, 0, ENV_BY); ig.addColorStop(0, '#2a0208'); ig.addColorStop(.5, '#430812'); ig.addColorStop(1, '#34050d'); c.fillStyle = ig; c.fillRect(102, ENV_HY, 735, ENV_BY - ENV_HY);
+    const top = c.createLinearGradient(0, ENV_HY, 0, ENV_HY + 170); top.addColorStop(0, envRgba(.55 * Math.min(1, th * 3))); top.addColorStop(1, envRgba(0)); c.fillStyle = top; c.fillRect(102, ENV_HY, 735, 170);
+    c.restore();
+    c.fillStyle = 'rgba(150,34,46,.55)'; c.fillRect(102, ENV_HY - 1, 735, 2.2);
+    envDrawLetter(c, yb, s, tilt, rz, dx, p, .78 * (1 - envEase(envSeg(th, .35, 1.5))));
+    c.save(); envPoly(c, ENV_POCK); c.clip(); c.drawImage(ENV_IMG.clean, 0, 0); c.restore();
+    envFlapShadow(c, th);
+    if (th < Math.PI / 2) envDrawFlap(c, th);
+    const sc = 1 + .05 * lift + .0 * u2, rot = (-1.6 * lift + .9 * Math.sin(Math.PI * 3 * envSeg(t, 1.0, 2.2)) * lift - .45 * u2) * Math.PI / 180;
+    c.save(); c.translate(ENV_SEAL.x, ENV_SEAL.y); c.rotate(rot); c.scale(sc, sc); c.translate(-ENV_SEAL.x, -ENV_SEAL.y - 5 * lift);
+    c.save(); c.filter = 'blur(7px)'; c.fillStyle = envRgba(.5 * lift); c.beginPath(); c.ellipse(ENV_SEAL.x + 4, ENV_SEAL.y + 10 + 8 * lift, ENV_SEAL.rx, ENV_SEAL.ry, 0, 0, 7); c.fill(); c.restore();
+    c.beginPath(); c.ellipse(ENV_SEAL.x, ENV_SEAL.y, ENV_SEAL.rx + 1, ENV_SEAL.ry + 1, 0, 0, 7); c.clip(); c.drawImage(ENV_IMG.env, 0, 0);
+    c.restore();
+    c.restore();
+    const vg = c.createRadialGradient(540, 960, 600, 540, 960, 1250); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,0,1,.55)'); c.fillStyle = vg; c.fillRect(0, 0, 1080, 1920);
+  }
+  // --- rev(r45): envelope art preload + readiness. The art joins the
+  // loader gate (isSceneReady): the button stays disabled until the
+  // scene AND the envelope art are ready. A failed image still settles
+  // (envAssetsSettled) so a 404 never blocks the door; envAssetsOk
+  // false means openEnvelope() skips the canvas animation and goes
+  // straight to the door (graceful fallback). ---
+  let envAssetsOk = false;
+  let envAssetsSettled = false;
+  (function loadEnvAssets() {
+    const urls = { clean: 'assets/envelope_clean.webp', env: 'assets/envelope.webp', art: 'assets/invitation.jpg' };
+    Promise.all(Object.entries(urls).map(([k, src]) => new Promise(res => {
+      const img = new Image();
+      img.onload = () => { ENV_IMG[k] = img; res(true); };
+      img.onerror = () => res(false);
+      img.src = src;
+    }))).then(results => {
+      envAssetsOk = results.every(Boolean);
+      envAssetsSettled = true;
+      if (envAssetsOk && envCanvas) envDraw(0, envCanvas); // sealed still while loading
+      updateEnvOpenState();
+    });
+  })();
   function isSceneReady() {
-    return (texTotal === 0 || texLoaded >= texTotal) && fontsReady;
+    return (texTotal === 0 || texLoaded >= texTotal) && fontsReady && envAssetsSettled;
   }
   function updateEnvProgress() {
     if (!envLoaderLine) return;
@@ -177,21 +320,20 @@
     updateEnvOpenState(); // rev(r42): re-evaluate the button on every load.
   }
   // rev(r42): LOADER GATING — "Buka Undangan" must NOT open while the
-  // scene is still loading (isSceneReady() false). The button + wax seal
-  // start disabled (see index.html) and stay disabled until the loader
-  // is full; then they enable and a clear ready notification fires (a
-  // toast "Undangan siap dibuka" + the hint line flips + the button
-  // pulses gold). This is the single authority: it runs on every
-  // texture/font progress event (updateEnvProgress / checkSceneReady)
-  // and once at init. The toast is transient (1.2s); the pulse + the
-  // hint line are the persistent ready state.
+  // scene is still loading (isSceneReady() false). The button starts
+  // disabled (see index.html) and stays disabled until the loader is
+  // full; then it enables and a clear ready notification fires (a toast
+  // "Undangan siap dibuka" + the hint line flips + the button pulses
+  // gold). This is the single authority: it runs on every texture/font
+  // progress event (updateEnvProgress / checkSceneReady) and once at
+  // init. The toast is transient (1.2s); the pulse + the hint line are
+  // the persistent ready state.
   function updateEnvOpenState() {
     const ready = isSceneReady();
     if (envOpenBtn) {
       envOpenBtn.disabled = !ready;
       envOpenBtn.classList.toggle('env-ready', ready);
     }
-    if (waxSeal) waxSeal.disabled = !ready;
     if (envLockHint) {
       envLockHint.textContent = ready
         ? 'Undangan siap dibuka — ketuk Buka Undangan'
@@ -228,28 +370,68 @@
   function finishEnvelope() {
     if (envOpened) return;
     envOpened = true;
+    // rev(r45): restore the door header (it was shrunk to fit the letter
+    // window) and reset the envelope canvas/frame state.
+    if (doorUI) doorUI.classList.remove('env-letter-mode');
+    if (envCanvas) envCanvas.classList.remove('env-fading');
+    if (envBg) envBg.classList.remove('env-fading');
+    if (envLetterFrame) envLetterFrame.classList.remove('show', 'zoom');
     if (envStage) envStage.style.display = 'none';
     if (doorUI) doorUI.classList.remove('hidden');
     appState = 'IDLE';
     updateSkipVisibility();
+  }
+  // rev(r45): LETTER-FRAME PHASES — after the canvas opening, the
+  // envelope canvas + backdrop fade and the DOM letter-frame (the same
+  // rose/gold card with a transparent window) fades in, with the 3D
+  // door + bell room visible through the window; after a short hold
+  // the frame zooms in and fades, and the door appears.
+  function envCrossfadeToLetter() {
+    if (appState !== 'ENVELOPE') return; // user skipped mid-animation
+    // Show the door UI behind the stage (header + bell visible through
+    // the letter window); shrink the header so the names fit the window
+    // and hide the Tap! prompt until the door appears (IDLE).
+    if (doorUI) { doorUI.classList.remove('hidden'); doorUI.classList.add('env-letter-mode'); }
+    if (envCanvas) envCanvas.classList.add('env-fading');
+    if (envBg) envBg.classList.add('env-fading');
+    if (envLetterFrame) envLetterFrame.classList.add('show');
+    setTimeout(envZoomLetter, 500 + 700); // crossfade 0.5s + hold 0.7s
+  }
+  function envZoomLetter() {
+    if (appState !== 'ENVELOPE') return; // user skipped mid-animation
+    if (envLetterFrame) envLetterFrame.classList.add('zoom');
+    setTimeout(finishEnvelope, 1000); // zoom 1.0s, then the door appears
+  }
+  function playEnvCanvas() {
+    const t0 = performance.now();
+    const step = now => {
+      if (appState !== 'ENVELOPE') return; // user skipped — stop the loop
+      const realT = (now - t0) / 1000;
+      const assetT = Math.min(realT * ENV_SPEED, ENV_DUR);
+      envDraw(assetT, envCanvas);
+      if (assetT < ENV_DUR) requestAnimationFrame(step);
+      else envCrossfadeToLetter();
+    };
+    requestAnimationFrame(step);
   }
   function openEnvelope() {
     // rev(r42): loader gate — a tap while the scene is still loading does
     // nothing (the button is disabled, so this is a belt-and-braces guard
     // for programmatic / keyboard activation).
     if (!isSceneReady()) return;
+    if (appState !== 'ENVELOPE') return;
     if (envOpening || envOpened) return;
     envOpening = true;
     // Reduced motion: no flap/letter choreography — go straight to the
     // readiness gate (the envelope fades as soon as the scene is ready).
     if (prefersReducedMotion) { requestEnvelopeFinish(); return; }
-    if (envStage) envStage.classList.add('opening');
-    setTimeout(() => { if (envStage) envStage.classList.add('flap-open'); }, 180);
-    setTimeout(() => { if (envStage) envStage.classList.add('letter-out'); }, 430);
-    setTimeout(() => { requestEnvelopeFinish(); }, 1180);
+    // Envelope art failed to load: skip the canvas animation (graceful).
+    if (!envAssetsOk) { requestEnvelopeFinish(); return; }
+    if (envStage) envStage.classList.add('opening'); // fades the controls out
+    playEnvCanvas();
   }
   if (envOpenBtn) envOpenBtn.addEventListener('click', openEnvelope);
-  if (waxSeal) waxSeal.addEventListener('click', openEnvelope);
+  if (envCanvas) envCanvas.addEventListener('click', openEnvelope); // rev(r45): tapping the envelope itself opens it (the wax seal is drawn on the canvas now)
   updateEnvOpenState(); // rev(r42): the button starts disabled (scene not ready yet).
 
 
