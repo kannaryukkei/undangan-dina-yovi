@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const TOTAL_DURATION = 73.0; // rev(r21): closing->finale +3.0s (longer hold + curved drift)
+  const TOTAL_DURATION = 78.0; // rev(r22): closing->finale +5.0s (longer ROOM + forward journey)
   const WEDDING_TARGET_MS = new Date('2027-08-14T15:00:00+07:00').getTime();
   const VISIT_KEY = 'dina_zulfan_visited_v1';
   const WISHES_KEY = 'dina_zulfan_wishes_v1';
@@ -152,9 +152,11 @@
     // 66.0 -> 70.0 = new TOTAL_DURATION).
     // rev(r21): closing->finale +3.0s — finale stop 62.0 -> 65.0, end stop
     // 70.0 -> 73.0 = new TOTAL_DURATION.
+    // rev(r22): closing->finale +5.0s (longer room + journey) — finale stop
+    // 65.0 -> 70.0, end stop 73.0 -> 78.0 = new TOTAL_DURATION.
     { t: 51.0, fog: '#362E26', bg: '#29221C', wall: '#5A4A3A', floor: '#4C3A2C', ceil: '#42362D', glow: '#D9F0C7', dark: 0.88 },
-    { t: 65.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 },
-    { t: 73.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 }
+    { t: 70.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 },
+    { t: 78.0, fog: '#1A0B0A', bg: '#2A100F', wall: '#481D26', floor: '#5A2630', ceil: '#220C10', glow: '#FFE6A3', dark: 1.0 }
   ].map(c => ({
     t: c.t,
     fog: new THREE.Color(c.fog),
@@ -793,13 +795,19 @@
 
   // Right Wing Conservatory: Limestone Akad Pedestal
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
-  makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.38, 0.45, -11.30, -0.32, (ctx, w, h) => {
+  makeTextPlane(m1Group, 1024, 1400, 1.90, 2.60, 4.47, 0.45, -11.30, -0.32, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    // rev(legibility): Janji Suci enlarged beyond the TYPE scale (user: too small
-    // on the phone) — local sizes, verified to fit the 1024-wide plane:
-    // 'Janji Suci' 148px ~580px wide; date 70px ~660px; time 70px ~530px;
-    // address wraps to 3 lines within maxW 512, ending y~1125 of 1400.
-    const kicker = 44, script = 148, body = 48, sub = 50, data = 70, bodyLH = flh(body);
+    // rev(r22): re-centred + tightened ("mampatin") — the text was spilling
+    // off the tablet. Measured on the pedestal image, the flat tablet panel
+    // is only x 331-541 of 864 (1.05 world wide), and the text plane sat
+    // 0.09 left of the tablet centre, so the date ('Sabtu, 14 Agustus
+    // 2027', 623px) crossed the left moulding by ~29px and 'Janji Suci'
+    // (~580px) by a hair. Plane x 4.38 -> 4.47 (tablet centre); script
+    // 148 -> 134px (~525px) and data 70 -> 60px (date 534px, time 416px),
+    // so every line now fits inside the tablet with a margin. Kicker 44,
+    // sub 50, body 48 unchanged; address still wraps to 3 lines within
+    // maxW 512, ending y~1125 of 1400.
+    const kicker = 44, script = 134, body = 48, sub = 50, data = 60, bodyLH = flh(body);
     ctx.shadowColor = 'rgba(255, 248, 230, 0.9)'; ctx.shadowBlur = 14;
     ctx.fillStyle = '#632C2A'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     ctx.fillText('A K A D  N I K A H', w / 2, 330);
@@ -906,15 +914,18 @@
   // Deep Espresso-Maroon Velvet Draped Side Walls + Floral Botanical Tapestry Alcoves (NO bare drywall!)
   const wallMaroonTex = loadTex('assets/m2_wall_maroon.jpg');
   wallMaroonTex.wrapS = THREE.MirroredRepeatWrapping;
-  wallMaroonTex.repeat.set(3, 1);
+  wallMaroonTex.repeat.set(3.5, 1); // rev(r22): 3 -> 3.5 keeps the maroon pattern density on the longer wall
   const m2WallMat = new THREE.MeshBasicMaterial({ map: wallMaroonTex, color: 0x7A4B42 });
-  const m2WallLeft = new THREE.Mesh(new THREE.PlaneGeometry(44.0, 12.0), m2WallMat);
-  m2WallLeft.position.set(-6.3, 2.0, -37.0);
+  // rev(r22): walls lengthened 44.0 -> 52.0 (centre -37.0 -> -41.0) so the
+  // room reaches the finale's new home at z -63 — the corridor the camera
+  // journeys through is real architecture now. Near edge stays at z -15.0.
+  const m2WallLeft = new THREE.Mesh(new THREE.PlaneGeometry(52.0, 12.0), m2WallMat);
+  m2WallLeft.position.set(-6.3, 2.0, -41.0);
   m2WallLeft.rotation.y = Math.PI / 2;
   m2Group.add(m2WallLeft);
 
-  const m2WallRight = new THREE.Mesh(new THREE.PlaneGeometry(44.0, 12.0), m2WallMat);
-  m2WallRight.position.set(6.3, 2.0, -37.0);
+  const m2WallRight = new THREE.Mesh(new THREE.PlaneGeometry(52.0, 12.0), m2WallMat);
+  m2WallRight.position.set(6.3, 2.0, -41.0);
   m2WallRight.rotation.y = -Math.PI / 2;
   m2Group.add(m2WallRight);
 
@@ -922,35 +933,41 @@
   const swirlCeilTex = loadTex('assets/m2_swirl_ceiling.webp');
   swirlCeilTex.wrapS = THREE.MirroredRepeatWrapping;
   swirlCeilTex.wrapT = THREE.MirroredRepeatWrapping;
-  swirlCeilTex.repeat.set(1, 3);
+  swirlCeilTex.repeat.set(1, 3.5); // rev(r22): 3 -> 3.5 keeps the swirl density on the longer ceiling
   const m2CeilMat = new THREE.MeshBasicMaterial({ map: swirlCeilTex, color: 0x9B8676 });
   // rev(r3): ceiling shortened 45.0 -> 43.6 (centre -37.0 -> -37.7) so it
   // starts at z -15.9, where the M1 ivory canopy ends -- the two ceilings
   // were EXACTLY coplanar (both y=7.2, both facing down) and overlapped
   // over x +-7.25 x z -15.9..-14.5, z-fighting above the threshold. Now
   // edge-to-edge: zero overlap, no gap, no appearance change.
-  const m2Ceil = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 43.6), m2CeilMat);
+  // rev(r22): ceiling lengthened 43.6 -> 51.6 (centre -37.7 -> -41.7) to
+  // cover the longer room; near edge stays at z -15.9 (edge-to-edge with
+  // the M1 canopy, no overlap, no gap).
+  const m2Ceil = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 51.6), m2CeilMat);
   m2Ceil.rotation.x = Math.PI / 2;
-  m2Ceil.position.set(0, 7.2, -37.7);
+  m2Ceil.position.set(0, 7.2, -41.7);
   m2Group.add(m2Ceil);
 
   // Dark Walnut Timber Flooring + Warm Golden Spotlight Pools
   const m2FloorTex = loadTex('assets/m2_floor_timber.jpg');
   m2FloorTex.wrapS = THREE.MirroredRepeatWrapping;
   m2FloorTex.wrapT = THREE.MirroredRepeatWrapping;
-  m2FloorTex.repeat.set(3, 9);
+  m2FloorTex.repeat.set(3, 10.4); // rev(r22): 9 -> 10.4 keeps the plank density on the longer floor
   const m2FloorMat = new THREE.MeshBasicMaterial({ map: m2FloorTex, color: 0x6F503C });
   // rev(r3): floor shortened 56.0 -> 53.0 (centre -41.5 -> -42.5) so it
   // starts at z -16.0, meeting the M1 floor edge-to-edge -- the two floors
   // overlapped 2.5 in z with only 0.01 separation (y -3.80 vs -3.81),
   // z-fighting at the threshold. No appearance change.
-  const m2Floor = new THREE.Mesh(new THREE.PlaneGeometry(24.0, 53.0), m2FloorMat);
+  // rev(r22): floor lengthened 53.0 -> 61.0 (centre -42.5 -> -46.5) to
+  // cover the longer room; near edge stays at z -16.0 (edge-to-edge with
+  // the M1 floor, no overlap, no z-fighting).
+  const m2Floor = new THREE.Mesh(new THREE.PlaneGeometry(24.0, 61.0), m2FloorMat);
   m2Floor.rotation.x = -Math.PI / 2;
-  m2Floor.position.set(0, -3.81, -42.5);
+  m2Floor.position.set(0, -3.81, -46.5);
   m2Group.add(m2Floor);
 
   // Alternating Botanical Tapestry Niche Panels flush along both outer walls
-  for (let pz = -19.2; pz >= -49.2; pz -= 6.0) {
+  for (let pz = -19.2; pz >= -61.2; pz -= 6.0) { // rev(r22): extended -49.2 -> -61.2 so the longer corridor keeps its wall rhythm
     addPlane(m2Group, 'assets/m2_tapestry_alcove.jpg', 3.4, 7.6, -6.16, 0.2, pz, { transparent: false, rotY: Math.PI / 2, color: 0xB89B86, renderOrder: 1 });
     addPlane(m2Group, 'assets/m2_tapestry_alcove.jpg', 3.4, 7.6, 6.16, 0.2, pz, { transparent: false, rotY: -Math.PI / 2, color: 0xB89B86, renderOrder: 1 });
   }
@@ -971,6 +988,11 @@
   // right-side mirrors. Architecture: unfaded.
   addPlane(m2Group, 'assets/botanical_orchid_stand.png', 1.5, 2.0, -4.6, groundY(2.0), -25.0, { rotY: 0.26, alphaTest: 0.14, renderOrder: 5 });
   addPlane(m2Group, 'assets/botanical_berry_plinth.png', 1.5, 1.95, -4.6, groundY(1.95), -31.0, { rotY: 0.26, alphaTest: 0.14, renderOrder: 5 });
+  // rev(r22): one more cluster pair flanking the longer corridor at z -49
+  // (mid-journey beat, same assets/thinning as the z -18.5 pair) — the
+  // camera passes between them on its way to the finale.
+  addPlane(m2Group, 'assets/botanical_orchid_stand.png', 1.5, 2.0, -4.6, groundY(2.0), -49.0, { rotY: 0.26, alphaTest: 0.14, renderOrder: 5 });
+  addPlane(m2Group, 'assets/botanical_berry_plinth.png', 1.5, 1.95, 4.6, groundY(1.95), -49.0, { rotY: -0.26, alphaTest: 0.14, renderOrder: 5 });
 
   // Antique Silver Frame Texture (Slide 4 & Slide 8 kak_dina aesthetic)
   const silverFrameTex = makeCanvasTex(640, 780, (ctx, w, h) => {
@@ -1170,29 +1192,31 @@
   // the font size. Safe with the OLD image too: on the dark oval the
   // near-black outline blends into the ground and the light fill still
   // reads. Colours, wording, fonts and sizes unchanged.
-  const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, -0.05, -37.1, 0.34, (ctx, w, h) => {
+  const kasihText = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.35, 2.98, -3.45, 0.10, -37.1, 0.34, (ctx, w, h) => {
     ctx.textAlign = 'center';
-    // rev(r21): local sizes (TYPE is global — do not touch it). The plaque
-    // text was too small and the spacing asymmetric/spacey (171px hole
-    // between the body and BANK MANDIRI; block sat 90px high on the
-    // plaque with ~365px dead silver below). Baselines solved from
-    // measured ink boxes: uniform ~62px ink gaps, block ink-centred at
-    // canvas y 650; plane y -0.05 = plaque centre. Colours, wording and
-    // order unchanged; no outline (rev(r10) removal stands).
+    // rev(r22): the r21 block read TOO LOW on the phone (plane y -0.05 put
+    // the ink centre exactly on the plaque centre, and the ~63px gaps felt
+    // tight). Raised part-way back (plane y -0.05 -> +0.10, NOT all the way
+    // to the old 0.30) and widened the group gaps to ~70px ink (from
+    // ~63px) — airier, not overdone. Baselines re-solved from measured ink
+    // boxes (real Cormorant Garamond): kicker 391, body 499/569 (LH 70
+    // unchanged — the body sentence stays one block), BANK 675, account
+    // 809, name 942; block ink 359-942, centre 650 = canvas centre.
+    // Colours, wording and order unchanged; no outline (rev(r10) removal stands).
     const kicker = 48, body = 52, sub = 56, dataLg = 96, bodyLH = Math.round(body * 1.35);
     const put = (s, x, y, size) => {
       ctx.fillText(s, x, y);
     };
     ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
-    put('T A N D A  K A S I H', w / 2, 403, kicker);
+    put('T A N D A  K A S I H', w / 2, 391, kicker);
     ctx.fillStyle = '#2A100F'; ctx.font = '600 italic ' + body + 'px "Cormorant Garamond", serif';
-    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 504, w * 0.78, bodyLH);
+    drawWrapped(ctx, 'Doa restu Anda adalah karunia berarti. Tanda kasih cashless melalui:', w / 2, 499, w * 0.78, bodyLH);
     ctx.fillStyle = '#4A2C12'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    put('BANK MANDIRI', w / 2, 673, sub);
+    put('BANK MANDIRI', w / 2, 675, sub);
     ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + dataLg + 'px "Cormorant Garamond", serif';
-    put('1410019016658', w / 2, 801, dataLg);
+    put('1410019016658', w / 2, 809, dataLg);
     ctx.fillStyle = '#2A100F'; ctx.font = '700 ' + sub + 'px "Cormorant Garamond", serif';
-    put('FITRIA SURYA MADINA NASUTION', w / 2, 927, sub);
+    put('FITRIA SURYA MADINA NASUTION', w / 2, 942, sub);
   }), 6);
   let copyBtnLabel = 'SALIN REKENING';
   // rev(r4): the button plane moves -3.45 -> -3.37 (RIGHT, not left). The
@@ -1365,21 +1389,76 @@
   const drapeTex = loadTex('assets/m2_portal_curtains.png');
   addPlane(m2Group, drapeTex, 3.3, 8.5, -4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.31, ox: 0 } });
   addPlane(m2Group, drapeTex, 3.3, 8.5, 4.65, 0.2, -44.0, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { rx: 0.31, ox: 0.69 } });
-  // rev(r4): CENTRE BACKDROP -- the two side curtains (r3) left the middle
-  // of the far end bare, and the user still reads it as empty. A wide
-  // draped valance ties the sides together across the top centre, above
-  // the closing mirror, and a chandelier hangs in the upper centre in
-  // front of it. Permanent architecture: unfaded, maroon/gold palette, a
-  // backdrop -- not a new moment.
-  // rev(r21): valance crops to the curtain tops (v 0.62-1.0) — a proper
-  // pelmet with vertical folds; its transparent centre sits behind the
-  // closing mirror and the chandelier, as a real valance gap would.
-  addPlane(m2Group, drapeTex, 7.0, 2.6, 0.0, 4.9, -44.2, { rotY: 0, alphaTest: 0.06, side: THREE.DoubleSide, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, uv: { ry: 0.38, oy: 0.62 } });
+  // rev(r22): FULL-WIDTH SCALLOPED PELMET — replaces the r4 valance. The
+  // r21 UV crop fixed what each panel SHOWED, but the composition still
+  // read wrong on the phone: the side curtains hung "out of thin air"
+  // (their tops cut off mid-air at y 4.45, 2.75 below the ceiling, with
+  // nothing above them) and the centre valance ended in a hard abrupt
+  // cut. The pelmet spans wall to wall (x -6.3..6.3, 12.6 wide) at
+  // z -43.9, just in front of the side panels, so their tops tuck behind
+  // it — the drapery now hangs FROM something. Its bottom edge is a row
+  // of soft swag scallops with a gold trim (a finished edge, not a cut),
+  // and its top edge fades to transparent so it melts into the dark
+  // above instead of ending in a hard rectangle. Canvas-drawn maroon
+  // velvet with vertical folds, in the maroon/gold palette. Permanent
+  // architecture: unfaded. The chandelier still hangs in front of it.
+  const pelmetTex = makeCanvasTex(1260, 260, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    // scallop edge: 7 swags; fabric bottom oscillates canvas y 225 (crest)
+    // .. 255 (dip) — always below the side panels' tops (world y 4.45),
+    // so the panels tuck behind the pelmet everywhere.
+    const swagW = w / 7, crestY = 225, dipY = 255;
+    const edgeY = x => {
+      const u = (((x % swagW) + swagW) % swagW) / swagW;
+      return crestY + (dipY - crestY) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2));
+    };
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w, 0);
+    ctx.lineTo(w, edgeY(w));
+    for (let x = w; x > 0; x -= 4) ctx.lineTo(x, edgeY(x));
+    ctx.lineTo(0, edgeY(0));
+    ctx.closePath();
+    ctx.save();
+    ctx.clip();
+    // vertical velvet folds: soft sinusoidal light/dark bands
+    for (let x = 0; x < w; x++) {
+      const s = 0.5 + 0.5 * Math.sin((x / w) * Math.PI * 2 * 9 + 0.6);
+      const v = 0.82 + 0.36 * s;
+      ctx.fillStyle = 'rgb(' + Math.round(72 * v) + ',' + Math.round(29 * v) + ',' + Math.round(38 * v) + ')';
+      ctx.fillRect(x, 0, 1, h);
+    }
+    // gentle darkening toward the bottom edge
+    const sh = ctx.createLinearGradient(0, 0, 0, h);
+    sh.addColorStop(0, 'rgba(20,5,5,0)');
+    sh.addColorStop(1, 'rgba(20,5,5,0.22)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+    // gold trim following the scallop edge
+    ctx.beginPath();
+    ctx.moveTo(0, edgeY(0) - 3);
+    for (let x = 0; x <= w; x += 4) ctx.lineTo(x, edgeY(x) - 3);
+    ctx.strokeStyle = '#C2A265';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    // soft top fade: the pelmet melts into the dark above (no hard cut)
+    const tf = ctx.createLinearGradient(0, 0, 0, 35);
+    tf.addColorStop(0, 'rgba(0,0,0,1)');
+    tf.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = tf;
+    ctx.fillRect(0, 0, w, 35);
+    ctx.globalCompositeOperation = 'source-over';
+  });
+  addPlane(m2Group, pelmetTex, 12.6, 2.6, 0, 5.3, -43.9, { rotY: 0, transparent: true, alphaTest: 0.06, side: THREE.DoubleSide, renderOrder: 3 });
   makeChandelier(m2Group, 0.0, 5.6, -43.6, 0.95);
 
-  // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -55.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
+  // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
+  // rev(r22): finale moved -55.0 -> -63.0 — the room is 8 units longer, so
+  // the closing -> finale gap is a forward journey through a real corridor.
   const finaleGroup = new THREE.Group();
-  finaleGroup.position.set(0.0, 0.0, -55.0);
+  finaleGroup.position.set(0.0, 0.0, -63.0);
   m2Group.add(finaleGroup);
 
   const starryDomeTex = makeCanvasTex(2048, 1024, (ctx, w, h) => {
@@ -1451,23 +1530,26 @@
   // rev(r3): the finale group rides the distance fade in (anchor: the finale
   // dwell camera pose). Its exit is TIME-based: the camera ENDS at the finale
   // and never leaves, so a distance fade-out never triggers -- the group
-  // fades out 63.8-64.5s (rev(r4): 0.7s, snappier), during the rise to the
-  // outro, as before. The dome
+  // fades out during the rise to the outro, as before. The dome
   // and pool are the environment and never fade.
-  // rev(r7): finale exit 63.8-64.5 -> 63.9-64.5 (0.7s -> 0.6s), the same
-  // small step as the distance fade-out band; the card is still fully
-  // gone 1.5s before the tour ends, so no pop at the end-sheet transition.
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -47.2), true, { group: 'finale', timeOut: { t0: 70.9, t1: 71.5 }, timeEnv: [65.7, 66.7, 69.5, 70.5] });
+  // rev(r22): anchor -47.2 -> -55.2 (new finale dwell pose); in-ramp
+  // 70.7-71.7 (arrive 71.0), out-window 74.5-75.5, exit 75.9-76.5 — the
+  // card is still fully gone 1.5s before the tour ends, so no pop at the
+  // end-sheet transition.
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleFloralL, finaleFloralR, finaleHalo], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeOut: { t0: 75.9, t1: 76.5 }, timeEnv: [70.7, 71.7, 74.5, 75.5] });
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
   makeChandelier(m2Group, 0.0, 5.6, -34.5, 0.96);
-  makeChandelier(m2Group, 0.0, 5.8, -55.0, 1.05);
+  // rev(r22): mid-corridor chandelier at z -49 — a beat to pass under on
+  // the longer closing -> finale journey (rhythm -21, -34.5, -49, -63).
+  makeChandelier(m2Group, 0.0, 5.6, -49.0, 0.94);
+  makeChandelier(m2Group, 0.0, 5.8, -63.0, 1.05); // rev(r22): follows the finale to z -63
 
   const m2GlowDefs = [
     [-3.5, 0.4, -21.0, 2.4], [3.5, 0.4, -24.0, 2.4], [-3.5, 0.4, -27.0, 2.4], [3.5, 0.4, -30.0, 2.4],
     [0.0, 1.0, -35.8, 3.2], [3.4, 0.6, -37.2, 2.8],
-    [0.0, 1.2, -45.2, 3.2], [0.0, 1.8, -55.0, 4.8]
+    [0.0, 1.2, -45.2, 3.2], [0.0, 1.8, -63.0, 4.8]
   ];
   // fix(r2): the kasih sprite is GONE from this list -- it never read as a
   // ring (its bright core was occluded by the plaque from the dwell
@@ -1500,7 +1582,7 @@
   for (let i = 0; i < MOTE_COUNT; i++) {
     mPos[i * 3 + 0] = (Math.random() - 0.5) * 13.0;
     mPos[i * 3 + 1] = (Math.random() - 0.5) * 9.5;
-    mPos[i * 3 + 2] = -58.0 + Math.random() * 64.0;
+    mPos[i * 3 + 2] = -66.0 + Math.random() * 72.0; // rev(r22): -58..+6 -> -66..+6, motes fill the longer room
     mPhase[i] = Math.random() * Math.PI * 2;
   }
   mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
@@ -1546,7 +1628,7 @@
   const BELL_BODY_HH = (170 / 600) * bellH / 2;   // ~0.187 world
 
   // =========================================================================
-  // 7. 73.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!)
+  // 7. 78.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!)
   // =========================================================================
   const STATIONS = [
     { id: 'intro-door',          tStart:  0.0, tEnd:  2.5, tDwell:  0.5, label: 'Pintu Utama',          pos: [0.0, 0.0, 14.2],      look: [0.0, 0.0, -10.0] },
@@ -1560,9 +1642,9 @@
     { id: 'wing-savedate',       tStart: 37.0, tEnd: 43.0, tDwell: 38.8, label: 'Save The Date · 14 Ags', pos: [0.0, 0.15, -30.0], look: [0.0, 0.10, -35.9] },
     { id: 'wing-resepsi',        tStart: 43.0, tEnd: 48.5, tDwell: 44.6, label: 'Resepsi · OLA SPACE',  pos: [1.89, 0.18, -32.61],  look: [3.25, 0.27, -37.0] }, // rev(r11): dolly in -- was 6.09 units from the plaque, now 4.6 (plaque ~63% -> ~82% of frame width); look recentred on the plaque+button group centre
     { id: 'wing-tandakasih',     tStart: 48.5, tEnd: 54.0, tDwell: 50.2, label: 'Tanda Kasih Mandiri',  pos: [-1.35, 0.15, -31.8], look: [-3.45, 0.10, -37.1] },
-    { id: 'closing-mirror',      tStart: 54.0, tEnd: 64.5, tDwell: 56.5, label: 'Cermin Terima Kasih',  pos: [0.0, 0.28, -39.2],   look: [0.0, 0.25, -45.2] },
-    { id: 'finale-starry',       tStart: 64.5, tEnd: 70.5, tDwell: 67.0, label: 'Starry Sanctuary',     pos: [0.0, -0.05, -47.2],  look: [0.0, -0.25, -55.0] },
-    { id: 'outro-endsheet',      tStart: 70.5, tEnd: 73.0, tDwell: 72.0, label: 'Folio & RSVP',         pos: [0.0, 1.30, -46.8],   look: [0.0, 1.00, -55.0] }
+    { id: 'closing-mirror',      tStart: 54.0, tEnd: 69.0, tDwell: 56.5, label: 'Cermin Terima Kasih',  pos: [0.0, 0.28, -39.2],   look: [0.0, 0.25, -45.2] },
+    { id: 'finale-starry',       tStart: 69.0, tEnd: 75.5, tDwell: 72.0, label: 'Starry Sanctuary',     pos: [0.0, -0.05, -55.2],  look: [0.0, -0.25, -63.0] },
+    { id: 'outro-endsheet',      tStart: 75.5, tEnd: 78.0, tDwell: 77.0, label: 'Folio & RSVP',         pos: [0.0, 1.30, -54.8],   look: [0.0, 1.00, -63.0] }
   ];
 
   const KEYFRAMES = [
@@ -1596,20 +1678,27 @@
     { t: 54.4, x: -2.75, y:  0.22, z: -36.40, lx: -0.60, ly:  0.22, lz: -43.5, door: 1.0, stationId: 'closing-mirror' },
     { t: 55.6, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
     { t: 62.0, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'closing-mirror' },
-    // rev(r21): closing -> finale is no longer a straight dash. The camera
-    // holds the closing mirror 1.4s longer, then drifts to the finale on a
-    // gentle S-curve (left + up, then right + down) through the R2 end
-    // curtain gap (x -3..3 at z -44) — both waypoints stay 2+ clear of
-    // each curtain. The closing mirror is already fully dissolved by the
-    // distance fade (distOutFar 3.0) before the camera crosses its plane
-    // (z -45.2, ~t 64.6), so nothing is seen being clipped. The look
-    // target pans with the drift, so the view curves too.
-    { t: 63.6, x: -1.20, y:  0.45, z: -42.50, lx: -0.40, ly:  0.10, lz: -50.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 65.0, x:  0.90, y:  0.05, z: -45.60, lx:  0.30, ly: -0.15, lz: -54.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 66.0, x:  0.00, y: -0.05, z: -47.20, lx:  0.00, ly: -0.25, lz: -55.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 70.2, x:  0.00, y: -0.05, z: -47.20, lx:  0.00, ly: -0.25, lz: -55.0, door: 1.0, stationId: 'finale-starry' },
-    { t: 72.0, x:  0.00, y:  1.30, z: -46.80, lx:  0.00, ly:  1.00, lz: -55.0, door: 1.0, stationId: 'outro-endsheet' },
-    { t: 73.0, x:  0.00, y:  1.30, z: -46.80, lx:  0.00, ly:  1.00, lz: -55.0, door: 1.0, stationId: 'outro-endsheet' }
+    // rev(r22): closing -> finale is a JOURNEY now, not a pause. R21 added
+    // time (+3s) and an S-drift, but the camera still lingered in nearly
+    // the same place (z -39.2 -> -47.2) — the user felt it "rotating in
+    // place just to give a pause". The room is longer now (finale at
+    // z -63, walls/floor/ceiling extended), so the camera travels 16 units
+    // forward through the corridor (62.0 -> 71.0, ~1.8 u/s) on a gentle
+    // S-curve, passing under the mid-corridor chandelier and through the
+    // R2 end curtain gap (x -3..3 at z -44) — the path stays 2+ clear of
+    // each curtain, and the closing mirror is already fully dissolved by
+    // the distance fade (distOutFar 3.0) before the camera crosses its
+    // plane (z -45.2), so nothing is seen being clipped. The look target
+    // pans with the drift, so the view curves too.
+    { t: 63.8, x: -0.90, y:  0.40, z: -42.20, lx: -0.30, ly:  0.15, lz: -48.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 65.2, x:  0.00, y:  0.25, z: -44.60, lx:  0.00, ly:  0.10, lz: -51.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 66.8, x:  1.10, y:  0.10, z: -47.60, lx:  0.40, ly: -0.05, lz: -54.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 68.4, x: -0.60, y:  0.00, z: -50.60, lx: -0.20, ly: -0.10, lz: -57.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 70.0, x:  0.40, y: -0.05, z: -53.40, lx:  0.10, ly: -0.15, lz: -60.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 71.0, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 75.2, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' },
+    { t: 77.0, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' },
+    { t: 78.0, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' }
   ];
 
   function smoothstep(e0, e1, x) {
@@ -2232,8 +2321,8 @@
     { key: 'sec-savedate', tStart: 37.0, tEnd: 43.0,  kicker: 'Ruang II · Paviliun Utama',    title: 'Save The Date', body: 'Sabtu, 14 Agustus 2027 · Menuju hari bahagia.', dark: true },
     { key: 'sec-resepsi',  tStart: 43.0, tEnd: 48.5,  kicker: 'Ruang II · Sayap Resepsi',     title: 'OLA SPACE Surabaya', body: 'The GreenLake ClubHouse · 16.30–18.30 WIB.', dark: true },
     { key: 'sec-kasih',    tStart: 48.5, tEnd: 54.0,  kicker: 'Ruang II · Tanda Kasih',       title: 'Bank Mandiri', body: '1410019016658 a.n. Fitria Surya Madina Nasution.', dark: true },
-    { key: 'sec-closing',  tStart: 54.0, tEnd: 64.5,  kicker: 'Ruang II · Cermin Syukur',     title: 'Terima Kasih', body: 'Terima kasih atas doa restu yang tulus dari orang-orang terkasih.', dark: true },
-    { key: 'sec-finale',   tStart: 64.5, tEnd: 70.5,  kicker: 'Finale · Langit Bintang',      title: 'Dina & Zulfan', body: 'Melangkah bersama menuju sakinah, mawaddah, dan rahmah.', dark: true }
+    { key: 'sec-closing',  tStart: 54.0, tEnd: 69.0,  kicker: 'Ruang II · Cermin Syukur',     title: 'Terima Kasih', body: 'Terima kasih atas doa restu yang tulus dari orang-orang terkasih.', dark: true },
+    { key: 'sec-finale',   tStart: 69.0, tEnd: 75.5,  kicker: 'Finale · Langit Bintang',      title: 'Dina & Zulfan', body: 'Melangkah bersama menuju sakinah, mawaddah, dan rahmah.', dark: true }
   ];
 
   let activeBubbleKey = '';
