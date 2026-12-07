@@ -171,10 +171,26 @@ html, body {
   transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 #env-stage.env-fade { opacity: 0; visibility: hidden; }
+/* rev(r42): FULL-BLEED — the stage background is a flat maroon gradient,
+   so the 340px card read as a small object floating in empty space
+   (~200px empty top + bottom, 25px side margins). A large, very faint
+   DZ monogram watermark fills the empty field, so the cover reads as a
+   designed full-bleed spread, not whitespace. It sits behind the
+   content (z-index 0; the content is z-index 1 below). */
+#env-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url('assets/monogram_dz_gold.png') center 42% / min(110vw, 560px) auto no-repeat;
+  opacity: 0.07;
+  pointer-events: none;
+}
+#env-stage > * { position: relative; z-index: 1; }
 .env3d {
   position: relative;
-  width: min(340px, 84vw);
-  height: 232px;
+  width: min(368px, 94vw);
+  height: 250px;
   margin: 8px auto 4px;
   perspective: 1100px;
   transition: opacity 0.45s ease, transform 0.45s ease;
@@ -206,7 +222,7 @@ html, body {
 }
 .env-letter-mono {
   display: block;
-  width: 72px;
+  width: 84px;
   height: auto;
   margin: 0 auto 2px;
 }
@@ -220,7 +236,7 @@ html, body {
 }
 .env-letter-names {
   font-family: var(--font-display);
-  font-size: 1.9rem;
+  font-size: 2.15rem;
   font-weight: 400;
   color: var(--indigo-mid);
   line-height: 1.15;
@@ -264,11 +280,11 @@ html, body {
 .wax-seal {
   position: absolute;
   left: 50%;
-  top: 82px;
+  top: 88px;
   z-index: 5;
-  width: 74px;
-  height: 74px;
-  min-height: 74px;
+  width: 82px;
+  height: 82px;
+  min-height: 82px;
   border-radius: 50%;
   border: 2px solid rgba(230, 207, 158, 0.75);
   background: radial-gradient(circle at 35% 30%, #6B2A24, #3A1716 60%, #2E0E0C);
@@ -296,6 +312,16 @@ html, body {
   opacity: 0;
   pointer-events: none;
 }
+/* rev(r42): LOADER GATING — the seal is disabled (dimmed, no glow,
+   no hover lift) while the scene loads; JS removes disabled when ready. */
+.wax-seal:disabled {
+  animation: none;
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: 0 12px 22px rgba(0, 0, 0, 0.35);
+}
+.wax-seal:disabled:hover,
+.wax-seal:disabled:focus-visible { transform: translateX(-50%); }
 #env-stage.opening .wax-seal { animation: sealCrack 0.25s ease; }
 #env-stage.opening .wax-seal::after { animation: ringOut 0.65s ease-out; }
 #env-stage.flap-open .wax-seal { transform: translate(-50%, -106px) rotate(168deg) scale(0.94); }
@@ -330,25 +356,41 @@ html, body {
   margin-top: 14px;
   text-align: center;
   color: var(--beige);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
   line-height: 1.5;
 }
 .env-to span { font-weight: 700; color: var(--starlight); }
 .env-open-btn {
   margin-top: 16px;
-  padding: 12px 28px;
+  padding: 14px 34px;
   border: none;
   border-radius: 999px;
   background: linear-gradient(180deg, #EBC491, #D9AC72);
   color: var(--indigo-mid);
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.05rem;
   letter-spacing: 0.02em;
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 .env-open-btn:active { transform: scale(0.97); }
+/* rev(r42): LOADER GATING — while the scene loads the button is
+   disabled: greyed, dimmed, untappable (cursor not-allowed). When the
+   loader is full it enables and pulses gold (env-ready) so the guest
+   sees it is ready to open. */
+.env-open-btn:disabled {
+  background: linear-gradient(180deg, #6E6258, #57504A);
+  color: rgba(243, 237, 224, 0.55);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+.env-open-btn.env-ready { animation: envReadyPulse 1.6s ease-in-out infinite; }
+@keyframes envReadyPulse {
+  0%, 100% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(233, 201, 123, 0.55); }
+  50% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 0 12px rgba(233, 201, 123, 0); }
+}
 .env-lock-hint {
   margin-top: 10px;
   font-size: 0.78rem;
@@ -356,7 +398,7 @@ html, body {
   text-align: center;
   padding: 0 24px;
 }
-.env-loader { margin-top: 18px; width: min(240px, 70vw); text-align: center; }
+.env-loader { margin-top: 18px; width: min(280px, 76vw); text-align: center; }
 .env-loader-track {
   height: 2px;
   background: rgba(233, 201, 123, 0.25);
@@ -400,10 +442,10 @@ html, body {
 
 #door-header {
   position: absolute;
-  top: 6%;
+  top: 5%;
   left: 50%;
   transform: translateX(-50%);
-  width: 86%;
+  width: 94%;
   text-align: center;
   color: var(--espresso);
 }
@@ -415,7 +457,7 @@ html, body {
      the light door frame (gold ~1.1:1 vs espresso ~6.6:1 on the frame top
      RGB 206,186,161). */
   display: block;
-  width: 66px;
+  width: 80px;
   height: auto;
   margin: 0 auto 4px;
   opacity: 0.95;
@@ -431,7 +473,9 @@ html, body {
 }
 
 .door-names {
-  font-size: var(--fs-display-lg);
+  /* rev(r42): FULL-BLEED — the door names grow ~18% so the header fills
+     the top band of the door frame instead of floating in whitespace. */
+  font-size: calc(var(--fs-display-lg) * 1.18);
   color: var(--espresso);
   margin: 2px 0 4px;
   text-shadow: 0 2px 12px rgba(250, 246, 238, 0.96);

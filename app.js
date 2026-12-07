@@ -58,6 +58,7 @@
   const waxSeal = document.getElementById('wax-seal');
   const envLoaderLine = document.getElementById('env-loader-line');
   const envLoaderText = document.getElementById('env-loader-text');
+  const envLockHint = document.getElementById('env-lock-hint');
   const envGuestName = document.getElementById('env-guest-name');
   const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
@@ -104,6 +105,7 @@
   let envOpening = false;
   let envOpened = false;
   let envFadePending = false;
+  let envReadyNotified = false; // rev(r42): the ready toast fires once.
   let texTotal = 0;
   let texLoaded = 0;
   let fontsReady = false;
@@ -172,8 +174,36 @@
     if (!envLoaderLine) return;
     const pct = texTotal > 0 ? Math.min(100, (texLoaded / texTotal) * 100) : 100;
     envLoaderLine.style.width = pct.toFixed(1) + '%';
+    updateEnvOpenState(); // rev(r42): re-evaluate the button on every load.
+  }
+  // rev(r42): LOADER GATING — "Buka Undangan" must NOT open while the
+  // scene is still loading (isSceneReady() false). The button + wax seal
+  // start disabled (see index.html) and stay disabled until the loader
+  // is full; then they enable and a clear ready notification fires (a
+  // toast "Undangan siap dibuka" + the hint line flips + the button
+  // pulses gold). This is the single authority: it runs on every
+  // texture/font progress event (updateEnvProgress / checkSceneReady)
+  // and once at init. The toast is transient (1.2s); the pulse + the
+  // hint line are the persistent ready state.
+  function updateEnvOpenState() {
+    const ready = isSceneReady();
+    if (envOpenBtn) {
+      envOpenBtn.disabled = !ready;
+      envOpenBtn.classList.toggle('env-ready', ready);
+    }
+    if (waxSeal) waxSeal.disabled = !ready;
+    if (envLockHint) {
+      envLockHint.textContent = ready
+        ? 'Undangan siap dibuka — ketuk Buka Undangan'
+        : 'Memuat undangan… tombol aktif saat loader penuh';
+    }
+    if (ready && !envReadyNotified) {
+      envReadyNotified = true;
+      showToast('Undangan siap dibuka');
+    }
   }
   function checkSceneReady() {
+    updateEnvOpenState(); // rev(r42): the fonts-ready path also enables.
     if (envFadePending && isSceneReady()) {
       envFadePending = false;
       if (envLoaderText) envLoaderText.classList.remove('show');
@@ -204,6 +234,10 @@
     updateSkipVisibility();
   }
   function openEnvelope() {
+    // rev(r42): loader gate — a tap while the scene is still loading does
+    // nothing (the button is disabled, so this is a belt-and-braces guard
+    // for programmatic / keyboard activation).
+    if (!isSceneReady()) return;
     if (envOpening || envOpened) return;
     envOpening = true;
     // Reduced motion: no flap/letter choreography — go straight to the
@@ -216,6 +250,7 @@
   }
   if (envOpenBtn) envOpenBtn.addEventListener('click', openEnvelope);
   if (waxSeal) waxSeal.addEventListener('click', openEnvelope);
+  updateEnvOpenState(); // rev(r42): the button starts disabled (scene not ready yet).
 
 
   // =========================================================================
@@ -858,8 +893,12 @@
   addContactShadow(m1Group, -3.88, -6.8, 1.60, 0.90, -3.79);
 
   // Left Wing Conservatory: Sage Baroque Oval Mirror (QS. Ar-Rum : 21 — kak_dina Slide 3)
-  const qsMirrorMesh = addPlane(m1Group, 'assets/mirror_sage_oval.webp', 3.75, 5.48, -3.9, 0.85, -7.1, { rotY: 0.28, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
-  const qsText = makeTextPlane(m1Group, 1280, 1720, 2.55, 3.43, -3.88, 0.78, -7.00, 0.28, (ctx, w, h) => {
+  // rev(r42): QS ZOOM — group x1.20 (mirror 3.75x5.48 -> 4.50x6.58,
+  // text 2.55x3.43 -> 3.06x4.12, glow 4.6 -> 5.5 below). Combined with
+  // the closer dwell camera (10.5 -> 7.9 units), the oval grows
+  // 242 -> ~382px wide and the Arabic ~10 -> ~16px on the phone.
+  const qsMirrorMesh = addPlane(m1Group, 'assets/mirror_sage_oval.webp', 4.50, 6.58, -3.9, 0.85, -7.1, { rotY: 0.28, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  const qsText = makeTextPlane(m1Group, 1280, 1720, 3.06, 4.12, -3.88, 0.78, -7.00, 0.28, (ctx, w, h) => {
     drawMirrorGlow(ctx, w, h);
     // rev(r23): NO shadow at all — the r3 dark halo (shadowBlur 14)
     // smudged every glyph on the phone and was the blur the user
@@ -871,9 +910,13 @@
     // draw can leak a shadow in here. No wording, font or size change.
     ctx.shadowBlur = 0;
     ctx.textAlign = 'center';
-    const kicker = fpx(w, 'kicker');
-    let arabic = fpx(w, 'arabic');
-    const body = fpx(w, 'body'), sub = fpx(w, 'sub'), bodyLH = flh(body);
+    // rev(r42): QS ZOOM — the verse fonts grow ~10-15% on the canvas
+    // (Arabic 79 -> ~91px, body/sub/kicker +10%). The auto-fit cap
+    // (1080px) still bounds the Arabic (real Amiri ~1012px at 91px), and
+    // the 1280x1720 layout still fits (the label ends ~y 1560 < 1720).
+    const kicker = fpx(w, 'kicker') * 1.10;
+    let arabic = fpx(w, 'arabic') * 1.15;
+    const body = fpx(w, 'body') * 1.10, sub = fpx(w, 'sub') * 1.10, bodyLH = flh(body);
     ctx.fillStyle = '#2B1700';
     ctx.font = '700 ' + kicker + 'px "Cormorant Garamond", serif';
     ctx.fillText('FIRMAN ALLAH SWT', w / 2, 230);
@@ -914,7 +957,7 @@
     map: glowTex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false
   }));
   qsGlow.position.set(-3.9, 0.9, -7.3);
-  qsGlow.scale.set(4.6, 4.6, 1);
+  qsGlow.scale.set(5.5, 5.5, 1);
   m1Group.add(qsGlow);
   // rev(r3): QS rides the distance fade (anchor: the QS dwell camera pose).
   // It fades in as the camera approaches the mirror and out as it moves on
@@ -940,7 +983,9 @@
   // the same pullback but missed this anchor; the R39/R40
   // verifications measured the QS oval's projected size / colour
   // fractions but never its opacity, so the regression slipped through.
-  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], new THREE.Vector3(-1.1, 0.70, 3.0), false, { group: 'qs', timeEnv: [3.3, 4.3, 8.5, 9.5] });
+  // rev(r42): anchor follows the new dwell pose (-1.6, 0.70, 0.5) —
+  // the R41 lesson (an anchor left at the old dwell hides the QS).
+  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], new THREE.Vector3(-1.6, 0.70, 0.5), false, { group: 'qs', timeEnv: [3.3, 4.3, 8.5, 9.5] });
 
   // Right Wing Conservatory: Limestone Akad Pedestal
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
@@ -1795,13 +1840,21 @@
   const finalePortalMatR = new THREE.MeshBasicMaterial({ map: portalVeilTexR, color: 0xFFFFFF, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: true, fog: false, alphaTest: 0.06 });
   const finalePortalL = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), finalePortalMatL);
   finalePortalL.position.set(-2.2, 0.5, -52.0); finalePortalL.renderOrder = 4; m2Group.add(finalePortalL);
-  // rev(r40): RIGHT drape z -52.4 -> -52.15 + enlarged 7.2x13.6 -> 7.3x13.8.
-  // The 0.4 z-stagger made the right drape ~3% smaller on screen, so the
-  // LEFT read taller by 27px at the closing dwell (t 64.5: L y -38..843 vs
-  // R y -24..830). The 0.15 stagger still avoids the coplanar tie, and the
-  // ~1.2% enlargement compensates the remaining perspective difference.
-  const finalePortalR = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 13.8), finalePortalMatR);
-  finalePortalR.position.set(2.2, 0.5, -52.15); finalePortalR.renderOrder = 4; m2Group.add(finalePortalR);
+  // rev(r42): UNIFIED ARCH — the R40 enlargement made the planes
+  // DIFFERENT (7.2x13.6 vs 7.3x13.8, z -52.0 vs -52.15), and the two
+  // textures' arch curves were asymmetric (R fabric ~0.4 units higher
+  // than L at the same |x|), so from the approach pose (t 62.4) the R
+  // drape read 21px TALLER than the L drape when closed. The R41 "3px"
+  // was measured at the closing dwell, where both tops are cut off by
+  // the frame — the user sees the approach pose. Fix: the planes are
+  // IDENTICAL again (7.2x13.6, y 0.5, x -/+2.2) and both textures were
+  // re-keyed to ONE symmetric arch (min of the two curves, mirrored,
+  // rounded apex — see r42/process_r42_portal.py; pending upload). The
+  // stagger is now 0.02 (z -52.02): just enough to avoid a coplanar tie
+  // at the centre overlap (~0.1% size difference, invisible), and the
+  // arch top is identical in world coords for both drapes.
+  const finalePortalR = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.6), finalePortalMatR);
+  finalePortalR.position.set(2.2, 0.5, -52.02); finalePortalR.renderOrder = 4; m2Group.add(finalePortalR);
 
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   // rev(r22): finale moved -55.0 -> -63.0 — the room is 8 units longer, so
@@ -2129,10 +2182,20 @@
     // the RIGHT window is still just outside (visible to x +4.5, window
     // starts +4.80) — a hard portrait limit, not a tuning gap.
     { t:  2.5, x:  0.00, y:  0.55, z:   5.20, lx:  0.00, ly:  0.65, lz:  -4.0, door: 1.0, stationId: 'intro-door' },
-    { t:  4.2, x: -1.10, y:  0.70, z:  3.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
+    // rev(r42): QS ZOOM — the verse was back (R41 anchor fix) but ~10px
+    // tall on the phone (Arabic 79px on the 1280 canvas, text plane 166px
+    // wide on screen). The dwell camera moves closer (z 3.0 -> 0.5, x
+    // -1.1 -> -1.6, looking at the same target) and the QS group grows
+    // 1.2x below, so the oval fills the frame width and the Arabic reads
+    // ~16-18px. The fade envelope [3.3, 4.3, 8.5, 9.5] and the dwell
+    // timing are unchanged; the anchor moves with the dwell pose (as R41
+    // taught us). The t 2.5 -> 4.2 push-in is 4.7 units in 1.7s, in open
+    // R1 space (no wall/object in the way); the t 9.2 -> 10.4 exit is
+    // unchanged in shape (z 0.5 -> 1.0).
+    { t:  4.2, x: -1.60, y:  0.70, z:  0.50, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
     // rev(r21): QS dwell 4.2-7.8 -> 4.2-9.2 (+1.4s — the pause was too fast
     // to read the verse); the glide to the bride/groom absorbs it (9.2->10.4).
-    { t:  9.2, x: -1.10, y:  0.70, z:  3.00, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
+    { t:  9.2, x: -1.60, y:  0.70, z:  0.50, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
     { t: 10.4, x:  0.00, y:  0.25, z:  1.00, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 11.8, x:  0.00, y:  0.25, z:  1.00, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 13.0, x:  2.20, y:  0.30, z:  -5.50, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
