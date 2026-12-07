@@ -925,7 +925,22 @@
   // appearing slightly too late (in-ramp finished 0.7s after the camera
   // arrived); now the in-ramp completes 0.1s after arrival and the hold
   // runs to the longer dwell end (9.2).
-  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], new THREE.Vector3(-1.1, 0.70, -1.0), false, { group: 'qs', timeEnv: [3.3, 4.3, 8.5, 9.5] });
+  // rev(r41): QS ANCHOR RESTORED -- ROOT CAUSE of the QS regression
+  // (user phone, 8 Des: the QS oval + verse were completely gone).
+  // R39's camera pullback moved the QS dwell camera from z -1.0 to
+  // z +3.0 (+4.0), but the fade anchor was never moved with it, so at
+  // the new dwell the camera sat 4.0 units from the anchor -- beyond
+  // the 0.6-3.6 fade-in band -- and the distance fade yielded op = 0,
+  // hiding the mirror, the text and the glow (mesh.visible = op >
+  // 0.015). The group itself was intact (byte-identical R39->R40)
+  // and the served build was R40, so this was a code bug, not a
+  // deploy/cache issue. The anchor is now the CURRENT dwell camera
+  // pose (-1.1, 0.70, 3.0), as it was in R38 (when the dwell was at
+  // z -1.0 and the anchor matched). R39 retuned the couple fade for
+  // the same pullback but missed this anchor; the R39/R40
+  // verifications measured the QS oval's projected size / colour
+  // fractions but never its opacity, so the regression slipped through.
+  registerFloatFade([qsMirrorMesh, qsText.mesh, qsGlow], new THREE.Vector3(-1.1, 0.70, 3.0), false, { group: 'qs', timeEnv: [3.3, 4.3, 8.5, 9.5] });
 
   // Right Wing Conservatory: Limestone Akad Pedestal
   addPlane(m1Group, 'assets/m1_akad_pedestal.webp', 4.30, 7.70, 4.45, -0.55, -11.5, { rotY: -0.32, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
@@ -2066,7 +2081,7 @@
   // 7. 82.0-SECOND ARCHITECTURAL STEADICAM S-CURVE SPLINE (ZERO ZIGZAG WHIPS!) — rev(r34): was 74.0, gallery dwells +2.0s per photo (+8.0s); rev(r26): was 78.0, closing->finale retimed -4.0s
   // =========================================================================
   const STATIONS = [
-    { id: 'intro-door', tStart:  0.0, tEnd:  2.5, tDwell:  0.5, label: 'Pintu Utama',          pos: [0.0, 0.0, 15.5],      look: [0.0, 0.0, -10.0] }, // rev(r40): z 14.2 -> 15.5 (cover framing — see the t 0.0 keyframe)
+    { id: 'intro-door', tStart:  0.0, tEnd:  2.5, tDwell:  0.5, label: 'Pintu Utama',          pos: [0.0, 0.0, 14.5],      look: [0.0, 0.0, -10.0] }, // rev(r41): z 15.5 -> 14.5 (cover full-bleed — see the t 0.0 keyframe)
     { id: 'anchor-qs-arrum', tStart:  2.5, tEnd:  9.5, tDwell:  5.2, label: 'QS. Ar-Rum : 21',      pos: [-1.1, 0.70, 3.0],     look: [-3.8, 0.72, -7.0] },
     { id: 'anchor-bride-groom', tStart:  9.5, tEnd: 17.5, tDwell: 12.2, label: 'Mempelai & Akad',     pos: [0.0, 0.25, 1.0],      look: [0.0, 0.15, -9.5] },
     { id: 'anchor-threshold', tStart: 17.5, tEnd: 24.0, tDwell: 20.5, label: 'Ambang Ruang II',     pos: [0.0, -0.05, -7.6],    look: [0.0, 0.25, -15.6] },
@@ -2083,13 +2098,19 @@
   ];
 
   const KEYFRAMES = [
-    // rev(r40): INTRO CAMERA PULLED BACK — the very first view was out of
-    // frame on the phone: at z 14.2 the 4.96-wide door frame was wider than
-    // the 4.74 visible width at FOV 64, cropped 9px left and right. At
-    // z 15.5 (9.5 from the door at z 6.0) the visible width is 5.49, so
-    // the frame is ~90% of the width. The t 1.6 dolly (z 7.4) is unchanged
-    // — it is a close push into the door and is meant to fill the frame.
-    { t:  0.0, x:  0.00, y:  0.00, z:  15.50, lx:  0.00, ly:  0.00, lz: -10.0, door: 0.0, stationId: 'intro-door' },
+    // rev(r41): INTRO CAMERA FULL-BLEED — R40 pulled it back to z 15.5 to
+    // fix a 9px left/right crop at z 14.2, but the user then reported the
+    // first frame "masih belum full, ada whitespace": at z 15.5 the door
+    // frame is only ~90% of the width (x 19..371) with 106px top/bottom
+    // margins, reading as a cream border around the door. The door is
+    // 4.96w x 8.88h (aspect 0.558) vs the 390x844 phone (0.462), so it
+    // cannot fill both dimensions; filling the WIDTH is the full-bleed
+    // look (the header sits in the top margin, the floor in the bottom).
+    // At z 14.5 (8.5 from the door at z 6.0) the visible width is ~4.91,
+    // so the frame fills the width (~2px crop each side — negligible,
+    // and it guarantees full-bleed on slightly wider phones). The t 1.6
+    // dolly (z 7.4) is unchanged.
+    { t:  0.0, x:  0.00, y:  0.00, z:  14.50, lx:  0.00, ly:  0.00, lz: -10.0, door: 0.0, stationId: 'intro-door' },
     { t:  1.6, x:  0.00, y:  0.20, z:   7.40, lx:  0.00, ly:  0.40, lz: -10.0, door: 1.0, stationId: 'intro-door' },
     // rev(r39): R1 CAMERA PULLBACK — the user asked for the camera pulled
     // back so the room reads spacious in portrait (side windows toward the
