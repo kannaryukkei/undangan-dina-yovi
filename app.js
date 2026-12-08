@@ -325,7 +325,7 @@
   }
   // --- rev(r53): LACE envelope renderer (adapted from the supplied
   // envelope_opening_project_lace_animated asset's envelope.js — Canvas
-  // 2D, draw(t) pure in asset-seconds). Sequence (11.6s): sealed
+  // 2D, draw(t) pure in asset-seconds). Sequence (17.5s, rev(r64)): sealed
   // burgundy envelope on a cream lace + rose backdrop -> seal lifts
   // -> flap rotates open in 3D -> the letter slides out -> the letter
   // grows toward the camera while the envelope sinks behind the silk
@@ -338,8 +338,8 @@
   // if the lace-only assets (bg_plate / flowers) are not uploaded yet.
   // ---
   const ENV_LACE_IMG = {};
-  const ENV_LACE_DUR = 11.6; // asset seconds
-  const ENV_LACE_SPEED = 2.4; // rev(r59) item 5: was 1.6 (asset 11.6s -> ~7.3s real, +2.0s letter-frame = ~9.3s tap->door); now ~4.8s real (+1.2s letter-frame = ~6.0s tap->door)
+  const ENV_LACE_DUR = 17.5; // asset seconds — rev(r64) item 3: was 11.6; the letter holds are lengthened (see envDrawLace mono/txt)
+  const ENV_LACE_SPEED = 2.4; // rev(r59) item 5: was 1.6. rev(r64) item 3: asset 17.5s -> ~7.3s real (+2.5s letter-frame = ~9.8s tap->door); the extra time is the two letter holds, not the envelope opening.
   const ENV_LACE_CFG = { intro: 'THE WEDDING OF', a: 'Dina', b: 'Zulfan', date: '14 . 08 . 2027', mono: 'D  Z' };
   function envFlapGeomLace(th) {
     const c = Math.cos(th), s = Math.sin(th);
@@ -460,7 +460,14 @@
     const u1 = envEase(envSeg(t, .8, 1.4)), u2 = envEase(envSeg(t, 1.4, 2.4)), lift = u1 * (1 - u2);
     const pA = envEase(envSeg(t, 3.9, TB)), p0 = envEase(envSeg(t, 3.3, 4.0)), q = envEase(envSeg(t, TB, 8.0));
     const sink = 880 * envEase(envSeg(t, TB + .1, 8.4)), gs = 1.035 - .035 * envEase(envSeg(t, 0, TB)), ty0 = -60;
-    const mono = envSeg(t, 5.0, 6.2) * (1 - envSeg(t, 8.0, 8.8)), txt = envEase(envSeg(t, 8.8, 10.2)), dimA = .78 * (1 - envEase(envSeg(th, .35, 1.5)));
+    // rev(r64) item 3: BOTH letter dwells lengthened — the user reads the
+    // names on THIS canvas card (surat 1 = DZ monogram, surat 2 = names),
+    // not on the DOM letter-frame, so R61/R63's DOM-hold lengthening never
+    // helped. mono (surat 1) now fully visible 6.2->10.0 asset-s = 1.58s
+    // real (was 6.2->8.0 = 0.75s); txt (surat 2) fully visible 12.2->17.5
+    // asset-s = 2.21s real (was 10.2->11.6 = 0.58s). The sheet is already
+    // at full size (q=1) from t 8.0, so the extra time is pure hold.
+    const mono = envSeg(t, 5.0, 6.2) * (1 - envSeg(t, 10.0, 10.8)), txt = envEase(envSeg(t, 10.8, 12.2)), dimA = .78 * (1 - envEase(envSeg(th, .35, 1.5)));
     c.drawImage(ENV_LACE_IMG.drp, 0, 0, 1080, 1920); // cream lace + rose backdrop
     // ---- envelope group (rests, then sinks) ----
     c.save(); c.translate(540, 960); c.scale(gs, gs); c.translate(-540, -960 + ty0 + sink * ENV_K); c.scale(ENV_K, ENV_K);
@@ -788,7 +795,7 @@
   function playEnvCanvas() {
     const t0 = performance.now();
     // rev(r53): the active renderer decides the duration/speed — lace
-    // 11.6s at 2.4x (~4.8s real) or R45 8.6s at 2.2x (~3.9s real).
+    // 17.5s at 2.4x (~7.3s real) or R45 8.6s at 2.2x (~3.9s real).
     // rev(r59) item 5: was 1.6x (~7.3s) / 1.8x (~4.8s).
     const DUR = envUseLace ? ENV_LACE_DUR : ENV_R45_DUR;
     const SPEED = envUseLace ? ENV_LACE_SPEED : ENV_R45_SPEED;
@@ -1037,6 +1044,14 @@
       for (let i = 0; i < uvAttr.count; i++) {
         uvAttr.setXY(i, ox + uvAttr.getX(i) * rx, oy + uvAttr.getY(i) * ry);
       }
+      uvAttr.needsUpdate = true;
+    }
+    // rev(r64) item 1: flipX mirrors a texture horizontally (u -> 1-u) so
+    // a mirrored ornament pair (e.g. the two L-corners of one panel) can
+    // be symmetric without a second binary asset.
+    if (options.flipX) {
+      const uvAttr = mesh.geometry.attributes.uv;
+      for (let i = 0; i < uvAttr.count; i++) uvAttr.setX(i, 1 - uvAttr.getX(i));
       uvAttr.needsUpdate = true;
     }
     mesh.position.set(x, y, z);
@@ -1715,7 +1730,7 @@
   // distance in renderFrame, so it dissolves before the camera passes
   // through it instead of being crossed as a hard plane.
   const m2CurtainMesh = addPlane(m2Group, 'assets/m2_portal_curtains.png', 14.8, 9.6, 0, 0.1, -16.1, {
-    side: THREE.DoubleSide, alphaTest: 0.06, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, fog: false
+    side: THREE.DoubleSide, alphaTest: 0, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, fog: false // rev(r64) item 2: alphaTest 0 (was 0.06) — the fade must be a pure alpha blend, not a dithered erosion that reads as a flicker
   });
 
   // Deep Espresso-Maroon Velvet Draped Side Walls (NO bare drywall!) — rev(r51): the Floral Botanical Tapestry Alcoves are deleted (see below).
@@ -2007,59 +2022,82 @@
   const ornShadowTex = makeCanvasTex(256, 256, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     const sg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.05, w * 0.5, h * 0.5, w * 0.48);
-    sg.addColorStop(0, 'rgba(8, 2, 2, 0.50)');
+    sg.addColorStop(0, 'rgba(8, 2, 2, 0.72)'); // rev(r64) item 1: was 0.50 — stronger cast shadow for the 3D pop
     sg.addColorStop(1, 'rgba(8, 2, 2, 0)');
     ctx.fillStyle = sg;
     ctx.fillRect(0, 0, w, h);
   });
-  // Layout (both walls identical; rev(r61) item 5, rev(r63) item 5):
-  //   light   2.00 x 0.64  y 3.98  z -21/-24/-27/-30  (above each frame)
-  //   crest   2.40 x 0.79  y 3.91  z -34.0  (wing focal)
-  //   sconce  0.85 x 0.77  y 3.92  z -37.62/-44.38 (deep transit, one per panel)
-  //   corner  1.10 x 1.14  y 3.73  z -51.14  (portal end-cap)
-  // rev(r63) item 5: the BETWEEN-lights sconces (z -22.5/-25.5/-28.5)
-  // are DELETED — on the phone video they + the two lights + the crest
-  // formed a busy zigzag above the frames (two diagonal bars crossing,
-  // sconces at both ends, no single focal point). Now each gallery bay
-  // has exactly ONE motif above its frame (the picture light); sconces
-  // survive only in the deep transit + the finale.
-  // Tops all at y 4.30 (one frieze line). The deep z's (-37.62/-44.38/
-  // -51.14) are the PANEL centres of the R2 wall texture (tile 6.76u,
-  // measured r61: bright centre, dark edges, brighter at top; the two
-  // walls' centres are offset ~2.1u, so these are the compromise
-  // centres, within ~1.05u of both — inside each panel's bright zone).
-  // The gallery stretch stays frame-aligned (a picture light belongs
-  // above its picture); the deep stretch has no frames, so it follows
-  // the wall. Sizes are ~1/3 of a panel width at most (light 2.0,
-  // crest 2.4 on a 6.76 panel).
+  // rev(r64) item 1: ONE canonical composition per wall PANEL, stamped
+  // identically on every panel left and right (the user's direction:
+  // "berdasarkan satu frame tembok kita hias, baru diterapin ke semua
+  // frame tembok ... simetris terhadap bentuk tembok satuannya").
+  // Panel centres (R2 wall texture, tile 6.76u, measured r61: bright
+  // centre, dark edges, brighter at top; the two walls' centres are
+  // offset ~2.1u, so these are the compromise centres, within ~1.05u
+  // of both — inside each panel's bright zone): -17.34, -24.10, -30.86,
+  // -37.62, -44.38, -51.14. Panels -57.90/-64.66 are the finale
+  // approach (past the portal at -52) and stay bare — the finale has
+  // its own backdrop + sconces. Composition (panel-local u = z - zc,
+  // v = y), same on every panel, symmetric about u = 0:
+  //   light   2.10 x 0.67  u 0       v 3.97  (top centre, top 4.30)
+  //   corner  1.20 x 1.24  u +/-2.55 v 3.68  (L at both ends, top 4.30;
+  //           mirrored pair — flipX so both elbows sit on the panel's
+  //           outer top corners, framing the panel like a picture frame)
+  //   sconce  0.90 x 0.82  u 0       v 3.05  (below centre, glow)
+  //   crest   1.70 x 0.56  u 0       v 2.20  (crowns the gallery frame,
+  //           whose top is 1.92; on bare deep panels it keeps the rhythm)
+  // Tops aligned at 4.30. 5 motifs x 6 panels x 2 walls = 60 ornaments.
+  // This REPLACES the r63 layout (4 lights + crest -34 + 2 deep sconces
+  // + 1 corner per wall — one motif per bay, which still read as a
+  // jumping zigzag because the motif CHANGED bay to bay).
+  const PANEL_Z = [-17.34, -24.10, -30.86, -37.62, -44.38, -51.14];
   const WALL_ORNAMENTS = [];
   for (const side of [-1, 1]) {
     const x = side * 6.25;
     const rotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-    for (const z of [-21, -24, -27, -30]) WALL_ORNAMENTS.push({ tex: 'light', w: 2.0, h: 0.64, x, y: 3.98, z, rotY, side: THREE.FrontSide });
-    WALL_ORNAMENTS.push({ tex: 'crest', w: 2.4, h: 0.79, x, y: 3.91, z: -34.0, rotY, side: THREE.FrontSide });
-    for (const z of [-37.62, -44.38]) WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.85, h: 0.77, x, y: 3.92, z, rotY, side: THREE.FrontSide, glow: true });
-    WALL_ORNAMENTS.push({ tex: 'corner', w: 1.1, h: 1.14, x, y: 3.73, z: -51.14, rotY: Math.PI / 2, side: side < 0 ? THREE.FrontSide : THREE.DoubleSide });
+    for (const zc of PANEL_Z) {
+      WALL_ORNAMENTS.push({ tex: 'light', w: 2.1, h: 0.67, x, y: 3.97, z: zc, rotY, side: THREE.FrontSide });
+      WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.90, h: 0.82, x, y: 3.05, z: zc, rotY, side: THREE.FrontSide, glow: true });
+      WALL_ORNAMENTS.push({ tex: 'crest', w: 1.7, h: 0.56, x, y: 2.20, z: zc, rotY, side: THREE.FrontSide });
+      // L-corners at both panel ends (u = z - zc = +/-2.55). The corner
+      // texture has its elbow at top-right; texture-right points toward
+      // the entry on the left wall and toward the portal on the right
+      // wall, so the mirrored corner is on opposite ends per wall:
+      // flipX = (u > 0) !== (side > 0). Verified against the texture
+      // alpha (top-right quadrant 0.74, bottom-left 0.00).
+      for (const u of [-2.55, 2.55]) {
+        WALL_ORNAMENTS.push({ tex: 'corner', w: 1.2, h: 1.24, x, y: 3.68, z: zc + u, rotY, side: THREE.FrontSide, flipX: (u > 0) !== (side > 0) });
+      }
+    }
   }
   const wallOrnMeshes = WALL_ORNAMENTS.map(o => {
     // rev(r61) item 5a: NO mount box anymore — the shadow plane below is
     // the only thing behind the ornament (transparent, no fill, no edge).
-    // 1.30x the motif, offset down 0.10 + deep 0.06 so it peeks out
-    // below and to the deep side. Same rotY/side as its motif.
+    // rev(r64) item 1: the shadow is STRONGER (1.45x, alpha 0.72, offset
+    // down 0.16 + deep 0.10) and each ornament gets a thin dark-gold
+    // THICKNESS EDGE (same cutout shape, offset down 0.04 + deep 0.04,
+    // renderOrder 5) — the edge is the ornament's own silhouette, not a
+    // backplate, so it reads as bevel/thickness, never as a box.
     // alphaTest 0: the soft shadow must blend, not cut at a threshold.
     const mountX = o.x + Math.sign(o.x) * 0.02;
-    addPlane(m2Group, ornShadowTex, o.w * 1.30, o.h * 1.30, mountX, o.y - 0.10, o.z - 0.06, { rotY: o.rotY, side: o.side, transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 4 });
+    addPlane(m2Group, ornShadowTex, o.w * 1.45, o.h * 1.45, mountX, o.y - 0.16, o.z - 0.10, { rotY: o.rotY, side: o.side, transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 4 });
     // Sconce glow: soft additive halo behind the sconce face (a lamp must glow).
     if (o.glow) {
-      const g = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 1.9, o.w * 1.9), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 2.2, o.w * 2.2), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
       g.position.set(o.x, o.y, o.z); g.rotation.y = o.rotY; g.renderOrder = 5; m2Group.add(g);
     }
+    // Thickness edge: the ornament's own cutout, dark bronze, offset a
+    // hair down + deep so it peeks out as a bevel. Same texture as the
+    // motif (blank first, real on load — it is pushed into the same
+    // per-type array, so the existing loadTex callback fills it too).
+    const edgeX = o.x + Math.sign(o.x) * 0.01;
+    const edge = addPlane(m2Group, ornBlankTex, o.w * 1.01, o.h * 1.01, edgeX, o.y - 0.04, o.z - 0.04, { rotY: o.rotY, side: o.side, flipX: !!o.flipX, alphaTest: 0.10, depthWrite: true, renderOrder: 5, color: 0x1A0F08 });
     // The ornament itself (renderOrder 6, blank first, real texture on load).
-    const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, side: o.side, alphaTest: 0.10, depthWrite: true, renderOrder: 6 });
-    if (o.tex === 'light') ornLightMeshes.push(m);
-    else if (o.tex === 'sconce') ornSconceMeshesR2.push(m);
-    else if (o.tex === 'crest') ornCrestMeshesR2.push(m);
-    else ornCornerMeshesR2.push(m);
+    const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, side: o.side, flipX: !!o.flipX, alphaTest: 0.10, depthWrite: true, renderOrder: 6 });
+    if (o.tex === 'light') { ornLightMeshes.push(m); ornLightMeshes.push(edge); }
+    else if (o.tex === 'sconce') { ornSconceMeshesR2.push(m); ornSconceMeshesR2.push(edge); }
+    else if (o.tex === 'crest') { ornCrestMeshesR2.push(m); ornCrestMeshesR2.push(edge); }
+    else { ornCornerMeshesR2.push(m); ornCornerMeshesR2.push(edge); }
     return m;
   });
 
@@ -4315,13 +4353,19 @@
     // near-frozen frames right at the R1->R2 entry (tour t ~18.7-20.5)
     // where the backdrop fade + wall crossing + curtain crossing +
     // gallery fade-in all stacked within ~1s. The curtain now starts
-    // fading at z -13.5 (just after the backdrop starts) and is gone by
-    // z -15.8 — before the camera crosses the curtain plane (z -16.1)
-    // — so the entry is one gradual reveal. Position-based, so
-    // scrubbing back into R1 restores the curtain. (Caveat: the video
-    // pop could also be a screen-recorder frame-drop; the hard-plane
-    // crossing is gone by construction either way.)
-    const m2CurtainOp = 1 - smoothstep(-13.5, -15.8, pose.z);
+    // rev(r64) item 2: the R63 window (fade z -13.5->-15.8) was too late
+    // and too steep — the side drapes were still 88% opaque when they
+    // already filled the view through the arch, and the alphaTest cut
+    // made the dissolve read as a flicker. The curtain now starts fading
+    // at z -8.0 (drape ~8.1u away, still a modest size through the arch)
+    // and is gone by z -12.0, well before the arch (z -15.2) and before
+    // the backdrop finishes fading — so the entry is one gradual reveal
+    // with no curtain left to pop. The window spans ~0.69s / 21 frames
+    // (max ~0.085 opacity per 1/30s frame, gentler than R63's 0.094).
+    // Position-based, so scrubbing back into R1 restores the curtain.
+    // (Caveat: the video pop could also be a screen-recorder frame-drop;
+    // the hard-plane crossing is gone by construction either way.)
+    const m2CurtainOp = 1 - smoothstep(-8.0, -12.0, pose.z);
     m2CurtainMesh.material.opacity = 0.88 * m2CurtainOp;
     m2CurtainMesh.visible = m2CurtainOp > 0.015;
     // rev(r26): FINALE ENTRANCE PORTAL parts like the R1->R2 portal so
