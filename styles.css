@@ -186,13 +186,14 @@ html, body {
   inset: 0;
   z-index: 0;
   background: radial-gradient(120% 90% at 50% 38%, #4A1E1B 0%, #2E1212 62%, #24100E 100%);
-  transition: opacity 0.5s ease;
+  transition: opacity 0.4s ease; /* rev(r59) item 5: was 0.5s */
   pointer-events: none;
 }
 #env-bg.env-fading { opacity: 0; }
 /* rev(r45): the photo-real envelope canvas (1080x1920, object-fit cover
-   so it is full-bleed on any phone aspect — the R43 lesson). Tapping
-   the envelope itself opens it (the wax seal is drawn on the canvas). */
+   so it is full-bleed on any phone aspect — the R43 lesson). rev(r59)
+   item 3: tapping the envelope NO LONGER opens it — only the ✉️ button
+   does (the wax seal is drawn on the canvas, but it is not a button). */
 #env-canvas {
   position: absolute;
   inset: 0;
@@ -201,8 +202,8 @@ html, body {
   height: 100%;
   object-fit: cover;
   display: block;
-  cursor: pointer;
-  transition: opacity 0.5s ease;
+  cursor: default; /* rev(r59) item 3: not clickable anymore (button only) */
+  transition: opacity 0.4s ease; /* rev(r59) item 5: was 0.5s */
 }
 #env-canvas.env-fading { opacity: 0; }
 /* rev(r45): LETTER FRAME — the same rose/gold card (letter_frame.webp)
@@ -231,7 +232,7 @@ html, body {
   visibility: hidden;
   pointer-events: none;
   clip-path: inset(12.75% 0 0 0);
-  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.5s ease;
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.4s ease; /* rev(r59) item 5: was 0.5s */
 }
 #env-letter-frame.show {
   opacity: 1;
@@ -241,7 +242,7 @@ html, body {
 #env-letter-frame.zoom {
   transform: translateX(-50%) scale(1.8);
   opacity: 0;
-  transition: transform 1.2s cubic-bezier(0.33, 0, 0.67, 1), opacity 1.2s ease; /* rev(r56) item 1e: 1.0s ease-in -> 1.2s easeInOut, glides instead of rushing */
+  transition: transform 0.7s cubic-bezier(0.55, 0.06, 0.68, 0.19), opacity 0.7s ease; /* rev(r59) item 5: 1.2s easeInOut -> 0.7s ease-in, dives instead of gliding (was rev(r56) item 1e: 1.0s ease-in -> 1.2s easeInOut) */
 }
 /* rev(r56) item 1c: the envelope layout breathes more — the controls
    sit higher (28px) with even gaps (flex gap) instead of tight
