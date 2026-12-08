@@ -2055,6 +2055,41 @@
   // of the closed portal — upload promptly. loadTex errors still count
   // toward the loader, so the door is never blocked.
 
+  // rev(r46): LACE SWAG VALANCE over the finale portal (kakak's request:
+  // integrate the lace + maroon velvet from the reference photos, but
+  // keep it natural). The lace is the white floral lace from the canopy
+  // photo (dina_inv__current.png — a lace canopy arch, NOT the Canva
+  // design the filename suggests), cut into a U-swag shape (deep dip in
+  // the middle, shallow at the sides) with a soft top fade, warm white
+  // (250,243,230) to match the R1 arch lace. It sits over the EXISTING
+  // maroon velvet portal drapes (R44) — the lace-over-velvet composition
+  // from the WhatsApp reference (lace swag over burgundy velvet) and the
+  // R1 arch (lace valance over maroon drapes in the wall texture). The
+  // velvet IS the drapes themselves (colour-matched: the WhatsApp velvet
+  // is (48,5,12)-(78,39,41), canonical #3A1716 = (58,23,22), the R44
+  // drapes are (30,7,8) — same family); a SEPARATE velvet pelmet plane
+  // was tested in the render harness and REJECTED (at y 5.4..7.0 it sits
+  // above the frame top at the closing dwell, so it is invisible, and it
+  // left a greenish sampling artifact — see r46/render_r46_verify.py).
+  // Plane 11.6 x 3.0 @ (0, 5.0, -51.9), just in front of the drapes
+  // (z -52.0/-52.02), renderOrder 5 so it composites over them. It is
+  // ABOVE the camera path (camera y ~0.1-0.3 through the portal), so it
+  // never blocks the passage; it rides finalePortalOpen (fades + hides
+  // with the drapes as the camera passes through). Starts invisible: it
+  // only appears once assets/lace_valance.webp has actually loaded — if
+  // the file is not uploaded yet, the portal is exactly the R44 drapes,
+  // and nothing renders black or breaks.
+  let laceValanceLoaded = false;
+  const laceValanceTex = loadTex('assets/lace_valance.webp',
+    () => { laceValanceLoaded = true; },
+    () => { laceValanceLoaded = false; });
+  const laceValanceMat = new THREE.MeshBasicMaterial({ map: laceValanceTex, color: 0xFFFFFF, transparent: true, opacity: 1.0, side: THREE.FrontSide, depthWrite: false, fog: false, alphaTest: 0.02 });
+  const laceValanceMesh = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 3.0), laceValanceMat);
+  laceValanceMesh.position.set(0.0, 5.0, -51.9);
+  laceValanceMesh.renderOrder = 5;
+  laceValanceMesh.visible = false;
+  m2Group.add(laceValanceMesh);
+
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   // rev(r22): finale moved -55.0 -> -63.0 — the room is 8 units longer, so
   // the closing -> finale gap is a forward journey through a real corridor.
@@ -3334,6 +3369,11 @@
     finalePortalR.position.x =  (2.9 + finalePortalOpen * 5.6);
     finalePortalMatL.opacity = finalePortalMatR.opacity = Math.max(0.0, 0.96 * (1 - finalePortalOpen));
     finalePortalL.visible = finalePortalR.visible = finalePortalOpen < 0.99;
+    // rev(r46): the lace valance rides the same parting fade as the drapes
+    // (it is part of the portal dressing, so it dissolves with them as
+    // the camera passes through) and the same loaded gate.
+    laceValanceMat.opacity = Math.max(0.0, 1.0 * (1 - finalePortalOpen));
+    laceValanceMesh.visible = laceValanceLoaded && finalePortalOpen < 0.99;
     starryDome.material.opacity = smoothstep(-44.0, -50.0, pose.z);
     starryDome.visible = starryDome.material.opacity > 0.01;
     finalePoolMat.opacity = 0.92 * starryDome.material.opacity;
