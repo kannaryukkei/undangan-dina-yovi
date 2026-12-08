@@ -378,6 +378,9 @@
     if (envLetterFrame) envLetterFrame.classList.remove('show', 'zoom');
     if (envStage) envStage.style.display = 'none';
     if (doorUI) doorUI.classList.remove('hidden');
+    // rev(r52): belt-and-braces — the door always appears at the intro
+    // pose (t=0), even if simTime was somehow advanced before IDLE.
+    simTime = 0;
     appState = 'IDLE';
     updateSkipVisibility();
   }
@@ -2778,7 +2781,14 @@
   }
 
   stageWrap.addEventListener('wheel', e => {
-    if (appState === 'IDLE' || appState === 'BELL_RING') return;
+    // rev(r52): the tour is LOCKED until the bell is rung — a scroll
+    // before that (ENVELOPE / IDLE / BELL_RING) must do nothing. Only
+    // IDLE/BELL_RING were blocked before, so a swipe during the
+    // envelope opening advanced simTime behind the cover; the door then
+    // appeared with the camera already deep in R1 (door + bell
+    // invisible, Tap! prompt projected off the bell) and the view
+    // looked stuck. PLAYING/PAUSED scrub; ENDED keeps scrub-back.
+    if (appState !== 'PLAYING' && appState !== 'PAUSED' && appState !== 'ENDED') return;
     if (e.target.closest('.wishes-list, .end-panel')) return;
     e.preventDefault();
     const clampedDelta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120);
@@ -2786,7 +2796,7 @@
   }, { passive: false });
 
   stageWrap.addEventListener('touchstart', e => {
-    if (appState === 'IDLE' || appState === 'BELL_RING') return;
+    if (appState !== 'PLAYING' && appState !== 'PAUSED' && appState !== 'ENDED') return; // rev(r52): locked until the bell (see wheel gate above)
     if (e.target.closest('.wishes-list, .end-panel, input, textarea, select, #moment-thread, button')) return;
     touchStartY = touchLastY = e.touches[0].clientY;
     touchStartX = touchLastX = e.touches[0].clientX;
@@ -2836,7 +2846,7 @@
   }
   if (threadTrack) {
     threadTrack.parentElement.addEventListener('pointerdown', e => {
-      if (appState === 'IDLE' || appState === 'BELL_RING') return;
+      if (appState !== 'PLAYING' && appState !== 'PAUSED' && appState !== 'ENDED') return; // rev(r52): locked until the bell (see wheel gate above)
       e.stopPropagation();
       scrubbingThread = true;
       scrubFromClientY(e.clientY);
