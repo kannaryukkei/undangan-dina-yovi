@@ -1351,12 +1351,30 @@
   m2WallRight.rotation.y = -Math.PI / 2;
   m2Group.add(m2WallRight);
 
-  // Swirling Velvet Silk Canopy Ceiling (extracted clean from kak_dina Slide 6!)
+  // rev(r50): ROSE CEILING — the swirling velvet canopy (extracted clean
+  // from kak_dina Slide 6) is replaced by the user's dark-maroon
+  // rose-patterned velvet (download__1-613cf4fe.jpg). The rose tile is
+  // 736x1308 (aspect 0.563), so repeat (2, 4) keeps the roses
+  // undistorted on the 14.5x51.6 ceiling (tile 7.25u x 12.9u; tile
+  // aspect 0.562 = texture aspect 0.563). The red was G/B-lifted
+  // slightly in r50/process_r50.py so it reads as deep maroon under the
+  // mood tint instead of near-black pure red (same lift as the R48
+  // wall). Graceful fallback (same pattern as the R40 walnut floor):
+  // if the new file is not uploaded yet, the swirl canopy (already in
+  // the repo) is used instead — no black ceiling. The onError fires
+  // async, after the material exists, so the guard is safe.
   const swirlCeilTex = loadTex('assets/m2_swirl_ceiling.webp');
   swirlCeilTex.wrapS = THREE.MirroredRepeatWrapping;
   swirlCeilTex.wrapT = THREE.MirroredRepeatWrapping;
   swirlCeilTex.repeat.set(1, 3.5); // rev(r22): 3 -> 3.5 keeps the swirl density on the longer ceiling
-  const m2CeilMat = new THREE.MeshBasicMaterial({ map: swirlCeilTex, color: 0x9B8676 });
+  let m2CeilMat;
+  const roseCeilTex = loadTex('assets/r2_ceiling_rose.webp', undefined, () => {
+    if (m2CeilMat) { m2CeilMat.map = swirlCeilTex; m2CeilMat.needsUpdate = true; }
+  });
+  roseCeilTex.wrapS = THREE.MirroredRepeatWrapping;
+  roseCeilTex.wrapT = THREE.MirroredRepeatWrapping;
+  roseCeilTex.repeat.set(2, 4);
+  m2CeilMat = new THREE.MeshBasicMaterial({ map: roseCeilTex, color: 0x9B8676 });
   // rev(r3): ceiling shortened 45.0 -> 43.6 (centre -37.0 -> -37.7) so it
   // starts at z -15.9, where the M1 ivory canopy ends -- the two ceilings
   // were EXACTLY coplanar (both y=7.2, both facing down) and overlapped
