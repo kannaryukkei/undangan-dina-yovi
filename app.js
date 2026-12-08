@@ -1726,6 +1726,43 @@
     for (const m of galleryFrameMeshes) { m.material.map = goldFrameTex; m.material.needsUpdate = true; }
   });
 
+  // rev(r55): DARK HERITAGE GALLERY ornaments — the photorealistic GPT
+  // ornaments (user-approved 8 Dec ~14:54, concept ACC). 2 are placed
+  // here (picture light, panel corner); the sconce and the rococo crest
+  // are optimised in r55/ but NOT placed (see NO SCONCE / NO CREST below).
+  // Optimised in r55/optimize_r55.py: 2048 PNG -> cropped to the alpha>0
+  // content bbox (+12px pad), long side 1024, WebP q92 (4 files 6.90MB
+  // -> 0.46MB, -93.3%; the 2 placed files total 0.20MB).
+  // The WebPs are CROPPED, so each plane's aspect == its image aspect
+  // (picture light 3.141, corner 0.965, crest 3.057) — no UV crop is
+  // needed in code. (The r55-plan.md note "size planes by bbox aspect"
+  // against the full-square WebPs would have stretched the wide
+  // ornaments x3.3; the crop fixes that.)
+  // Picture light source is the CORRECT v2 PNG (r2_picture_light-4141bd7b.png,
+  // mount/bar centering offset 0.0px). The v1 PNG (off-center 24px) and
+  // the JPG (checkerboard baked in) are NOT used.
+  // Graceful fallback (same pattern as the R49 gold frame): each ornament
+  // mesh starts on a blank transparent texture and swaps to the real one
+  // on load — if a file is not uploaded yet, that ornament simply does
+  // not appear (no black quad, no broken frame); the tour stays R54.
+  // rev(r55): NO SCONCE (deliberate). The 2-arm sconce (r2_orn_sconce.webp,
+  // optimised in r55/) is NOT placed: in portrait (half-FOV ~13.25deg) the
+  // side walls beside the gallery frames are out of frame at every dwell,
+  // and the wall area directly behind each frame is occluded by the frame
+  // itself from the diagonal dwell camera (verified in the headless renders:
+  // the gold at the frame edges is the frame border, no sconce pixels). A
+  // wall sconce has no visible home in R2 in portrait — the file stays
+  // prepared in r55/ for a future landscape/desktop or finale use; do NOT
+  // upload it for R55.
+  const ornBlankTex = makeCanvasTex(2, 2, (ctx, w, h) => { ctx.clearRect(0, 0, w, h); });
+  const ornLightMeshes = [], ornCornerMeshes = [];
+  const ornLightTex = loadTex('assets/r2_orn_picture_light.webp', () => {
+    for (const m of ornLightMeshes) { m.material.map = ornLightTex; m.material.needsUpdate = true; }
+  });
+  const ornCornerTex = loadTex('assets/r2_orn_panel_corner.webp', () => {
+    for (const m of ornCornerMeshes) { m.material.map = ornCornerTex; m.material.needsUpdate = true; }
+  });
+
   const GALLERY_FRAMES = [
     { x: -3.55, z: -21.0, rotY:  0.38, photo: 'assets/crop-gallery-1-800x1000.webp', cam: [-0.28, 0.2, -16.0] },
     { x:  3.55, z: -24.0, rotY: -0.38, photo: 'assets/crop-gallery-2-800x1000.webp', cam: [0.28, 0.2, -19.0] },
@@ -1751,11 +1788,30 @@
   GALLERY_FRAMES.forEach((gf, i) => {
     const frameMesh = addPlane(m2Group, silverFrameTex, 2.52, 3.14, gf.x, 0.35, gf.z - 0.04, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 4 });
     galleryFrameMeshes.push(frameMesh); // rev(r48): gold-frame swap target
+    // rev(r55): Dark Heritage Gallery ornaments, riding this gallery's
+    // fade (same group/anchor/timeEnv as the frame — otherwise they
+    // would pop in while their photo fades, the R12 failure mode).
+    // Picture light: above the frame, as a CHILD of the frame mesh so it
+    // inherits position/rotY exactly (local y +1.95 = world 2.30; frame
+    // top is local +1.57, so a 0.06 gap; the light's baked-in glow hangs
+    // below the bar and washes the frame's top edge). Plane 2.0x0.637
+    // (aspect 3.141 = the cropped WebP).
+    // Panel corners: top corners, also children of the frame (local
+    // x +/-1.05, y +1.40, z +0.03 in front of the frame face). The
+    // left one mirrors the texture (UV rx -1) so the L opens the
+    // other way. Plane 0.5x0.518 (aspect 0.965).
+    const picLight = addPlane(frameMesh, ornBlankTex, 2.0, 0.637, 0, 1.95, 0.03, { alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
+    ornLightMeshes.push(picLight);
+    const cornerR = addPlane(frameMesh, ornBlankTex, 0.5, 0.518, 1.05, 1.40, 0.03, { alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
+    ornCornerMeshes.push(cornerR);
+    const cornerL = addPlane(frameMesh, ornBlankTex, 0.5, 0.518, -1.05, 1.40, 0.03, { alphaTest: 0.10, depthWrite: true, renderOrder: 5, uv: { rx: -1, ox: 1 } });
+    ornCornerMeshes.push(cornerL);
     registerFloatFade([
       frameMesh,
       addPlane(m2Group, matTex, 1.62, 2.28, gf.x, 0.35, gf.z - 0.02, { rotY: gf.rotY, transparent: false, renderOrder: 4 }),
       addPlane(m2Group, gf.photo, 1.585, 1.981, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }),
-      addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79)
+      addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79),
+      picLight, cornerR, cornerL
     ], new THREE.Vector3(...gf.cam), true, { group: 'gal' + (i + 1), timeEnv: GAL_ENVS[i], distOutFar: 2.2 });
   });
 
@@ -1854,6 +1910,19 @@
   // reappear afterwards. Its normal appearance at its own station
   // (t 37-41) is untouched; the glow rides the same latched value.
   registerFloatFade([calendarMirrorCue.mesh, calMonogram], new THREE.Vector3(0.0, 0.15, -30.0), true, { group: 'cal', latchAfter: 54.0, timeEnv: [45.9, 46.9, 49.9, 50.9] }); // rev(r34): +8.0
+  // rev(r55): NO CREST (deliberate). The rococo crest (r2_orn_rococo_crest.webp,
+  // optimised in r55/) is NOT placed above the calendar monogram: at the
+  // savedate dwell the portrait frame tops out at ~27deg elevation, so a
+  // crest big enough to read as a crown (1.8 at y 3.08, then 1.6 at y 3.15)
+  // has its lower part hidden behind the closer DZ monogram and its central
+  // hanging motif tangles with the D and Z — two renders both read as one
+  // jumbled gold mass, not a crown. A crest small enough to clear the
+  // monogram (1.2 at y 3.25) would be narrower than the monogram and
+  // squeezed against the frame edge. No other R2 spot fits (gallery frames
+  // already carry picture lights, Schedule/Kasih crests would be cut at
+  // their dwells, the closing mirror top is out of frame). The file stays
+  // prepared in r55/ for a future use (e.g. end-sheet header decoration);
+  // do NOT upload it for R55.
 
   // Right Ceremonial Wing (x = +3.5, z = -37.2, rotY = -0.34): Draped Espresso Satin Table beside Opaque Cream Resepsi Stationery Plaque
   addPlane(m2Group, 'assets/botanical_espresso_table.webp', 2.55, 3.19, 5.15, groundY(3.19, 0.02), -37.8, { rotY: -0.36, alphaTest: 0.22, depthWrite: true, renderOrder: 5 }); // thinned x0.75 (rev(m2))
