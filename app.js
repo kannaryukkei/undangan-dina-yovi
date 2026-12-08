@@ -4239,7 +4239,17 @@
       bellHotspot.style.height = (discD * 1.45).toFixed(1) + 'px';
     }
 
-    const doorsClosed = pose.door < 0.02 && pose.z > 12.2;
+    // rev(r62): 'closed' must match the VISUAL door, which is
+    // max(pose.door, doorPreSwing) (the swing angle uses the same max).
+    // Before, only the keyframe door counted, so on a first visit the
+    // rooms stayed hidden until simTime ~0.13 even though the door was
+    // already fully open (doorPreSwing = 1) — the R1 wall/chandelier
+    // popped into the top/bottom margins ~0.13s after PLAYING started.
+    // Now the rooms are visible from the first IDLE frame, so the camera
+    // drift (rev(r62) in animate) starts over a complete door view.
+    // Replay keeps doorPreSwing = 0 (rev(r60) item 2, deliberate), so
+    // replay still hides the rooms until the keyframe door opens.
+    const doorsClosed = Math.max(pose.door, doorPreSwing) < 0.02 && pose.z > 12.2;
     m1Group.visible = !doorsClosed && pose.z > -16.8;
     m2Group.visible = !doorsClosed;
 
@@ -4407,10 +4417,26 @@
     requestAnimationFrame(animate);
     const dt = Math.min(0.14, (nowMs - lastMs) / 1000);
     lastMs = nowMs;
-    if (appState === 'BELL_RING') {
+    // rev(r62): ONE OVERLAPPING FLOW — the camera never sits still between
+    // the letter and the room. R61 left a 0.95s fully-static door stare
+    // (IDLE 0.6s + BELL_RING 0.35s, simTime pinned at 0) plus a slow
+    // smoothstep crawl (~0.3s before the dolly visibly moves) — ~1.25s
+    // of perceived stillness, which is what the user kept reporting as
+    // 'jeda'. The bell still rings first (triggerBellAndEnter, R61), but
+    // the camera moves WITH it now: a slow drift during the auto-bell
+    // wait (0.5x), a full-rate dolly while the bell rings, and PLAYING
+    // continues from the simTime already reached — no simTime = 0 reset
+    // (resetting would snap the camera back to the intro pose, the R61
+    // 'maju-mundur'). The door is already fully open (doorPreSwing = 1
+    // from finishEnvelope), so there is no clipping risk: the camera
+    // passes the open doorway at simTime ~2.0-2.2, as before.
+    if (appState === 'IDLE') {
+      simTime += dt * 0.5; // rev(r62): slow dolly toward the door during the auto-bell wait — no static door-stare.
+    } else if (appState === 'BELL_RING') {
       bellTriggerElapsed += dt;
-      if (bellTriggerElapsed >= 0.35) { // rev(r61) item 1c: was 0.92 — the bell still rings first (triggerBellAndEnter), but the camera now starts moving 0.35s later, while the brass bell is still audibly ringing, instead of waiting out a 0.92s dead beat. Door-view -> entry is now 0.6 + 0.35 = 0.95s (was 1.5 + 0.92 = 2.42s).
-        appState = 'PLAYING'; simTime = 0;
+      simTime += dt; // rev(r62): the camera dollies in WHILE the bell rings — it no longer waits out the ring.
+      if (bellTriggerElapsed >= 0.35) { // rev(r61) item 1c: was 0.92.
+        appState = 'PLAYING'; // rev(r62): no simTime = 0 reset — it already advanced through IDLE + BELL_RING (see above).
         doorUI.classList.add('hidden'); ambientControls.classList.add('visible'); updateSkipVisibility();
         gestureHint.classList.add('show'); // rev(r15): hint is intro-only again — brief instruction, hides after 4.8s.
         setTimeout(() => gestureHint.classList.remove('show'), 4800);
