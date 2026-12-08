@@ -1317,10 +1317,27 @@
   });
 
   // Deep Espresso-Maroon Velvet Draped Side Walls + Floral Botanical Tapestry Alcoves (NO bare drywall!)
+  // rev(r48): the wall is now the dark red PANEL with thin gold trim +
+  // spotlight from above + dark wood side strips (download__3.jpg — the
+  // user's pick, image 4). The panel tile is 736x1307, so repeat 7.69x1
+  // keeps it undistorted on the 52x12 walls (tile width 12*736/1307 =
+  // 6.76u; 52/6.76 = 7.69). The red was G/B-lifted slightly in
+  // r48/process_r48_wall.py so it reads as deep maroon under the mood
+  // tint instead of near-black pure red; the gold trim is untouched.
+  // Graceful fallback (same pattern as the R40 walnut floor): if the new
+  // file is not uploaded yet, the plain maroon texture (already in the
+  // repo) is used instead — no black wall. The onError fires async,
+  // after the material exists, so the guard is safe.
   const wallMaroonTex = loadTex('assets/m2_wall_maroon.jpg');
   wallMaroonTex.wrapS = THREE.MirroredRepeatWrapping;
   wallMaroonTex.repeat.set(3.5, 1); // rev(r22): 3 -> 3.5 keeps the maroon pattern density on the longer wall
-  const m2WallMat = new THREE.MeshBasicMaterial({ map: wallMaroonTex, color: 0x7A4B42 });
+  let m2WallMat;
+  const wallGoldPanelTex = loadTex('assets/r2_wall_gold_panel.webp', undefined, () => {
+    if (m2WallMat) { m2WallMat.map = wallMaroonTex; m2WallMat.needsUpdate = true; }
+  });
+  wallGoldPanelTex.wrapS = THREE.MirroredRepeatWrapping;
+  wallGoldPanelTex.repeat.set(7.69, 1);
+  m2WallMat = new THREE.MeshBasicMaterial({ map: wallGoldPanelTex, color: 0x7A4B42 });
   // rev(r22): walls lengthened 44.0 -> 52.0 (centre -37.0 -> -41.0) so the
   // room reaches the finale's new home at z -63 — the corridor the camera
   // journeys through is real architecture now. Near edge stays at z -15.0.
@@ -1438,6 +1455,22 @@
     ctx.strokeRect(46, 46, w - 92, h - 92);
   });
 
+  // rev(r48): gallery frames = the gold baroque frame (user pick, image 1).
+  // The source is a JPEG with the "transparent" checkerboard BAKED IN as
+  // pixels, so it was keyed out and composited with a dark #1A1210 mat in
+  // r48/process_r48_frame.py (gallery_frame_gold.webp, RGBA, 428x584).
+  // The frame plane stays 2.52x3.14 (the 0.733-aspect texture on the
+  // 0.803-aspect plane is a ~10% horizontal stretch — invisible on
+  // scrollwork) and the photo (2.18x2.72) still covers the 1.91x2.56
+  // opening. Upgrade-on-success: the frames start on the dark-bronze
+  // canvas texture and swap to gold once the file loads; until it is
+  // uploaded the gallery is exactly R34 (no black quad, no missing
+  // frames). The onLoad fires async, after the meshes below exist.
+  const galleryFrameMeshes = [];
+  const goldFrameTex = loadTex('assets/gallery_frame_gold.webp', () => {
+    for (const m of galleryFrameMeshes) { m.material.map = goldFrameTex; m.material.needsUpdate = true; }
+  });
+
   const GALLERY_FRAMES = [
     { x: -3.55, z: -21.0, rotY:  0.38, photo: 'assets/crop-gallery-1-800x1000.webp', cam: [-0.28, 0.2, -16.0] },
     { x:  3.55, z: -24.0, rotY: -0.38, photo: 'assets/crop-gallery-2-800x1000.webp', cam: [0.28, 0.2, -19.0] },
@@ -1459,8 +1492,10 @@
   // so it does not choke the slower time-envelope dissolve.
   const GAL_ENVS = [[24.9, 25.4, 29.4, 30.0], [30.5, 31.0, 34.6, 35.2], [35.5, 36.0, 39.6, 40.2], [40.5, 41.0, 44.6, 45.2]]; // rev(r34): dwells +2.0s/photo (full opacity 4.0/3.6/3.6/3.6s)
   GALLERY_FRAMES.forEach((gf, i) => {
+    const frameMesh = addPlane(m2Group, silverFrameTex, 2.52, 3.14, gf.x, 0.35, gf.z - 0.04, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 4 });
+    galleryFrameMeshes.push(frameMesh); // rev(r48): gold-frame swap target
     registerFloatFade([
-      addPlane(m2Group, silverFrameTex, 2.52, 3.14, gf.x, 0.35, gf.z - 0.04, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 4 }),
+      frameMesh,
       addPlane(m2Group, gf.photo, 2.18, 2.72, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }),
       addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79)
     ], new THREE.Vector3(...gf.cam), true, { group: 'gal' + (i + 1), timeEnv: GAL_ENVS[i], distOutFar: 2.2 });
@@ -1839,71 +1874,6 @@
   // the kasih dwell camera pose).
   registerFloatFade([kasihPlaqueMesh, kasihText.mesh, btnCopy3D.mesh], new THREE.Vector3(-1.35, 0.15, -31.8), true, { group: 'kasih', timeEnv: [57.1, 58.1, 60.7, 61.7] }); // rev(r34): +8.0
 
-  // rev(r47): ASYMMETRIC CANDLES flanking the Schedule/Kasih frames
-  // (kakak's request; reference download__1.jpg — tall glass hurricane
-  // holders + pillar candles + votives, a tall cluster on one side and a
-  // single tall holder on the other, warm candlelit mood).
-  // -- WHY PROCEDURAL, not a cutout: the reference photo's glass holders
-  // are transparent over a CREAM draped-fabric backdrop, so any cutout
-  // would bake that cream into the glass and read as a solid cream
-  // column on R2's dark maroon wall; the pedestals are cream fabric too
-  // (out of scope — the cream backdrop must not be used). These textures
-  // are drawn: glass = faint semi-transparent + highlight streaks, wax =
-  // opaque warm white, flame = opaque warm yellow with a soft halo,
-  // background = alpha 0. No white box, no hard-edged glass rectangle.
-  // -- WHY THE INNER FLANKS: the outer flanks (x ~+/-5.4) are essentially
-  // invisible in portrait — the dwell views are only ~2.2 units wide at
-  // the wall and the flanks sit 2+ units beyond the look axis (harness:
-  // outer placements never visible except a 0.017 sliver). The inner
-  // flanks (between the calendar and each frame) ARE visible: the cluster
-  // at the kasih dwell (frac 0.059) and the single at the res dwell
-  // (frac 0.025), with ZERO overlap with either frame's TEXT (bbox
-  // overlap only with the frame borders, which the candles sit in front
-  // of — they are beside the frames, not on them).
-  // -- PLACEMENT (asymmetric, like the reference): the CLUSTER (5 tall
-  // holders + 3 pillars + 4 votives, 12 flames) is on the LEFT, inner
-  // flank of the Kasih frame, 1.8x3.6 @ (-2.40, -2.04, -37.00), rotY
-  // 0.34; the SINGLE (1 tall holder + 2 pillars + 2 votives, 5 flames)
-  // is on the RIGHT, inner flank of the Schedule frame, 1.15x3.4 @
-  // (2.60, -2.14, -36.60), rotY -0.34. Different heights, widths,
-  // candle counts, compositions and z — that IS the asymmetry.
-  // -- HEIGHT: the planes are TALL on purpose (3.6 / 3.4) so the flames
-  // (world y ~-1.2) clear the dwell bottom cutoff at the wall (y ~-2.0
-  // at the res dwell). The v1 planes (2.9 / 2.75) left only the glass
-  // tops peeking into the bottom of the frame; the flames were below
-  // the cutoff.
-  // -- GLOW: two small warm glows ride the 'res'/'kasih' fades (added
-  // to m2GlowDefs/GLOW_GROUPS below). They sit at the flames, NOT
-  // behind the frames' text — the old 'res' glow [3.4, 0.6, -37.2] sat
-  // directly behind the Schedule text and throbbed yellow; R34 deleted
-  // it and it must NOT return.
-  // -- LOAD GATE: like the R46 lace valance — the mesh starts hidden
-  // and appears only after its texture actually loads, so until the
-  // file is uploaded R2 is exactly R46 (no black quad).
-  let candleClusterLoaded = false;
-  const candleClusterTex = loadTex('assets/r47_candles_cluster.webp',
-    () => { candleClusterLoaded = true; },
-    () => { candleClusterLoaded = false; });
-  const candleClusterMat = new THREE.MeshBasicMaterial({ map: candleClusterTex, color: 0xFFFFFF, transparent: true, opacity: 1.0, side: THREE.FrontSide, depthWrite: false, fog: true, alphaTest: 0.02 });
-  const candleClusterMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 3.6), candleClusterMat);
-  candleClusterMesh.position.set(-2.40, -2.04, -37.00);
-  candleClusterMesh.rotation.y = 0.34;
-  candleClusterMesh.renderOrder = 5;
-  candleClusterMesh.visible = false;
-  m2Group.add(candleClusterMesh);
-
-  let candleSingleLoaded = false;
-  const candleSingleTex = loadTex('assets/r47_candles_single.webp',
-    () => { candleSingleLoaded = true; },
-    () => { candleSingleLoaded = false; });
-  const candleSingleMat = new THREE.MeshBasicMaterial({ map: candleSingleTex, color: 0xFFFFFF, transparent: true, opacity: 1.0, side: THREE.FrontSide, depthWrite: false, fog: true, alphaTest: 0.02 });
-  const candleSingleMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 3.4), candleSingleMat);
-  candleSingleMesh.position.set(2.60, -2.14, -36.60);
-  candleSingleMesh.rotation.y = -0.34;
-  candleSingleMesh.renderOrder = 5;
-  candleSingleMesh.visible = false;
-  m2Group.add(candleSingleMesh);
-
   // ZONE 2C: CLOSING SILVER MIRROR UNDER GREEN GLASS FLOWER LAMP + SHEER LACE CURTAINS (kak_dina Slide 8!)
   const closingMirrorGroup = new THREE.Group();
   closingMirrorGroup.position.set(0.0, 0.2, -45.2);
@@ -2120,41 +2090,6 @@
   // of the closed portal — upload promptly. loadTex errors still count
   // toward the loader, so the door is never blocked.
 
-  // rev(r46): LACE SWAG VALANCE over the finale portal (kakak's request:
-  // integrate the lace + maroon velvet from the reference photos, but
-  // keep it natural). The lace is the white floral lace from the canopy
-  // photo (dina_inv__current.png — a lace canopy arch, NOT the Canva
-  // design the filename suggests), cut into a U-swag shape (deep dip in
-  // the middle, shallow at the sides) with a soft top fade, warm white
-  // (250,243,230) to match the R1 arch lace. It sits over the EXISTING
-  // maroon velvet portal drapes (R44) — the lace-over-velvet composition
-  // from the WhatsApp reference (lace swag over burgundy velvet) and the
-  // R1 arch (lace valance over maroon drapes in the wall texture). The
-  // velvet IS the drapes themselves (colour-matched: the WhatsApp velvet
-  // is (48,5,12)-(78,39,41), canonical #3A1716 = (58,23,22), the R44
-  // drapes are (30,7,8) — same family); a SEPARATE velvet pelmet plane
-  // was tested in the render harness and REJECTED (at y 5.4..7.0 it sits
-  // above the frame top at the closing dwell, so it is invisible, and it
-  // left a greenish sampling artifact — see r46/render_r46_verify.py).
-  // Plane 11.6 x 3.0 @ (0, 5.0, -51.9), just in front of the drapes
-  // (z -52.0/-52.02), renderOrder 5 so it composites over them. It is
-  // ABOVE the camera path (camera y ~0.1-0.3 through the portal), so it
-  // never blocks the passage; it rides finalePortalOpen (fades + hides
-  // with the drapes as the camera passes through). Starts invisible: it
-  // only appears once assets/lace_valance.webp has actually loaded — if
-  // the file is not uploaded yet, the portal is exactly the R44 drapes,
-  // and nothing renders black or breaks.
-  let laceValanceLoaded = false;
-  const laceValanceTex = loadTex('assets/lace_valance.webp',
-    () => { laceValanceLoaded = true; },
-    () => { laceValanceLoaded = false; });
-  const laceValanceMat = new THREE.MeshBasicMaterial({ map: laceValanceTex, color: 0xFFFFFF, transparent: true, opacity: 1.0, side: THREE.FrontSide, depthWrite: false, fog: false, alphaTest: 0.02 });
-  const laceValanceMesh = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 3.0), laceValanceMat);
-  laceValanceMesh.position.set(0.0, 5.0, -51.9);
-  laceValanceMesh.renderOrder = 5;
-  laceValanceMesh.visible = false;
-  m2Group.add(laceValanceMesh);
-
   // ZONE 2D: STARLIGHT FINALE SANCTUARY (z = -63.0) — Celestial Maroon Dome + Feathered Couple Arch + Full Twin Swans
   // rev(r22): finale moved -55.0 -> -63.0 — the room is 8 units longer, so
   // the closing -> finale gap is a forward journey through a real corridor.
@@ -2352,13 +2287,6 @@
     // text; the user found it off-putting. No static replacement (the
     // schedule text already floats on the plain dark wall at 11-17:1).
     [0.0, 1.2, -45.2, 3.2], [0.0, 1.8, -63.0, 4.8],
-  // rev(r47): candlelight glows — at the candle flames, NOT behind the
-  // frames' text. The old 'res' glow [3.4, 0.6, -37.2] sat directly
-  // behind the Schedule text and throbbed yellow; R34 deleted it. These
-  // two sit 1.9 below and 0.8 to the side of that position, at the
-  // candles' flanks, and ride the 'res'/'kasih' distance fade like the
-  // other M2 glows — the +-12% pulse reads as candle flicker.
-  [2.60, -1.3, -36.5, 1.5], [-2.40, -1.2, -36.9, 2.0]
   ];
   // fix(r2): the kasih sprite is GONE from this list -- it never read as a
   // ring (its bright core was occluded by the plaque from the dwell
@@ -2371,7 +2299,7 @@
   // rev(r3): the glows now ride their moment's DISTANCE fade (the same
   // value as the element they light) -- the old time windows are gone.
   // The group name matches the floatFade group registered for that moment.
-  const GLOW_GROUPS = ['gal1', 'gal2', 'gal3', 'gal4', 'cal', 'closing', 'finale', 'res', 'kasih']; // rev(r47): candle glows ride 'res'/'kasih' (index-aligned with m2GlowDefs; rev(r34) removed the old 'res' glow behind the text — these two are at the candles, not behind the text)
+  const GLOW_GROUPS = ['gal1', 'gal2', 'gal3', 'gal4', 'cal', 'closing', 'finale']; // rev(r48): the 'res'/'kasih' candle glows are DELETED with the R47 candles (index-aligned with m2GlowDefs; rev(r34) removed the old 'res' glow behind the text — it must NOT return)
   const m2Glows = m2GlowDefs.map(([x, y, z, s], idx) => {
     const op = 0.42;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -3441,11 +3369,6 @@
     finalePortalR.position.x =  (2.9 + finalePortalOpen * 5.6);
     finalePortalMatL.opacity = finalePortalMatR.opacity = Math.max(0.0, 0.96 * (1 - finalePortalOpen));
     finalePortalL.visible = finalePortalR.visible = finalePortalOpen < 0.99;
-    // rev(r46): the lace valance rides the same parting fade as the drapes
-    // (it is part of the portal dressing, so it dissolves with them as
-    // the camera passes through) and the same loaded gate.
-    laceValanceMat.opacity = Math.max(0.0, 1.0 * (1 - finalePortalOpen));
-    laceValanceMesh.visible = laceValanceLoaded && finalePortalOpen < 0.99;
     starryDome.material.opacity = smoothstep(-44.0, -50.0, pose.z);
     starryDome.visible = starryDome.material.opacity > 0.01;
     finalePoolMat.opacity = 0.92 * starryDome.material.opacity;
@@ -3522,23 +3445,6 @@
     m1OrchidL.rotation.z = motionAmp * Math.sin(wc * 0.65) * 0.012;
     m2LampsRedA.rotation.z = motionAmp * Math.sin(wc * 0.6) * 0.015;
     m2LampsRedB.rotation.z = motionAmp * Math.cos(wc * 0.55) * 0.015;
-
-    // rev(r47): candles ride their frame's DISTANCE fade (fadeByGroup,
-    // set by the floatFades loop above) + the loaded gate. They have no
-    // floatFade entry of their own — that loop sets visibility from
-    // opacity alone and would override the gate. The dimming matches
-    // registerFloatFade (0.25 + 0.75*op). The Kasih copy button sits at
-    // z -36.8, in FRONT of the cluster (z -37.0), with a higher
-    // renderOrder, so it draws over the candle's faint glass top — the
-    // button stays visible and clickable.
-    const candleResOp = fadeByGroup['res'] ?? 0;
-    const candleKasihOp = fadeByGroup['kasih'] ?? 0;
-    candleSingleMat.opacity = candleResOp;
-    candleSingleMat.color.setScalar(0.25 + 0.75 * candleResOp);
-    candleSingleMesh.visible = candleSingleLoaded && candleResOp > 0.015;
-    candleClusterMat.opacity = candleKasihOp;
-    candleClusterMat.color.setScalar(0.25 + 0.75 * candleKasihOp);
-    candleClusterMesh.visible = candleClusterLoaded && candleKasihOp > 0.015;
 
     m2Glows.forEach(g => {
       const f = prefersReducedMotion ? 0.94 : (0.88 + 0.12 * Math.sin(wc * 5.4 + g.phase));
