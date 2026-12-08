@@ -1839,6 +1839,71 @@
   // the kasih dwell camera pose).
   registerFloatFade([kasihPlaqueMesh, kasihText.mesh, btnCopy3D.mesh], new THREE.Vector3(-1.35, 0.15, -31.8), true, { group: 'kasih', timeEnv: [57.1, 58.1, 60.7, 61.7] }); // rev(r34): +8.0
 
+  // rev(r47): ASYMMETRIC CANDLES flanking the Schedule/Kasih frames
+  // (kakak's request; reference download__1.jpg — tall glass hurricane
+  // holders + pillar candles + votives, a tall cluster on one side and a
+  // single tall holder on the other, warm candlelit mood).
+  // -- WHY PROCEDURAL, not a cutout: the reference photo's glass holders
+  // are transparent over a CREAM draped-fabric backdrop, so any cutout
+  // would bake that cream into the glass and read as a solid cream
+  // column on R2's dark maroon wall; the pedestals are cream fabric too
+  // (out of scope — the cream backdrop must not be used). These textures
+  // are drawn: glass = faint semi-transparent + highlight streaks, wax =
+  // opaque warm white, flame = opaque warm yellow with a soft halo,
+  // background = alpha 0. No white box, no hard-edged glass rectangle.
+  // -- WHY THE INNER FLANKS: the outer flanks (x ~+/-5.4) are essentially
+  // invisible in portrait — the dwell views are only ~2.2 units wide at
+  // the wall and the flanks sit 2+ units beyond the look axis (harness:
+  // outer placements never visible except a 0.017 sliver). The inner
+  // flanks (between the calendar and each frame) ARE visible: the cluster
+  // at the kasih dwell (frac 0.059) and the single at the res dwell
+  // (frac 0.025), with ZERO overlap with either frame's TEXT (bbox
+  // overlap only with the frame borders, which the candles sit in front
+  // of — they are beside the frames, not on them).
+  // -- PLACEMENT (asymmetric, like the reference): the CLUSTER (5 tall
+  // holders + 3 pillars + 4 votives, 12 flames) is on the LEFT, inner
+  // flank of the Kasih frame, 1.8x3.6 @ (-2.40, -2.04, -37.00), rotY
+  // 0.34; the SINGLE (1 tall holder + 2 pillars + 2 votives, 5 flames)
+  // is on the RIGHT, inner flank of the Schedule frame, 1.15x3.4 @
+  // (2.60, -2.14, -36.60), rotY -0.34. Different heights, widths,
+  // candle counts, compositions and z — that IS the asymmetry.
+  // -- HEIGHT: the planes are TALL on purpose (3.6 / 3.4) so the flames
+  // (world y ~-1.2) clear the dwell bottom cutoff at the wall (y ~-2.0
+  // at the res dwell). The v1 planes (2.9 / 2.75) left only the glass
+  // tops peeking into the bottom of the frame; the flames were below
+  // the cutoff.
+  // -- GLOW: two small warm glows ride the 'res'/'kasih' fades (added
+  // to m2GlowDefs/GLOW_GROUPS below). They sit at the flames, NOT
+  // behind the frames' text — the old 'res' glow [3.4, 0.6, -37.2] sat
+  // directly behind the Schedule text and throbbed yellow; R34 deleted
+  // it and it must NOT return.
+  // -- LOAD GATE: like the R46 lace valance — the mesh starts hidden
+  // and appears only after its texture actually loads, so until the
+  // file is uploaded R2 is exactly R46 (no black quad).
+  let candleClusterLoaded = false;
+  const candleClusterTex = loadTex('assets/r47_candles_cluster.webp',
+    () => { candleClusterLoaded = true; },
+    () => { candleClusterLoaded = false; });
+  const candleClusterMat = new THREE.MeshBasicMaterial({ map: candleClusterTex, color: 0xFFFFFF, transparent: true, opacity: 1.0, side: THREE.FrontSide, depthWrite: false, fog: true, alphaTest: 0.02 });
+  const candleClusterMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 3.6), candleClusterMat);
+  candleClusterMesh.position.set(-2.40, -2.04, -37.00);
+  candleClusterMesh.rotation.y = 0.34;
+  candleClusterMesh.renderOrder = 5;
+  candleClusterMesh.visible = false;
+  m2Group.add(candleClusterMesh);
+
+  let candleSingleLoaded = false;
+  const candleSingleTex = loadTex('assets/r47_candles_single.webp',
+    () => { candleSingleLoaded = true; },
+    () => { candleSingleLoaded = false; });
+  const candleSingleMat = new THREE.MeshBasicMaterial({ map: candleSingleTex, color: 0xFFFFFF, transparent: true, opacity: 1.0, side: THREE.FrontSide, depthWrite: false, fog: true, alphaTest: 0.02 });
+  const candleSingleMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 3.4), candleSingleMat);
+  candleSingleMesh.position.set(2.60, -2.14, -36.60);
+  candleSingleMesh.rotation.y = -0.34;
+  candleSingleMesh.renderOrder = 5;
+  candleSingleMesh.visible = false;
+  m2Group.add(candleSingleMesh);
+
   // ZONE 2C: CLOSING SILVER MIRROR UNDER GREEN GLASS FLOWER LAMP + SHEER LACE CURTAINS (kak_dina Slide 8!)
   const closingMirrorGroup = new THREE.Group();
   closingMirrorGroup.position.set(0.0, 0.2, -45.2);
@@ -2286,7 +2351,14 @@
     // (scale + opacity pulse ~0.88 + 0.12*sin(wc*5.4+phase)) behind the
     // text; the user found it off-putting. No static replacement (the
     // schedule text already floats on the plain dark wall at 11-17:1).
-    [0.0, 1.2, -45.2, 3.2], [0.0, 1.8, -63.0, 4.8]
+    [0.0, 1.2, -45.2, 3.2], [0.0, 1.8, -63.0, 4.8],
+  // rev(r47): candlelight glows — at the candle flames, NOT behind the
+  // frames' text. The old 'res' glow [3.4, 0.6, -37.2] sat directly
+  // behind the Schedule text and throbbed yellow; R34 deleted it. These
+  // two sit 1.9 below and 0.8 to the side of that position, at the
+  // candles' flanks, and ride the 'res'/'kasih' distance fade like the
+  // other M2 glows — the +-12% pulse reads as candle flicker.
+  [2.60, -1.3, -36.5, 1.5], [-2.40, -1.2, -36.9, 2.0]
   ];
   // fix(r2): the kasih sprite is GONE from this list -- it never read as a
   // ring (its bright core was occluded by the plaque from the dwell
@@ -2299,7 +2371,7 @@
   // rev(r3): the glows now ride their moment's DISTANCE fade (the same
   // value as the element they light) -- the old time windows are gone.
   // The group name matches the floatFade group registered for that moment.
-  const GLOW_GROUPS = ['gal1', 'gal2', 'gal3', 'gal4', 'cal', 'closing', 'finale']; // rev(r34): 'res' removed with its glow (index-aligned with m2GlowDefs)
+  const GLOW_GROUPS = ['gal1', 'gal2', 'gal3', 'gal4', 'cal', 'closing', 'finale', 'res', 'kasih']; // rev(r47): candle glows ride 'res'/'kasih' (index-aligned with m2GlowDefs; rev(r34) removed the old 'res' glow behind the text — these two are at the candles, not behind the text)
   const m2Glows = m2GlowDefs.map(([x, y, z, s], idx) => {
     const op = 0.42;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -3450,6 +3522,23 @@
     m1OrchidL.rotation.z = motionAmp * Math.sin(wc * 0.65) * 0.012;
     m2LampsRedA.rotation.z = motionAmp * Math.sin(wc * 0.6) * 0.015;
     m2LampsRedB.rotation.z = motionAmp * Math.cos(wc * 0.55) * 0.015;
+
+    // rev(r47): candles ride their frame's DISTANCE fade (fadeByGroup,
+    // set by the floatFades loop above) + the loaded gate. They have no
+    // floatFade entry of their own — that loop sets visibility from
+    // opacity alone and would override the gate. The dimming matches
+    // registerFloatFade (0.25 + 0.75*op). The Kasih copy button sits at
+    // z -36.8, in FRONT of the cluster (z -37.0), with a higher
+    // renderOrder, so it draws over the candle's faint glass top — the
+    // button stays visible and clickable.
+    const candleResOp = fadeByGroup['res'] ?? 0;
+    const candleKasihOp = fadeByGroup['kasih'] ?? 0;
+    candleSingleMat.opacity = candleResOp;
+    candleSingleMat.color.setScalar(0.25 + 0.75 * candleResOp);
+    candleSingleMesh.visible = candleSingleLoaded && candleResOp > 0.015;
+    candleClusterMat.opacity = candleKasihOp;
+    candleClusterMat.color.setScalar(0.25 + 0.75 * candleKasihOp);
+    candleClusterMesh.visible = candleClusterLoaded && candleKasihOp > 0.015;
 
     m2Glows.forEach(g => {
       const f = prefersReducedMotion ? 0.94 : (0.88 + 0.12 * Math.sin(wc * 5.4 + g.phase));
