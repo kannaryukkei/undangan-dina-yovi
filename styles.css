@@ -199,8 +199,11 @@ html, body {
    fades, with the 3D door + bell room visible through the window, then
    zooms in (scale 1 -> 1.8) and fades and the door appears. Presented
    large and top-anchored (92vw) so the door + bell + names fit the
-   window; the DZ monogram at the very top of the door header sits above
-   the window (a known tradeoff — it returns when the door appears). */
+   window. rev(r54): the frame's top band (roses + gold filigree + lace,
+   y 0..153 of 1200) is clipped away — the user found it ugly at the top
+   of the screen during the door transition. The clear window starts at
+   y 153, so the clip lands exactly on the window's top edge and the
+   door header (incl. the DZ monogram) shows whole through it. */
 #env-letter-frame {
   position: absolute;
   top: 4px;
@@ -214,6 +217,7 @@ html, body {
   visibility: hidden;
   pointer-events: none;
   filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.5));
+  clip-path: inset(12.75% 0 0 0);
   transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.5s ease;
 }
 #env-letter-frame.show {
@@ -238,25 +242,51 @@ html, body {
   transition: opacity 0.4s ease, visibility 0.4s ease;
 }
 #env-stage.opening .env-controls { opacity: 0; visibility: hidden; }
-.env-to {
-  margin-top: 14px;
+/* rev(r54): the recipient line sits ABOVE the envelope (not below it),
+   over the white lace backdrop. It fades out with the controls when the
+   envelope opens. It starts at 64px (not 18px) so it clears the
+   'Undangan siap dibuka' toast (top 16px, 2 lines, ends ~54px) — the
+   two overlapped and jumbled in the first live render. */
+.env-to-top {
+  position: absolute;
+  top: max(64px, env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  z-index: 3;
   text-align: center;
-  color: var(--beige);
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+  pointer-events: none;
+}
+#env-stage.opening .env-to-top { opacity: 0; visibility: hidden; }
+/* rev(r54): dark maroon ink on the white lace (was light beige/gold,
+   ~1.1-1.5:1 and invisible on the white lace; now ~8.5-9:1). The name
+   is bigger than the 'Kepada Yth.' kicker line. */
+.env-to {
+  text-align: center;
+  color: #5A2A28;
   font-size: 0.92rem;
   line-height: 1.5;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
-.env-to span { font-weight: 700; color: var(--starlight); }
+.env-to span { display: block; font-weight: 700; color: #7a1226; font-size: 1.45rem; line-height: 1.3; }
+/* rev(r54): ICON-ONLY button (was a '✉ Buka Undangan' pill) — a 60px
+   round gold button with just the envelope glyph. Same hit-area class
+   (60px > 44px minimum), same disabled/ready states and pulse. */
 .env-open-btn {
   margin-top: 16px;
-  padding: 14px 34px;
+  width: 60px;
+  height: 60px;
+  padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: 50%;
   background: linear-gradient(180deg, #EBC491, #D9AC72);
   color: var(--indigo-mid);
   font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: 0.02em;
+  font-size: 1.6rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
@@ -280,14 +310,15 @@ html, body {
 .env-lock-hint {
   margin-top: 10px;
   font-size: 0.78rem;
-  color: rgba(243, 237, 224, 0.75);
+  color: rgba(58, 23, 22, 0.8);
   text-align: center;
   padding: 0 24px;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85), 0 0 8px rgba(255, 255, 255, 0.55);
 }
 .env-loader { margin-top: 18px; width: min(280px, 76vw); text-align: center; }
 .env-loader-track {
   height: 2px;
-  background: rgba(233, 201, 123, 0.25);
+  background: rgba(122, 18, 38, 0.18);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -301,16 +332,18 @@ html, body {
 .env-loader-text {
   margin-top: 8px;
   font-size: 0.75rem;
-  color: rgba(243, 237, 224, 0.8);
+  color: rgba(58, 23, 22, 0.85);
   opacity: 0;
   transition: opacity 0.3s ease;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85), 0 0 8px rgba(255, 255, 255, 0.55);
 }
 .env-loader-text.show { opacity: 1; }
-/* rev(r45): LETTER MODE — while the letter frame is shown, the door
-   header is shrunk (0.78x, keeping its translateX(-50%) centring) so
-   the names fit inside the letter window, and the Tap! prompt is
-   hidden until the door appears (IDLE). */
-#door-ui.env-letter-mode #door-header { transform: translateX(-50%) scale(0.78); transform-origin: center top; }
+/* rev(r54): LETTER MODE — while the letter frame is shown, the Tap!
+   prompt is hidden until the door appears (IDLE), since the bell cannot
+   be tapped yet. The door header is NOT shrunk anymore (the 0.78x scale
+   from r45 is deleted — the user wants the door shown directly, no text
+   shrinking/tweaking; the frame's clipped top lets the header show
+   whole through the window). */
 #door-ui.env-letter-mode #bell-prompt { opacity: 0 !important; visibility: hidden !important; }
 @media (prefers-reduced-motion: reduce) {
   #env-letter-frame { transition: none !important; }

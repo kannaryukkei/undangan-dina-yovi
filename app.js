@@ -98,7 +98,9 @@
     guestBadge.textContent = `Kepada Yth. ${guestName.trim()}`;
   }
   // rev(r40): the envelope carries the same guest line as the badge.
-  if (envGuestName) envGuestName.textContent = guestName && guestName.trim() ? guestName.trim() : 'Bapak/Ibu/Saudara/i';
+  // rev(r54): placeholder is 'Nama' (was 'Bapak/Ibu/Saudara/i') — the
+  // recipient line now sits above the envelope with the name bigger.
+  if (envGuestName) envGuestName.textContent = guestName && guestName.trim() ? guestName.trim() : 'Nama';
 
   let appState = 'ENVELOPE'; // 'ENVELOPE' | 'IDLE' | 'BELL_RING' | 'PLAYING' | 'PAUSED' | 'ENDED'
   // rev(r40): ENVELOPE + LOADER state. texTotal/texLoaded count every
@@ -347,6 +349,15 @@
     envPoly(c, pts); c.fillStyle = envRgba(.5 * Math.min(1, th * 2.5) * (1 - envSeg(th, 1.5, 2.4))); c.fill(); c.restore();
   }
   function envMonogramLace(c) {
+    // rev(r54): the PROVEN DZ monogram image (espresso) replaces the
+    // code-drawn 'D Z' oval (the user: the drawn one is wrong). The
+    // image is 809x530; drawn 220 wide (~144 tall) centred at (337.5,
+    // 610) — the same spot as the old oval. Falls back to the drawn
+    // oval if the image failed to load.
+    if (ENV_LACE_IMG.mono) {
+      c.save(); c.translate(337.5, 610); c.drawImage(ENV_LACE_IMG.mono, -110, -72, 220, 144); c.restore();
+      return;
+    }
     c.save(); c.translate(337.5, 610); c.strokeStyle = '#b08a52'; c.lineWidth = 2.2;
     c.beginPath(); c.ellipse(0, 0, 92, 122, 0, 0, 7); c.stroke(); c.lineWidth = 1; c.beginPath(); c.ellipse(0, 0, 100, 131, 0, 0, 7); c.stroke();
     c.fillStyle = '#7a1226'; c.font = '600 64px CG'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '4px'; c.fillText(ENV_LACE_CFG.mono, 2, 4); c.restore();
@@ -491,11 +502,17 @@
       loadFont('GV', 'assets/lace_gv.woff2'),
       loadFont('CG', 'assets/lace_cg.woff2'),
     ]);
+    // rev(r54): the PROVEN DZ monogram (espresso — gold is ~1.6:1 on the
+    // light letter, espresso is ~8:1) for the lace letter. Best effort
+    // and NOT part of laceOk: if it fails, envMonogramLace falls back
+    // to the code-drawn 'D Z'. It joins the settle gate so the monogram
+    // never pops in mid-animation.
+    const monoP = loadImg('assets/monogram_dz_espresso.png', ENV_LACE_IMG, 'mono');
     const imgP = Promise.all([
       ...Object.entries(shared).map(([k, src]) => loadImg(src, ENV_IMG, k).then(ok => { if (ok) ENV_LACE_IMG[k] = ENV_IMG[k]; return ok; })),
       ...Object.entries(laceOnly).map(([k, src]) => loadImg(src, ENV_LACE_IMG, k)),
     ]);
-    Promise.all([imgP, fontP]).then(([imgResults]) => {
+    Promise.all([imgP, fontP, monoP]).then(([imgResults]) => {
       const sharedOk = imgResults.slice(0, 3).every(Boolean);
       const laceOk = imgResults.slice(3).every(Boolean);
       envUseLace = sharedOk && laceOk;
@@ -534,7 +551,7 @@
     }
     if (envLockHint) {
       envLockHint.textContent = ready
-        ? 'Undangan siap dibuka — ketuk Buka Undangan'
+        ? 'Undangan siap dibuka — ketuk ikon amplop'
         : 'Memuat undangan… tombol aktif saat loader penuh';
     }
     if (ready && !envReadyNotified) {
@@ -568,8 +585,9 @@
   function finishEnvelope() {
     if (envOpened) return;
     envOpened = true;
-    // rev(r45): restore the door header (it was shrunk to fit the letter
-    // window) and reset the envelope canvas/frame state.
+    // rev(r54): clear the letter-mode class (it only hides the Tap!
+    // prompt now — no header shrink since r54) and reset the envelope
+    // canvas/frame state.
     if (doorUI) doorUI.classList.remove('env-letter-mode');
     if (envCanvas) envCanvas.classList.remove('env-fading');
     if (envBg) envBg.classList.remove('env-fading');
@@ -589,14 +607,18 @@
   // the frame zooms in and fades, and the door appears.
   function envCrossfadeToLetter() {
     if (appState !== 'ENVELOPE') return; // user skipped mid-animation
-    // Show the door UI behind the stage (header + bell visible through
-    // the letter window); shrink the header so the names fit the window
-    // and hide the Tap! prompt until the door appears (IDLE).
+    // rev(r54): show the door UI behind the stage (header + bell visible
+    // through the letter window) and hide the Tap! prompt until the door
+    // appears (IDLE). NO header shrink anymore — the user wants the door
+    // shown directly, no text shrinking/tweaking; the letter-frame top
+    // band is clipped away (CSS), so the header shows whole through the
+    // window. The hold is shortened (0.7s -> 0.15s) so the frame zooms
+    // and fades straight into the door.
     if (doorUI) { doorUI.classList.remove('hidden'); doorUI.classList.add('env-letter-mode'); }
     if (envCanvas) envCanvas.classList.add('env-fading');
     if (envBg) envBg.classList.add('env-fading');
     if (envLetterFrame) envLetterFrame.classList.add('show');
-    setTimeout(envZoomLetter, 500 + 700); // crossfade 0.5s + hold 0.7s
+    setTimeout(envZoomLetter, 500 + 150); // crossfade 0.5s + settle 0.15s
   }
   function envZoomLetter() {
     if (appState !== 'ENVELOPE') return; // user skipped mid-animation
