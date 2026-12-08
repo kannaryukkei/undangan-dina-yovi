@@ -177,6 +177,7 @@ html, body {
   transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 #env-stage.env-fade { opacity: 0; visibility: hidden; }
+#env-stage.env-done { opacity: 0; visibility: hidden; } /* rev(r60) item 2: soft dissolve instead of a cut at finishEnvelope (the stage's 0.45s transition fades it out before display:none lands) */
 /* rev(r45): the dark backdrop is its own layer behind the canvas (the
    canvas itself draws a dark background, but the backdrop covers the
    WebGL room if the canvas art fails to load). It fades with the canvas
@@ -210,12 +211,12 @@ html, body {
    with a transparent window. It fades in after the envelope canvas
    fades, with the 3D door + bell room visible through the window, then
    zooms in (scale 1 -> 1.8) and fades and the door appears. Presented
-   large and top-anchored (92vw) so the door + bell + names fit the
-   window. rev(r54): the frame's top band (roses + gold filigree + lace,
+   large and top-anchored (92vw) so the door + bell fit the
+   window (rev(r60) item 1: the header names are deleted). rev(r54): the frame's top band (roses + gold filigree + lace,
    y 0..153 of 1200) is clipped away — the user found it ugly at the top
    of the screen during the door transition. The clear window starts at
    y 153, so the clip lands exactly on the window's top edge and the
-   door header (incl. the DZ monogram) shows whole through it. */
+   door shows whole through it (rev(r60) item 1: no header anymore). */
 /* rev(r56) item 1f: the letter frame's drop-shadow is DELETED — during
    the letter->door transition it read as a leftover lace shadow hanging
    around the frame. The frame now floats clean over the 3D room. */
@@ -383,67 +384,9 @@ html, body {
   visibility: hidden;
 }
 
-#door-header {
-  position: absolute;
-  top: 5%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 94%;
-  text-align: center;
-  color: var(--espresso);
-}
-
-#door-monogram {
-  /* rev(r20b): monogram is the polished DZ image (809x530, 1.53:1 wide) —
-     66px wide keeps the old text height (~44px).
-     rev(r34) item 5: ESPRESSO, not gold — the gold DZ was invisible on
-     the light door frame (gold ~1.1:1 vs espresso ~6.6:1 on the frame top
-     RGB 206,186,161). */
-  display: block;
-  width: 80px;
-  height: auto;
-  margin: 0 auto 4px;
-  opacity: 0.95;
-}
-
-.door-kicker {
-  font-size: var(--fs-kicker);
-  font-weight: var(--fw-kicker);
-  letter-spacing: var(--ls-kicker);
-  text-transform: uppercase;
-  color: var(--burgundy);
-  text-shadow: 0 1px 8px rgba(250, 246, 238, 0.95);
-}
-
-.door-names {
-  /* rev(r42): FULL-BLEED — the door names grow ~18% so the header fills
-     the top band of the door frame instead of floating in whitespace. */
-  font-size: calc(var(--fs-display-lg) * 1.18);
-  color: var(--espresso);
-  margin: 2px 0 4px;
-  text-shadow: 0 2px 12px rgba(250, 246, 238, 0.96);
-}
-
-#guest-badge[hidden] {
-  display: none;
-}
-
-#guest-badge {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 4px 15px;
-  border-radius: 999px;
-  background: rgba(250, 246, 238, 0.94);
-  border: 1px solid rgba(194, 162, 101, 0.62);
-  font-size: var(--fs-body-sm);
-  font-weight: 600;
-  color: var(--espresso);
-  max-width: 92%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 4px 12px rgba(58, 43, 30, 0.10);
-}
+/* rev(r60) item 1: the door header rules are DELETED with the header itself
+   (monogram + kicker + names + guest badge) — the door view is now just the
+   3D door + bell + Tap!. */
 
 #bell-hotspot {
   position: absolute;
@@ -842,6 +785,14 @@ html, body {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+}
+#end-sheet.rising {
+  /* rev(r60) item 4: the summary panel fades in DURING the outro rise
+     (last 1.4s), over the still-moving view — not after a dead stop.
+     No pointer-events here: they arrive with .visible at the tour end. */
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1.4s ease, visibility 1.4s ease;
 }
 
 .end-panel {

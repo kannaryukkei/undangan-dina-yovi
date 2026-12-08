@@ -92,7 +92,14 @@
 
   const params = new URLSearchParams(window.location.search);
   const guestName = params.get('to') || params.get('kepada');
-  if (guestName && guestName.trim()) {
+  // rev(r60) item 1: the door header (incl. this guest badge) is
+  // DELETED from index.html — the user found all the writing above
+  // the door too repetitive (the same names + date return in the R1
+  // title card seconds later). Guarded so a missing element cannot
+  // throw; the envelope still carries the guest line below
+  // (rev(r40)/rev(r54) .env-to-top), and the RSVP prefill below is
+  // untouched.
+  if (guestName && guestName.trim() && guestBadge) {
     guestBadge.hidden = false;
     guestBadge.textContent = `Kepada Yth. ${guestName.trim()}`;
   }
@@ -114,6 +121,14 @@
   let texLoaded = 0;
   let fontsReady = false;
   let simTime = 0;
+  // rev(r60) item 2: letter->door transition drivers — doorPreSwing
+  // (0->1: the 3D doors swing open during the letter phase, not only
+  // once the tour runs) and doorIntroDolly (2.5->0: the camera dollies
+  // in from behind the intro pose while the letter zooms). Both snap
+  // to their end values in finishEnvelope. rev(r60) item 4:
+  // endSheetRising flags the outro overlap (the end sheet fading in
+  // during the last 1.4s of the rise, while the tour still plays).
+  let doorPreSwing = 0, doorIntroDolly = 0, endSheetRising = false;
 
   let hasVisitedBefore = false;
   try {
@@ -629,7 +644,14 @@
     if (envCanvas) envCanvas.classList.remove('env-fading');
     if (envBg) envBg.classList.remove('env-fading');
     if (envLetterFrame) envLetterFrame.classList.remove('show', 'zoom');
-    if (envStage) envStage.style.display = 'none';
+    // rev(r60) item 2: snap the swing/dolly to their end values (the
+    // 0.9s tween ends here) and dissolve the stage instead of cutting
+    // it — #env-stage has a 0.45s opacity transition, so the .env-done
+    // class fades it out before display:none lands (500ms). The stage
+    // also stops intercepting taps at once, so the bell is tappable
+    // the instant IDLE begins.
+    doorPreSwing = 1; doorIntroDolly = 0;
+    if (envStage) { envStage.style.pointerEvents = 'none'; envStage.classList.add('env-done'); setTimeout(() => { envStage.style.display = 'none'; }, 500); }
     if (doorUI) doorUI.classList.remove('hidden');
     // rev(r52): belt-and-braces — the door always appears at the intro
     // pose (t=0), even if simTime was somehow advanced before IDLE.
@@ -638,6 +660,27 @@
     updateSkipVisibility();
     scheduleAutoBell(); // rev(r56) item 2: bell rings itself after 1.5s.
   }
+  // rev(r60) item 2: ONE continuous letter->door motion. The R59
+  // speed-up (6.5s) still felt stiff because the letter sat fully
+  // visible for a 0.5s dead beat (crossfade + settle) before zooming,
+  // and the 3D room behind it never moved. Now a single 0.9s tween
+  // drives the doors (swing open, ease-out) and the camera (dolly in
+  // from z +2.5, ease-in-out) while the letter zooms (starting
+  // mid-crossfade, +150ms) — no dead beat, no cut. finishEnvelope
+  // snaps the end values; the tween also completes on its own.
+  function tweenLetterToDoor() {
+    const T0 = performance.now(), DUR = 900;
+    const step = now => {
+      const p = Math.min(1, (now - T0) / DUR);
+      const easeOut = 1 - Math.pow(1 - p, 3);
+      const easeInOut = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      doorPreSwing = easeOut;
+      doorIntroDolly = 2.5 * (1 - easeInOut);
+      if (p < 1) requestAnimationFrame(step);
+      else { doorPreSwing = 1; doorIntroDolly = 0; }
+    };
+    requestAnimationFrame(step);
+  }
   // rev(r45): LETTER-FRAME PHASES — after the canvas opening, the
   // envelope canvas + backdrop fade and the DOM letter-frame (the same
   // rose/gold card with a transparent window) fades in, with the 3D
@@ -645,23 +688,29 @@
   // the frame zooms in and fades, and the door appears.
   function envCrossfadeToLetter() {
     if (appState !== 'ENVELOPE') return; // user skipped mid-animation
-    // rev(r54): show the door UI behind the stage (header + bell visible
+    // rev(r54): show the door UI behind the stage (the bell visible
     // through the letter window) and hide the Tap! prompt until the door
     // appears (IDLE). NO header shrink anymore — the user wants the door
     // shown directly, no text shrinking/tweaking; the letter-frame top
-    // band is clipped away (CSS), so the header shows whole through the
-    // window. The hold is shortened (0.7s -> 0.15s) so the frame zooms
-    // and fades straight into the door.
+    // band is clipped away (CSS), so the door shows whole through the
+    // window (rev(r60) item 1: the header is deleted). The hold is
+    // shortened (0.7s -> 0.15s) so the frame zooms and fades straight
+    // into the door.
     if (doorUI) { doorUI.classList.remove('hidden'); doorUI.classList.add('env-letter-mode'); }
     if (envCanvas) envCanvas.classList.add('env-fading');
     if (envBg) envBg.classList.add('env-fading');
     if (envLetterFrame) envLetterFrame.classList.add('show');
-    // rev(r59) item 5: faster letter->door — crossfade 0.6s -> 0.4s,
-    // settle 0.2s -> 0.1s (was rev(r56) item 1e: 0.5s -> 0.6s, hold
-    // 0.15s -> 0.2s, zoom 1.0s -> 1.2s easeInOut). The user found the
-    // envelope->door wait too long (two waits); the frame now dives
-    // into the door in one quick motion (see envZoomLetter).
-    setTimeout(envZoomLetter, 400 + 100); // crossfade 0.4s + settle 0.1s
+    // rev(r60) item 2: ONE continuous motion, no dead beat. The R59
+    // speed-up still felt stiff: the letter sat fully visible for a
+    // 0.5s crossfade+settle doing nothing, then zoomed, while the 3D
+    // room behind it never moved. Now the zoom starts mid-crossfade
+    // (+150ms), and the same moment starts the door swing + camera
+    // dolly (tweenLetterToDoor above) — letter zooms, doors swing
+    // open, camera dollies in, all at once, in a single 0.9s gesture.
+    // (rev(r59) item 5 history: crossfade was 0.6s -> 0.4s, settle
+    // 0.2s -> 0.1s, zoom 1.2s -> 0.7s — the settle is now deleted.)
+    tweenLetterToDoor();
+    setTimeout(envZoomLetter, 150); // rev(r60) item 2: was 400 + 100 (crossfade 0.4s + settle 0.1s) — the zoom overlaps the crossfade
   }
   function envZoomLetter() {
     if (appState !== 'ENVELOPE') return; // user skipped mid-animation
@@ -1788,30 +1837,44 @@
   //     motif at the SAME relative position in every bay, IDENTICAL
   //     on the left and right walls. Any per-bay variety is invisible
   //     as a pattern (one dwell at a time) and reads as mess again.
-  //   * THE FRIEZE (both walls, identical): ONE motif in every bay —
-  //     the picture light, 2.9 x 0.92 at y 3.9, z -21/-24/-27/-30/-33,
-  //     spacing 3.0, PERMANENT (no fade — see below). rev(r59) item 4:
-  //     the r58 palindrome (crest/light/sconce/light/crest) is DELETED.
-  //     Rendered from the real tour cameras it read as mess: every dwell
-  //     showed a DIFFERENT gold object at a different size/height/angle
-  //     (a diagonal bar, a tall candelabra, a squiggle crest, a claw-like
-  //     corner cap crowding the frame top) — no rhythm, no repetition.
-  //     The dwell cameras all sit in the same relative pose to their
-  //     frames, so the SAME motif at the SAME relative bay position
-  //     projects to the SAME screen spot at every dwell: one gold bar
-  //     above the frame, plus a sliver of the next bay's bar at the top
-  //     edge (the frieze visibly continues). The sconce + crest stay in
-  //     the finale (their own sconce pair + crest on the finale wall).
-  //     At the savedate dwell (t44) every frieze motif is off-frame: no
-  //     leak into the calendar.
-  //   * CORNER end-caps: DELETED in rev(r59) item 4 with the palindrome
-  //     (they read as a stray gold claw intruding at the top edge at the
-  //     gal3/gal4 dwells, not as a terminal). The frieze now ends cleanly at the
-  //     z -33 light; the corner texture stays in the repo, unused.
-  //     DELETED: they collided with the new frieze (the z-26.2 corner
-  //     overlaps the z-27 sconce; a z-34.5 cap would overlap the
-  //     z-33 crest) and end-caps at z -19.5 are invisible at every
-  //     dwell.
+  //   * THE FRIEZE (both walls, identical) — rev(r60) item 3: FOUR motifs,
+  //     each with its own ROLE, on a stepped relief (see below). The R59
+  //     single-motif frieze (picture light x10) failed on the user's phone:
+  //     2.9-wide lights on a 3.0 pitch = 0.1 gaps, so the wall read as ONE
+  //     flat gold bar pasted on — identical, monotonous, cramped, ending
+  //     at z -33 short of the deep end ("norak, bukan premium"). The R58
+  //     palindrome failed the other way (a different object at every dwell,
+  //     no rhythm). R60 splits the difference with ROLES: the picture
+  //     light above each gallery frame's z (its real job — gallery
+  //     lighting); the sconce BETWEEN the lights, lower (wall lamp); the
+  //     rococo crest ONCE per wall at the deep end (the focal terminal);
+  //     the panel corner as the deep end-cap (its natural L shape). The
+  //     roles repeat predictably along the wall, so the composition reads
+  //     as intentional architecture from every dwell — and every dwell
+  //     sees a VARIED pair (light + sconce, then the crest as the
+  //     destination), not a repeated stamp.
+  //   * FAKE DEPTH (no Three.js lights exist): every motif sits on a
+  //     dark-bronze MOUNT plate (one shared procedural canvas: bronze
+  //     rounded rect + thin gold edge + soft drop shadow offset
+  //     down-right), 1.22x the motif, 0.02 in front of the wall, with the
+  //     ornament 0.02 further out — a stepped relief the dwell cameras
+  //     read as layers, not a sticker. Sconces also get a soft additive
+  //     glow (a lamp must glow; the baked-in candle glow alone was not
+  //     enough at the dwell angle). Verified from the real tour cameras,
+  //     not from the front (see verify_r60.py).
+  //   * REACH + BREATHING ROOM: lights shrink 2.9 -> 2.0 wide (real gaps
+  //     between bays); the composition runs to z -36.4 (corner), past the
+  //     old -33 end — but clear of the Schedule/Kasih frames (z -37.3,
+  //     centre-corridor, not on the side walls). At the savedate dwell
+  //     (t44) the crest/corner sit at the frame edges: no leak into the
+  //     calendar (checked at t48 like rev(r59)).
+  //   * CORNER orientation: the L's elbow is at the texture's top-right.
+  //     Left wall (rotY +PI/2): texture-right is world -z (deep), so the
+  //     elbow frames the top-DEEP corner. Right wall: the same rotY +PI/2
+  //     with DoubleSide (the normal points into the wall) gives the same
+  //     elbow on that side.
+  //   * PERMANENT (no fade — wall architecture, as before). The finale
+  //     sconce pair + crest below are untouched (their own wall).
   //   * PERMANENT (item 3a): NONE of these meshes is registered in any
   //     floatFade — they are wall architecture, like the R2 walls
   //     themselves (which also never fade). They do not fade in/out
@@ -1834,32 +1897,78 @@
   const ornLightTex = loadTex('assets/r2_orn_picture_light.webp', () => {
     for (const m of ornLightMeshes) { m.material.map = ornLightTex; m.material.needsUpdate = true; }
   });
-  // rev(r59) item 4: the frieze — ONE motif (picture light 2.9x0.92)
-  // in every bay at y 3.9, IDENTICAL on both walls (left x -6.25 rotY
-  // +PI/2, right x +6.25 rotY -PI/2). Was rev(r58) item 3's palindrome
-  // (crest/light/sconce/light/crest) — deleted: it read as mess from the
-  // tour cameras (see the note above). NO fade registration (permanent
+  // rev(r60) item 3: the R2 wall ornaments — FOUR motifs with roles (see
+  // the note above). Mount texture: one shared procedural canvas (bronze
+  // plate + gold edge + drop shadow). Sconce/crest/corner textures are
+  // loaded here in addition to the light (the finale loads its own copies
+  // below — THREE.Cache makes the second load instant, as the R58
+  // wall+finale double-load already proved). Blank-transparent first,
+  // real texture on load (R49 pattern). NO fade registration (permanent
   // wall architecture — see the note above).
-  const WALL_ORNAMENTS = [
-    { tex: 'light', w: 2.9, h: 0.92, x: -6.25, y: 3.9, z: -21.0, rotY:  Math.PI / 2 },
-    { tex: 'light', w: 2.9, h: 0.92, x: -6.25, y: 3.9, z: -24.0, rotY:  Math.PI / 2 },
-    { tex: 'light', w: 2.9, h: 0.92, x: -6.25, y: 3.9, z: -27.0, rotY:  Math.PI / 2 },
-    { tex: 'light', w: 2.9, h: 0.92, x: -6.25, y: 3.9, z: -30.0, rotY:  Math.PI / 2 },
-    { tex: 'light', w: 2.9, h: 0.92, x: -6.25, y: 3.9, z: -33.0, rotY:  Math.PI / 2 },
-    { tex: 'light', w: 2.9, h: 0.92, x:  6.25, y: 3.9, z: -21.0, rotY: -Math.PI / 2 },
-    { tex: 'light', w: 2.9, h: 0.92, x:  6.25, y: 3.9, z: -24.0, rotY: -Math.PI / 2 },
-    { tex: 'light', w: 2.9, h: 0.92, x:  6.25, y: 3.9, z: -27.0, rotY: -Math.PI / 2 },
-    { tex: 'light', w: 2.9, h: 0.92, x:  6.25, y: 3.9, z: -30.0, rotY: -Math.PI / 2 },
-    { tex: 'light', w: 2.9, h: 0.92, x:  6.25, y: 3.9, z: -33.0, rotY: -Math.PI / 2 },
-  ];
+  const ornSconceMeshesR2 = [], ornCrestMeshesR2 = [], ornCornerMeshesR2 = [];
+  const ornSconceTexR2 = loadTex('assets/r2_orn_sconce.webp', () => {
+    for (const m of ornSconceMeshesR2) { m.material.map = ornSconceTexR2; m.material.needsUpdate = true; }
+  });
+  const ornCrestTexR2 = loadTex('assets/r2_orn_rococo_crest.webp', () => {
+    for (const m of ornCrestMeshesR2) { m.material.map = ornCrestTexR2; m.material.needsUpdate = true; }
+  });
+  const ornCornerTexR2 = loadTex('assets/r2_orn_panel_corner.webp', () => {
+    for (const m of ornCornerMeshesR2) { m.material.map = ornCornerTexR2; m.material.needsUpdate = true; }
+  });
+  const ornMountTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    // Soft drop shadow (radial gradient, offset down-right — no ctx.filter,
+    // so it works in every browser): the depth cue that stops the motif
+    // reading as a flat sticker.
+    const sg = ctx.createRadialGradient(w * 0.58, h * 0.62, w * 0.05, w * 0.58, h * 0.62, w * 0.46);
+    sg.addColorStop(0, 'rgba(8, 2, 2, 0.55)');
+    sg.addColorStop(1, 'rgba(8, 2, 2, 0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, w, h);
+    // Backplate: dark bronze rounded rect with a thin gold edge, filling
+    // 92% of the mount plane — i.e. ~1.12x the ornament, stepping ~6% past
+    // it on every side (the mount plane itself is 1.22x the ornament).
+    const m = w * 0.04, r = w * 0.06;
+    ctx.fillStyle = '#2A1810';
+    ctx.strokeStyle = 'rgba(233, 201, 123, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(m, m, w - 2 * m, h - 2 * m, r);
+    ctx.fill(); ctx.stroke();
+  });
+  // Layout (both walls identical):
+  //   light   2.00 x 0.64  y 3.90  z -21/-24/-27/-30  (above each frame)
+  //   sconce  0.85 x 0.77  y 2.95  z -22.5/-25.5/-28.5 (between lights)
+  //   crest   2.40 x 0.79  y 4.00  z -34.0  (deep-end focal)
+  //   corner  1.10 x 1.14  y 4.40  z -36.4  (deep end-cap)
+  const WALL_ORNAMENTS = [];
+  for (const side of [-1, 1]) {
+    const x = side * 6.25;
+    const rotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    for (const z of [-21, -24, -27, -30]) WALL_ORNAMENTS.push({ tex: 'light', w: 2.0, h: 0.64, x, y: 3.9, z, rotY, side: THREE.FrontSide });
+    for (const z of [-22.5, -25.5, -28.5]) WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.85, h: 0.77, x, y: 2.95, z, rotY, side: THREE.FrontSide, glow: true });
+    WALL_ORNAMENTS.push({ tex: 'crest', w: 2.4, h: 0.79, x, y: 4.0, z: -34.0, rotY, side: THREE.FrontSide });
+    WALL_ORNAMENTS.push({ tex: 'corner', w: 1.1, h: 1.14, x, y: 4.4, z: -36.4, rotY: Math.PI / 2, side: side < 0 ? THREE.FrontSide : THREE.DoubleSide });
+  }
   const wallOrnMeshes = WALL_ORNAMENTS.map(o => {
-    const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
-    ornLightMeshes.push(m); // rev(r59) item 4: every bay is a picture light now
+    // Mount: 1.22x the motif, 0.02 in front of the wall (the ornament sits
+    // 0.02 further out) — the stepped relief. Same rotY/side as its motif.
+    // alphaTest 0: the soft shadow must blend, not cut at a threshold.
+    const mountX = o.x + Math.sign(o.x) * 0.02;
+    addPlane(m2Group, ornMountTex, o.w * 1.22, o.h * 1.22, mountX, o.y, o.z, { rotY: o.rotY, side: o.side, transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 4 });
+    // Sconce glow: soft additive halo behind the sconce face (a lamp must glow).
+    if (o.glow) {
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 1.9, o.w * 1.9), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
+      g.position.set(o.x, o.y, o.z); g.rotation.y = o.rotY; g.renderOrder = 5; m2Group.add(g);
+    }
+    // The ornament itself (renderOrder 6, blank first, real texture on load).
+    const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, side: o.side, alphaTest: 0.10, depthWrite: true, renderOrder: 6 });
+    if (o.tex === 'light') ornLightMeshes.push(m);
+    else if (o.tex === 'sconce') ornSconceMeshesR2.push(m);
+    else if (o.tex === 'crest') ornCrestMeshesR2.push(m);
+    else ornCornerMeshesR2.push(m);
     return m;
   });
-  // rev(r59) item 4: the corner end-caps are DELETED with the palindrome
-  // (they read as a stray gold claw intruding at the top edge at the gal3/gal4
-  // not as a terminal). The frieze now ends cleanly at the z -33 light.
 
   const GALLERY_FRAMES = [
     { x: -3.55, z: -21.0, rotY:  0.38, photo: 'assets/crop-gallery-1-800x1000.webp', cam: [-0.28, 0.2, -16.0] },
@@ -2824,7 +2933,7 @@
     { id: 'wing-resepsi', tStart: 46.9, tEnd: 52.4, tDwell: 48.5, label: 'Resepsi · OLA SPACE',  pos: [1.89, 0.18, -32.61],  look: [3.25, 0.27, -37.0] }, // rev(r11): dolly in -- was 6.09 units from the plaque, now 4.6 (plaque ~63% -> ~82% of frame width); look recentred on the plaque+button group centre
     { id: 'wing-tandakasih', tStart: 52.4, tEnd: 57.9, tDwell: 54.1, label: 'Tanda Kasih Mandiri',  pos: [-1.35, 0.15, -31.8], look: [-3.45, 0.10, -37.1] },
     { id: 'finale-starry', tStart: 57.9, tEnd: 68.7, tDwell: 65.9, label: 'Starry Sanctuary',     pos: [0.0, -0.05, -55.2],  look: [0.0, -0.25, -63.0] }, // rev(r56): was 73.0-79.5 (dwell 76.0) — closing deleted, finale starts right after Kasih
-    { id: 'outro-endsheet', tStart: 68.7, tEnd: 71.9, tDwell: 70.9, label: 'Folio & RSVP',         pos: [0.0, 1.30, -54.8],   look: [0.0, 1.00, -63.0] } // rev(r56): was 79.5-82.0 (dwell 81.0)
+    { id: 'outro-endsheet', tStart: 68.7, tEnd: 71.9, tDwell: 71.9, label: 'Folio & RSVP',         pos: [0.0, 2.20, -54.6],   look: [0.0, 1.90, -63.0] } // rev(r60) item 4: continuous rise to the sky (was 79.5-82.0 dwell 81.0 in r56; 70.9 dwell + y 1.30 hold deleted)
   ];
 
   const KEYFRAMES = [
@@ -2915,7 +3024,7 @@
     // (z -38, t ~58.9) and x ~-0.13 (z -43.6, t ~60.6). rev(r58) item 7:
     // the old -49 pass-under at x ~+0.10 (t ~62.5) is gone with the
     // move to z -38. Finale dwell 64.5-68.7 (4.2s, as before), outro rise
-    // 68.7-70.5 (1.8s, as before), end hold to TOTAL_DURATION 71.9.
+    // 68.7-71.9 (3.2s continuous, rev(r60) item 4 — was 68.7-70.5 + 1.4s hold).
     { t: 58.3, x: -0.75, y:  0.22, z: -36.40, lx: -0.60, ly:  0.22, lz: -43.5, door: 1.0, stationId: 'finale-starry' }, // rev(r43): centred approach (was the closing approach); rev(r56): stationId finale-starry
     { t: 59.3, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'finale-starry' }, // rev(r56): old closing dwell pose, now a transit waypoint (mirror deleted — open corridor)
     { t: 60.2, x: -0.30, y:  0.40, z: -42.20, lx: -0.10, ly:  0.15, lz: -48.0, door: 1.0, stationId: 'finale-starry' }, // rev(r56): was t 71.0 (r26/r29 sway)
@@ -2925,8 +3034,12 @@
     { t: 63.8, x:  0.13, y: -0.05, z: -53.40, lx:  0.03, ly: -0.15, lz: -60.0, door: 1.0, stationId: 'finale-starry' }, // rev(r56): was t 74.4
     { t: 64.5, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' }, // rev(r56): arrive finale (was t 75.0)
     { t: 68.7, x:  0.00, y: -0.05, z: -55.20, lx:  0.00, ly: -0.25, lz: -63.0, door: 1.0, stationId: 'finale-starry' }, // rev(r56): finale dwell hold ends (was t 79.2)
-    { t: 70.5, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' }, // rev(r56): outro rise (was t 81.0)
-    { t: 71.9, x:  0.00, y:  1.30, z: -54.80, lx:  0.00, ly:  1.00, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' } // rev(r56): tour end = TOTAL_DURATION (was t 82.0)
+    // rev(r60) item 4: the outro rise is CONTINUOUS to the sky — one 3.2s
+    // climb (68.7 -> 71.9, y -0.05 -> 2.20, look y -0.25 -> 1.90), NO 1.4s
+    // dead hold at the top. The old 70.5/71.9 pair was the SAME pose
+    // twice: the camera stopped, THEN the panel appeared (stiff — the
+    // user's complaint). TOTAL_DURATION stays 71.9.
+    { t: 71.9, x:  0.00, y:  2.20, z: -54.60, lx:  0.00, ly:  1.90, lz: -63.0, door: 1.0, stationId: 'outro-endsheet' } // rev(r60) item 4: was 70.5 (y 1.30) + 71.9 hold (same pose); the rise now spans the whole outro
   ];
 
   // rev(r43): COVER FULL-BLEED — aspect-adaptive intro camera. R41 set
@@ -3225,6 +3338,7 @@
     gestureHint.classList.remove('show');
     stateToast.classList.remove('show'); // rev(r14): no stale "Jeda" on the end sheet.
     clearTimeout(toastTimer);
+    endSheet.classList.remove('rising'); endSheetRising = false; // rev(r60) item 4: the rise is over — the canonical 'visible' state takes over (opacity stays 1, no jump)
     endSheet.classList.add('visible');
     // rev(r58) item 2: the nasheed ends with the tour (its fade-out
     // reaches 0 just before TOTAL_DURATION); the HUM returns on the end
@@ -3306,11 +3420,16 @@
   function applySimDelta(deltaSec) {
     inspectYawOffset = 0;
     simTime = Math.max(1.8, Math.min(TOTAL_DURATION, simTime + deltaSec));
+    // rev(r60) item 4: scrubbing back out of the outro window hides the
+    // rising sheet again (it only fades in while the tour plays forward
+    // into the last 1.4s).
+    if (simTime < TOTAL_DURATION - 1.4 && endSheetRising) { endSheetRising = false; endSheet.classList.remove('rising'); }
     if (simTime >= TOTAL_DURATION && appState !== 'ENDED') {
       scrubVelocity = 0;
       finishTourToEndSheet();
     } else if (simTime < TOTAL_DURATION && appState === 'ENDED') {
       endSheet.classList.remove('visible');
+      endSheet.classList.remove('rising'); endSheetRising = false; // rev(r60) item 4
       appState = 'PAUSED';
       // rev(r14): scrubbing back from the end sheet re-enters a pause, so
       // restore the persistent "Jeda" label. rev(r15): the gesture hint is
@@ -3451,6 +3570,8 @@
 
   document.getElementById('btn-replay').addEventListener('click', () => {
     endSheet.classList.remove('visible');
+    endSheet.classList.remove('rising'); endSheetRising = false; // rev(r60) item 4
+    doorPreSwing = 0; doorIntroDolly = 0; // rev(r60) item 2: the replay door starts closed again
     simTime = 0;
     scrubVelocity = 0;
     inspectYawOffset = 0;
@@ -3986,7 +4107,7 @@
       lastReducedFocalKey = '';
     }
 
-    camera.position.set(pose.x, pose.y, pose.z);
+    camera.position.set(pose.x, pose.y, pose.z + doorIntroDolly); // rev(r60) item 2: letter-phase dolly-in (2.5 -> 0; exactly 0 outside the transition)
     // rev(r39): R1 WIDE VIEW — FOV 64 deg while in R1 (t <= 22.6), easing
     // to the tuned 54 deg by gallery-1 (t 25.2) so R2 keeps its framing.
     // The ease happens during the wall transit + backdrop dissolve, when
@@ -4005,7 +4126,11 @@
     }
     camera.lookAt(smoothLookVec);
 
-    const swingAngle = pose.door * 1.50;
+    // rev(r60) item 2: the doors also swing during the letter->door
+    // transition (doorPreSwing, driven by the letter-phase tween) so
+    // the reveal is one continuous motion; pose.door takes over once
+    // the tour runs (t 0-1.6) and stays 1.0 after.
+    const swingAngle = Math.max(pose.door, doorPreSwing) * 1.50;
     pivotLeft.rotation.y = swingAngle; pivotRight.rotation.y = -swingAngle;
     const doorAlpha = smoothstep(5.8, 8.6, pose.z);
     const doorVisible = doorAlpha > 0.01;
@@ -4217,6 +4342,13 @@
       }
     } else if (appState === 'PLAYING') {
       simTime += dt;
+      // rev(r60) item 4: the end sheet fades in DURING the outro rise
+      // (last 1.4s, while the camera still climbs) — not after a dead
+      // stop. finishTourToEndSheet below still ends the tour at 71.9.
+      if (simTime >= TOTAL_DURATION - 1.4 && !endSheetRising) {
+        endSheetRising = true;
+        endSheet.classList.add('rising');
+      }
       if (simTime >= TOTAL_DURATION) finishTourToEndSheet();
     }
     if (Math.abs(scrubVelocity) > 0.02 && touchStartY === null && (appState === 'PLAYING' || appState === 'PAUSED')) {
