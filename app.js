@@ -171,10 +171,13 @@
   // has to WAIT for the scene after the animation finishes.
   // =========================================================================
   // =========================================================================
-  // ENVELOPE GATE (rev r45) — photo-real envelope opening, from the
-  // supplied envelope_opening asset (Canvas 2D, pure function of time;
-  // seal lifts, flap rotates open in 3D, the rose/gold letter slides
-  // out). The letter then becomes a FRAME: the envelope canvas fades
+  // ENVELOPE GATE (rev r53 lace, rev r45 fallback) — the lace envelope
+  // opening, from the supplied envelope_opening_project_lace_animated
+  // asset (Canvas 2D, pure function of time; seal lifts, flap rotates
+  // open in 3D, the letter slides out and grows toward the camera with
+  // the DZ monogram + "THE WEDDING OF / Dina & Zulfan / 14 . 08 . 2027"
+  // drawn in code, over a cream lace + rose backdrop with swaying
+  // flowers). The letter then becomes a FRAME: the envelope canvas fades
   // and a DOM letter-frame (letter_frame.webp — the same rose/gold
   // card with a transparent window) fades in, with the 3D door + bell
   // room visible through the window; the frame zooms in and fades,
@@ -184,20 +187,26 @@
   // smooth, no jank/pop-in. The loader is a thin gold progress line
   // (always there, subtle) + a "Memuat undangan…" line that only shows
   // if the envelope has to WAIT for the scene after the animation.
-  // The envelope art (envelope.webp / envelope_clean.webp /
-  // invitation.jpg) is preloaded here and joins the readiness gate
+  // The envelope art is preloaded here and joins the readiness gate
   // (isSceneReady): the button stays disabled until the scene AND the
-  // envelope art are ready. If an envelope image fails to load, the
-  // canvas stays blank and openEnvelope() skips straight to the door
-  // (graceful — no black quad, no broken envelope).
+  // envelope art are ready. The lace art is envelope.webp /
+  // envelope_clean.webp / invitation.jpg (shared with R45 — the same
+  // files, already in the repo) + the lace-only lace_bg_plate.jpg /
+  // lace_bg_plate_fg.webp / lace_flowers.webp + the lace fonts
+  // (lace_gv.woff2 / lace_cg.woff2, best effort). If a lace-only image
+  // fails to load, the R45 renderer is used instead (its art is already
+  // in the repo); if the shared art fails too, the canvas stays blank
+  // and openEnvelope() skips straight to the door (graceful — no black
+  // quad, no broken envelope).
   // =========================================================================
-  // --- rev(r45): envelope renderer (adapted from the asset's
+  // --- rev(r45): envelope renderer (adapted from the R45 asset's
   // envelope.js — Canvas 2D, draw(t) pure in asset-seconds). Layers
   // back to front: background -> open flap -> interior -> letter ->
-  // front pocket -> flap -> wax seal. ---
+  // front pocket -> flap -> wax seal. Kept as the rev(r53) fallback
+  // when the lace-only assets are not uploaded yet. ---
   const ENV_IMG = {};
-  const ENV_DUR = 8.6; // asset seconds
-  const ENV_SPEED = 1.8; // rev(r45): asset 8.6s -> ~4.8s real
+  const ENV_R45_DUR = 8.6; // asset seconds (R45 fallback renderer)
+  const ENV_R45_SPEED = 1.8; // rev(r45): asset 8.6s -> ~4.8s real
   const ENV_K = 1080 / 941, ENV_CX = 469.5, ENV_HY = 613, ENV_BY = 1243, ENV_TIPY = 1026.5, ENV_PX = 470, ENV_PY = 900, ENV_F = 2600;
   const ENV_FLAP = [[102, 613], [837, 613], [837, 651], [ENV_CX, ENV_TIPY], [102, 651]];
   const ENV_POCK = [[103, 646], [ENV_CX, ENV_TIPY], [836, 646], [836, ENV_BY], [103, ENV_BY]];
@@ -265,7 +274,7 @@
     const p = envEase(envSeg(t, 4.9, 7.7)), p0 = envEase(envSeg(t, 3.6, 4.6));
     const yb = 1186 - 24 * p0 - 292 * p, s = .434 + .212 * p, tilt = (5.5 * Math.sin(Math.PI * envSeg(t, 4.9, 7.7)) + 1.0 * p) * Math.PI / 180;
     const rz = (.5 * Math.sin(Math.PI * 2 * envSeg(t, 4.9, 7.7)) * (1 - p * .6)) * Math.PI / 180, dx = 3.5 * Math.sin(Math.PI * 2 * envSeg(t, 4.9, 7.7) * .8);
-    const ty = -80 + 270 * envEase(envSeg(t, 4.7, 8.1)), cam = 1.025 - .025 * envEase(t / ENV_DUR);
+    const ty = -80 + 270 * envEase(envSeg(t, 4.7, 8.1)), cam = 1.025 - .025 * envEase(t / ENV_R45_DUR);
     c.fillStyle = '#1c0003'; c.fillRect(0, 0, 1080, 1920);
     const bg = c.createRadialGradient(540, 980, 60, 540, 980, 1250); bg.addColorStop(0, '#46060f'); bg.addColorStop(1, '#18000300'); c.fillStyle = bg; c.fillRect(0, 0, 1080, 1920);
     c.save(); c.translate(540, 1000 + ty * 0); c.scale(cam, cam); c.translate(-540, -1000 + ty); c.scale(ENV_K, ENV_K);
@@ -288,6 +297,165 @@
     c.restore();
     const vg = c.createRadialGradient(540, 960, 600, 540, 960, 1250); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,0,1,.55)'); c.fillStyle = vg; c.fillRect(0, 0, 1080, 1920);
   }
+  // --- rev(r53): LACE envelope renderer (adapted from the supplied
+  // envelope_opening_project_lace_animated asset's envelope.js — Canvas
+  // 2D, draw(t) pure in asset-seconds). Sequence (11.6s): sealed
+  // burgundy envelope on a cream lace + rose backdrop -> seal lifts
+  // -> flap rotates open in 3D -> the letter slides out -> the letter
+  // grows toward the camera while the envelope sinks behind the silk
+  // foreground -> the DZ monogram fades in, then the names/date
+  // ("THE WEDDING OF / Dina & Zulfan / 14 . 08 . 2027", drawn in code
+  // with Great Vibes + Cormorant Garamond) fade in. The flowers keep
+  // swaying (mesh-warp, pure function of real time tf). The text is
+  // drawn in code — NOT baked into the image — so the template names never
+  // appear. The R45 renderer (envDraw, above) is kept as the fallback
+  // if the lace-only assets (bg_plate / flowers) are not uploaded yet.
+  // ---
+  const ENV_LACE_IMG = {};
+  const ENV_LACE_DUR = 11.6; // asset seconds
+  const ENV_LACE_SPEED = 1.6; // rev(r53): asset 11.6s -> ~7.3s real (+2.2s letter-frame = ~9.5s tap->door)
+  const ENV_LACE_CFG = { intro: 'THE WEDDING OF', a: 'Dina', b: 'Zulfan', date: '14 . 08 . 2027', mono: 'D  Z' };
+  function envFlapGeomLace(th) {
+    const c = Math.cos(th), s = Math.sin(th);
+    const pr = d => { const z = d * s, q = ENV_F / (ENV_F - z); return { y: ENV_PY + (ENV_HY + d * c - ENV_PY) * q, q, z, yy: ENV_HY + d * c }; };
+    return { pts: ENV_FLAP.map(([x, y]) => { const p = pr(y - ENV_HY); return [ENV_PX + (x - ENV_PX) * p.q, p.y]; }), pr };
+  }
+  function envDrawFlapLace(c, th) {
+    const g = envFlapGeomLace(th), D = ENV_TIPY - ENV_HY;
+    c.save(); envPoly(c, g.pts); c.clip();
+    if (th < Math.PI / 2) {
+      const N = 64;
+      for (let i = 0; i < N; i++) {
+        const d0 = D * i / N, d1 = D * (i + 1) / N, a = g.pr(d0), b = g.pr(d1), q = (a.q + b.q) / 2;
+        c.drawImage(ENV_LACE_IMG.clean, 0, ENV_HY + d0, 941, d1 - d0 + .6, ENV_PX - ENV_PX * q, a.y, 941 * q, Math.max(.1, b.y - a.y) + .7);
+      }
+      c.fillStyle = envRgba(.30 * Math.sin(th)); c.fillRect(0, 0, 941, 1672);
+    } else {
+      const h = g.pr(0).y, t = g.pr(D).y, gr = c.createLinearGradient(0, h, 0, t), k = Math.min(1, (th - Math.PI / 2) / 1.2);
+      gr.addColorStop(0, `rgb(${40 + 10 * k},4,10)`); gr.addColorStop(.55, `rgb(${70 + 22 * k},9,20)`); gr.addColorStop(1, `rgb(${88 + 26 * k},13,26)`);
+      c.fillStyle = gr; c.fillRect(0, 0, 941, 1672);
+      const sh = c.createLinearGradient(0, 0, 941, 0); sh.addColorStop(0, 'rgba(255,170,170,.07)'); sh.addColorStop(.5, 'rgba(255,170,170,0)'); sh.addColorStop(1, 'rgba(0,0,0,.18)');
+      c.fillStyle = sh; c.fillRect(0, 0, 941, 1672);
+    }
+    c.restore();
+    if (th >= Math.PI / 2) { c.save(); envPoly(c, g.pts); c.strokeStyle = 'rgba(255,150,150,.28)'; c.lineWidth = 1.4; c.stroke(); c.restore(); }
+  }
+  function envFlapShadowLace(c, th) {
+    if (th <= .02) return; const s = Math.sin(th), co = Math.cos(th);
+    const pts = ENV_FLAP.map(([x, y]) => { const d = y - ENV_HY, z = d * s; return [x + z * .35, ENV_HY + d * co + z * .55]; });
+    c.save(); c.beginPath(); c.rect(103, ENV_HY, 733, ENV_BY - ENV_HY); c.clip(); c.filter = 'blur(16px)';
+    envPoly(c, pts); c.fillStyle = envRgba(.5 * Math.min(1, th * 2.5) * (1 - envSeg(th, 1.5, 2.4))); c.fill(); c.restore();
+  }
+  function envMonogramLace(c) {
+    c.save(); c.translate(337.5, 610); c.strokeStyle = '#b08a52'; c.lineWidth = 2.2;
+    c.beginPath(); c.ellipse(0, 0, 92, 122, 0, 0, 7); c.stroke(); c.lineWidth = 1; c.beginPath(); c.ellipse(0, 0, 100, 131, 0, 0, 7); c.stroke();
+    c.fillStyle = '#7a1226'; c.font = '600 64px CG'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '4px'; c.fillText(ENV_LACE_CFG.mono, 2, 4); c.restore();
+  }
+  function envNamesLace(c, a) {
+    c.save(); c.globalAlpha = a; c.translate(337.5, 0); c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#8a6a3a'; c.font = '600 25px CG'; c.letterSpacing = '9px'; c.fillText(ENV_LACE_CFG.intro, 4, 470);
+    c.fillStyle = '#7a1226'; c.font = '112px GV'; c.letterSpacing = '0px'; c.fillText(ENV_LACE_CFG.a, 0, 575);
+    c.fillStyle = '#b08a52'; c.font = '64px GV'; c.fillText('&', 0, 655);
+    c.fillStyle = '#7a1226'; c.font = '112px GV'; c.fillText(ENV_LACE_CFG.b, 0, 745);
+    if (ENV_LACE_CFG.date) { c.fillStyle = '#8a6a3a'; c.font = '600 28px CG'; c.letterSpacing = '8px'; c.fillText(ENV_LACE_CFG.date, 4, 845); }
+    c.restore();
+  }
+  // Draws the sheet centred at (0,0) of the current transform; unit = canvas units, s = scale per native pixel.
+  function envDrawLetterLace(c, cx, cy, s, tilt, rz, shadowK, dim, ao, mono, txt) {
+    const w = 675 * s, h = 1200 * s, N = 110, ph = 1200 / N;
+    c.save(); c.translate(cx, cy); c.rotate(rz); c.filter = `blur(${16 + 14 * shadowK}px)`; c.fillStyle = envRgba(.45 + .1 * shadowK);
+    const o = (5 + 16 * shadowK) * Math.max(.6, s * 1.6); c.fillRect(-w / 2 + o * .6, -h / 2 + o, w, h); c.restore();
+    c.save(); c.translate(cx, cy); c.rotate(rz);
+    const LF = 2200 * Math.max(1, s * 1.2), sn = Math.sin(tilt), cs = Math.cos(tilt);
+    for (let i = 0; i < N; i++) {
+      const v0 = i / N - .5, v1 = (i + 1) / N - .5;
+      const P = v => { const z = -v * h * sn, q = LF / (LF - z); return { y: v * h * cs * q, q }; }; const a = P(v0), b = P(v1), q = (a.q + b.q) / 2;
+      c.drawImage(ENV_LACE_IMG.art, 0, i * ph, 675, ph + .6, -w * q / 2, a.y, w * q, b.y - a.y + .8);
+    }
+    c.save(); c.translate(-w / 2, -h / 2); c.scale(s, s); if (mono > 0) { c.globalAlpha = mono; envMonogramLace(c); } if (txt > 0) envNamesLace(c, txt); c.restore();
+    const gl = c.createLinearGradient(0, -h / 2, 0, h / 2); gl.addColorStop(0, `rgba(255,248,235,${.08 + .5 * Math.abs(sn)})`); gl.addColorStop(.5, 'rgba(255,248,235,0)'); gl.addColorStop(1, 'rgba(40,0,8,.10)');
+    c.fillStyle = gl; c.fillRect(-w / 2, -h / 2, w, h); c.fillStyle = envRgba(dim); c.fillRect(-w / 2, -h / 2, w, h);
+    c.strokeStyle = 'rgba(255,252,240,.35)'; c.lineWidth = 1.2; c.strokeRect(-w / 2, -h / 2, w, h); c.restore();
+    if (ao) {
+      c.save(); c.translate(cx, cy); c.rotate(rz); c.beginPath(); c.rect(-w / 2, -h / 2, w, h); c.clip();
+      c.rotate(-rz); c.translate(-cx, -cy); c.filter = 'blur(11px)'; envPoly(c, ENV_POCK); c.fillStyle = envRgba(.62); c.fill(); c.restore();
+    }
+  }
+  // ---- rev(r53): animated background flowers — mesh-warp of the lace
+  // flowers.png, pure function of time (tf = real seconds, so the sway
+  // runs at real-time speed even when the sequence is sped up). ----
+  const ENV_LACE_FS = 24, ENV_LACE_GW = 45, ENV_LACE_GH = 80, ENV_LACE_SX = 736 / 1080, ENV_LACE_SY = 1308 / 1920;
+  const ENV_LACE_FC = ["111111111111110111111111111111111111111111111", "111111100011000110111111111111111111111111111", "111111000001000000011011111111111111111111111", "110000000000000000000001111111111111111111111", "110000000000000000000000001111111111111111111", "000000000000000000000000000111111111111111111", "000000000000000000000000000111111111111111111", "000000000000000000000000000111111111111111111", "000000000000000000000000000011111111111111111", "000000000000000000000000000111111111111111111", "000000000000000000000000000111111111111111111", "000000000000000000000000000111111111111111111", "000000000000000000000000000001111111111111111", "000000000000000000000000000000000111111111111", "000000000000000000000000000000000111111111111", "000000000000000000000000000000000111111111111", "000000000000000000000000000000000011111111111", "000000000000000000000000000000000011111111111", "000000000000000000000000000000000011110111111", "000000000000000000000000000000000000000011111", "000000000000000000000000000000000000001111111", "000000000000000000000000000000000000001111111", "000000000000000000000000000000000000001111111", "000000000000000000000000000000000000000000111", "000000000000000000000000000000000000000001111", "000000000000000000000000000000000000000001111", "000000000000000000000000000000000000000001111", "000000000000000000000000000000000000000001111", "000000000000000000000000000000000000000001111", "000000000000000000000000000000000000000001111", "000000000000000000000000000000000000000000011", "000000000000000000000000000000000000000000011", "000000000000000000000000000000000000000000001", "000000000000000000000000000000000000000000001", "000000000000000000000000000000000000000000001", "000000000000000000000000000000000000000000001", "000000000000000000000000000000000000000000001", "100000000000000000000000000000000000000000111", "110000000000000000000000000000000000000001111", "111000000000000000000000000000000000000000111", "111000000000000000000000000000000000000000001", "110000000000000000000000000000000000000000001", "100000000000000000000000000000000000000000000", "000000000000000000000000000000000000000000001", "100000000000000000000000000000000000000000111", "100000000000000000000000000000000000000000111", "111100000000000000000000000000000000000000111", "111100000000000000000000000000000000000000111", "111100000000000000000000000000000000000000011", "100000000000000000000000000000000000000000000", "110000000000000000000000000000000000000000000", "110000000000000000000000000000000000000000000", "110000000000000000000000000000000000000000000", "110000000000000000000000000000000000000000000", "110000000000000000000000000000000000000000000", "111000000000000000000000000000000000000000000", "111110000000000000000000000000000000000000000", "111111000000000000000000000000000000000000000", "111111000000000000000000000000000000000000000", "111110000000000000000000000000000000000000000", "111111000000000000000000000000000000000000000", "111111000000000000000000000000000000000000000", "111110000000000000000000000000000000000000000", "111110000000000000000000000000000000000000000", "111111111100000000000000000000000000000000000", "111111111100000000000000000000000000000000000", "111111111111111000000000000000000000000000000", "111111100111111000000000000000000000000000000", "111111111111111000000000000000000000000000000", "111111111111111000000000000000000000000000000", "111111111111111000000000000000000000000000000", "111111111111111000000000000000000000000000000", "111111111111111110000000000000000000000000000", "111111111111111110000000000000000000000000110", "111111111111111110000000000000000000000000110", "111111111111111111111000000000000000001111111", "111111111111111111111110100000001100001111111", "111111111111111111111111110111001111111111111", "111111111111111111111111101111111111111111111", "111111111111111111111111111111111111111111111"];
+  const envSstLace = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  function envFdispLace(x, y, t) {
+    const e = Math.min(x, 1080 - x, y, 1920 - y), w1 = envSstLace(e / 340), w2 = envSstLace(e / 140), w3 = envSstLace(e / 60), p = x * .006 + y * .004, k = 6.2832;
+    return [12 * w1 * Math.sin(k * t / 4.6 + p) + 4.5 * w2 * Math.sin(k * t / 2.1 + p * 2.3) + 1.5 * w3 * Math.sin(k * t / 1.3 + p * 4),
+      7 * w1 * Math.sin(k * t / 3.7 + p + 1.3) + 3 * w2 * Math.sin(k * t / 1.9 + p * 2 + .8)];
+  }
+  function envFtriLace(c, im, s0, s1, s2, d0, d1, d2, bx, by) {
+    const det = (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]);
+    const a = ((d1[0] - d0[0]) * (s2[1] - s0[1]) - (d2[0] - d0[0]) * (s1[1] - s0[1])) / det,
+      b = ((d1[1] - d0[1]) * (s2[1] - s0[1]) - (d2[1] - d0[1]) * (s1[1] - s0[1])) / det,
+      cc = ((d2[0] - d0[0]) * (s1[0] - s0[0]) - (d1[0] - d0[0]) * (s2[0] - s0[0])) / det,
+      d = ((d2[1] - d0[1]) * (s1[0] - s0[0]) - (d1[1] - d0[1]) * (s2[0] - s0[0])) / det,
+      e = d0[0] - a * s0[0] - cc * s0[1], f = d0[1] - b * s0[0] - d * s0[1];
+    const gx = (d0[0] + d1[0] + d2[0]) / 3, gy = (d0[1] + d1[1] + d2[1]) / 3, g = 1.07;
+    c.save(); c.beginPath(); c.moveTo(gx + (d0[0] - gx) * g, gy + (d0[1] - gy) * g); c.lineTo(gx + (d1[0] - gx) * g, gy + (d1[1] - gy) * g); c.lineTo(gx + (d2[0] - gx) * g, gy + (d2[1] - gy) * g); c.closePath(); c.clip();
+    c.transform(a, b, cc, d, e, f);
+    const x0 = Math.max(0, bx - 3), y0 = Math.max(0, by - 3), x1 = Math.min(1080, bx + ENV_LACE_FS + 3), y1 = Math.min(1920, by + ENV_LACE_FS + 3);
+    c.drawImage(im, x0 * ENV_LACE_SX, y0 * ENV_LACE_SY, (x1 - x0) * ENV_LACE_SX, (y1 - y0) * ENV_LACE_SY, x0, y0, x1 - x0, y1 - y0); c.restore();
+  }
+  function envDrawFlowersLace(c, t) {
+    const im = ENV_LACE_IMG.flw; if (!im) return; const W = ENV_LACE_GW + 1, V = [];
+    for (let j = 0; j <= ENV_LACE_GH; j++) for (let i = 0; i <= ENV_LACE_GW; i++) { const x = i * ENV_LACE_FS, y = j * ENV_LACE_FS, d = envFdispLace(x, y, t); V.push([x + d[0], y + d[1]]); }
+    for (let j = 0; j < ENV_LACE_GH; j++) {
+      const row = ENV_LACE_FC[j]; for (let i = 0; i < ENV_LACE_GW; i++) {
+        if (row[i] !== '1') continue;
+        const x0 = i * ENV_LACE_FS, y0 = j * ENV_LACE_FS, x1 = x0 + ENV_LACE_FS, y1 = y0 + ENV_LACE_FS, A = V[j * W + i], B = V[j * W + i + 1], C = V[(j + 1) * W + i + 1], D = V[(j + 1) * W + i];
+        envFtriLace(c, im, [x0, y0], [x1, y0], [x1, y1], A, B, C, x0, y0); envFtriLace(c, im, [x0, y0], [x1, y1], [x0, y1], A, C, D, x0, y0);
+      }
+    }
+  }
+  function envDrawLace(t, cv, tf) {
+    if (!cv) return; const c = cv.getContext('2d'); if (!c) return; c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'none';
+    if (!ENV_LACE_IMG.env || !ENV_LACE_IMG.clean || !ENV_LACE_IMG.art || !ENV_LACE_IMG.drp || !ENV_LACE_IMG.drf || !ENV_LACE_IMG.flw) return;
+    if (tf === undefined) tf = t;
+    const TB = 5.4; // moment the sheet leaves the pocket and comes toward camera
+    const th = (170 * envEase(envSeg(t, 1.7, 3.7)) + (t > 3.7 ? 1.6 * Math.exp(-(t - 3.7) * 5) * Math.sin((t - 3.7) * 13) : 0)) * Math.PI / 180;
+    const u1 = envEase(envSeg(t, .8, 1.4)), u2 = envEase(envSeg(t, 1.4, 2.4)), lift = u1 * (1 - u2);
+    const pA = envEase(envSeg(t, 3.9, TB)), p0 = envEase(envSeg(t, 3.3, 4.0)), q = envEase(envSeg(t, TB, 8.0));
+    const sink = 880 * envEase(envSeg(t, TB + .1, 8.4)), gs = 1.035 - .035 * envEase(envSeg(t, 0, TB)), ty0 = -60;
+    const mono = envSeg(t, 5.0, 6.2) * (1 - envSeg(t, 8.0, 8.8)), txt = envEase(envSeg(t, 8.8, 10.2)), dimA = .78 * (1 - envEase(envSeg(th, .35, 1.5)));
+    c.drawImage(ENV_LACE_IMG.drp, 0, 0, 1080, 1920); // cream lace + rose backdrop
+    // ---- envelope group (rests, then sinks) ----
+    c.save(); c.translate(540, 960); c.scale(gs, gs); c.translate(-540, -960 + ty0 + sink * ENV_K); c.scale(ENV_K, ENV_K);
+    c.save(); c.filter = 'blur(26px)'; c.fillStyle = envRgba(.65); c.fillRect(110, ENV_HY + 22, 735, ENV_BY - ENV_HY + 4); c.restore();
+    if (th >= Math.PI / 2) envDrawFlapLace(c, th);
+    c.save(); c.beginPath(); c.rect(102, ENV_HY, 735, ENV_BY - ENV_HY); c.clip();
+    const ig = c.createLinearGradient(0, ENV_HY, 0, ENV_BY); ig.addColorStop(0, '#2a0208'); ig.addColorStop(.5, '#430812'); ig.addColorStop(1, '#34050d'); c.fillStyle = ig; c.fillRect(102, ENV_HY, 735, ENV_BY - ENV_HY);
+    const top = c.createLinearGradient(0, ENV_HY, 0, ENV_HY + 170); top.addColorStop(0, envRgba(.55 * Math.min(1, th * 3))); top.addColorStop(1, envRgba(0)); c.fillStyle = top; c.fillRect(102, ENV_HY, 735, 170); c.restore();
+    c.fillStyle = 'rgba(150,34,46,.55)'; c.fillRect(102, ENV_HY - 1, 735, 2.2);
+    if (t < TB) { // stage A: sheet still between interior and front pocket
+      const s = .40 + .05 * pA, yb = 1162 - 24 * p0 * 0 - 362 * pA - 24 * p0 + 24 * p0 * 0 + 0, tilt = 5.5 * Math.sin(Math.PI * pA) * Math.PI / 180;
+      const yB = 1186 - 24 * p0 - (1162 - 800) * pA;
+      envDrawLetterLace(c, ENV_CX + 3.5 * Math.sin(Math.PI * 2 * pA), yB - 600 * s, s, tilt, .5 * Math.sin(Math.PI * 2 * pA) * Math.PI / 180, pA * .5, dimA, true, mono, 0);
+    }
+    c.save(); envPoly(c, ENV_POCK); c.clip(); c.drawImage(ENV_LACE_IMG.clean, 0, 0); c.restore();
+    envFlapShadowLace(c, th); if (th < Math.PI / 2) envDrawFlapLace(c, th);
+    const sc = 1 + .05 * lift, rot = (-1.6 * lift + .9 * Math.sin(Math.PI * 3 * envSeg(t, .9, 2.1)) * lift - .45 * u2) * Math.PI / 180;
+    c.save(); c.translate(ENV_SEAL.x, ENV_SEAL.y); c.rotate(rot); c.scale(sc, sc); c.translate(-ENV_SEAL.x, -ENV_SEAL.y - 5 * lift);
+    c.save(); c.filter = 'blur(7px)'; c.fillStyle = envRgba(.5 * lift); c.beginPath(); c.ellipse(ENV_SEAL.x + 4, ENV_SEAL.y + 10 + 8 * lift, ENV_SEAL.rx, ENV_SEAL.ry, 0, 0, 7); c.fill(); c.restore();
+    c.beginPath(); c.ellipse(ENV_SEAL.x, ENV_SEAL.y, ENV_SEAL.rx + 1, ENV_SEAL.ry + 1, 0, 0, 7); c.clip(); c.drawImage(ENV_LACE_IMG.env, 0, 0); c.restore();
+    c.restore();
+    // ---- foreground drapery: the envelope sinks behind it ----
+    c.drawImage(ENV_LACE_IMG.drf, 0, 1017 * 1920 / 1308, 1080, 291 * 1920 / 1308); envDrawFlowersLace(c, tf);
+    // ---- stage B: sheet in front, growing toward camera ----
+    if (t >= TB) {
+      const s0 = .45 * ENV_K, s1 = 1.13, s = s0 + (s1 - s0) * q, cy = (800 - 270) * ENV_K + ty0 + ((830) - ((800 - 270) * ENV_K + ty0)) * q;
+      envDrawLetterLace(c, ENV_CX * ENV_K + (540 - ENV_CX * ENV_K) * q, cy, s, 0, 0, .5 + .5 * q, 0, false, mono, txt);
+    }
+    const vg = c.createRadialGradient(540, 960, 620, 540, 960, 1300); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(60,10,15,.14)'); c.fillStyle = vg; c.fillRect(0, 0, 1080, 1920);
+  }
   // --- rev(r45): envelope art preload + readiness. The art joins the
   // loader gate (isSceneReady): the button stays disabled until the
   // scene AND the envelope art are ready. A failed image still settles
@@ -296,17 +464,47 @@
   // straight to the door (graceful fallback). ---
   let envAssetsOk = false;
   let envAssetsSettled = false;
+  let envUseLace = false; // rev(r53): true when the lace-only assets loaded (lace renderer); false = R45 fallback renderer
   (function loadEnvAssets() {
-    const urls = { clean: 'assets/envelope_clean.webp', env: 'assets/envelope.webp', art: 'assets/invitation.jpg' };
-    Promise.all(Object.entries(urls).map(([k, src]) => new Promise(res => {
+    // Shared art (identical files for both renderers — loaded once, stored
+    // in both image stores): the envelope photos + the invitation card.
+    const shared = { clean: 'assets/envelope_clean.webp', env: 'assets/envelope.webp', art: 'assets/invitation.jpg' };
+    // Lace-only art (new in r53): the cream lace + rose backdrop, its
+    // foreground edge, and the swaying flowers layer.
+    const laceOnly = { drp: 'assets/lace_bg_plate.jpg', drf: 'assets/lace_bg_plate_fg.webp', flw: 'assets/lace_flowers.webp' };
+    const loadImg = (src, store, k) => new Promise(res => {
       const img = new Image();
-      img.onload = () => { ENV_IMG[k] = img; res(true); };
+      img.onload = () => { store[k] = img; res(true); };
       img.onerror = () => res(false);
       img.src = src;
-    }))).then(results => {
-      envAssetsOk = results.every(Boolean);
+    });
+    // Lace fonts (Great Vibes + Cormorant Garamond, for the monogram /
+    // names drawn in code) — best effort: a failed font falls back to a
+    // serif face and never blocks the door.
+    const loadFont = (name, src) => new Promise(res => {
+      try {
+        const ff = new FontFace(name, `url(${src})`);
+        ff.load().then(f => { document.fonts.add(f); res(true); }).catch(() => res(false));
+      } catch (e) { res(false); }
+    });
+    const fontP = Promise.all([
+      loadFont('GV', 'assets/lace_gv.woff2'),
+      loadFont('CG', 'assets/lace_cg.woff2'),
+    ]);
+    const imgP = Promise.all([
+      ...Object.entries(shared).map(([k, src]) => loadImg(src, ENV_IMG, k).then(ok => { if (ok) ENV_LACE_IMG[k] = ENV_IMG[k]; return ok; })),
+      ...Object.entries(laceOnly).map(([k, src]) => loadImg(src, ENV_LACE_IMG, k)),
+    ]);
+    Promise.all([imgP, fontP]).then(([imgResults]) => {
+      const sharedOk = imgResults.slice(0, 3).every(Boolean);
+      const laceOk = imgResults.slice(3).every(Boolean);
+      envUseLace = sharedOk && laceOk;
+      envAssetsOk = sharedOk;
       envAssetsSettled = true;
-      if (envAssetsOk && envCanvas) envDraw(0, envCanvas); // sealed still while loading
+      if (envAssetsOk && envCanvas) { // sealed still while loading
+        if (envUseLace) envDrawLace(0, envCanvas, 0);
+        else envDraw(0, envCanvas);
+      }
       updateEnvOpenState();
     });
   })();
@@ -407,12 +605,17 @@
   }
   function playEnvCanvas() {
     const t0 = performance.now();
+    // rev(r53): the active renderer decides the duration/speed — lace
+    // 11.6s at 1.6x (~7.3s real) or R45 8.6s at 1.8x (~4.8s real).
+    const DUR = envUseLace ? ENV_LACE_DUR : ENV_R45_DUR;
+    const SPEED = envUseLace ? ENV_LACE_SPEED : ENV_R45_SPEED;
     const step = now => {
       if (appState !== 'ENVELOPE') return; // user skipped — stop the loop
       const realT = (now - t0) / 1000;
-      const assetT = Math.min(realT * ENV_SPEED, ENV_DUR);
-      envDraw(assetT, envCanvas);
-      if (assetT < ENV_DUR) requestAnimationFrame(step);
+      const assetT = Math.min(realT * SPEED, DUR);
+      if (envUseLace) envDrawLace(assetT, envCanvas, realT); // tf = real time: the flowers sway at real-time speed
+      else envDraw(assetT, envCanvas);
+      if (assetT < DUR) requestAnimationFrame(step);
       else envCrossfadeToLetter();
     };
     requestAnimationFrame(step);
