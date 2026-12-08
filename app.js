@@ -1752,42 +1752,130 @@
     for (const m of galleryFrameMeshes) { m.material.map = goldFrameTex; m.material.needsUpdate = true; }
   });
 
-  // rev(r55): DARK HERITAGE GALLERY ornaments — the photorealistic GPT
-  // ornaments (user-approved 8 Dec ~14:54, concept ACC). 2 are placed
-  // here (picture light, panel corner); the sconce and the rococo crest
-  // are optimised in r55/ but NOT placed (see NO SCONCE / NO CREST below).
-  // Optimised in r55/optimize_r55.py: 2048 PNG -> cropped to the alpha>0
+  // rev(r57) item 1: DARK HERITAGE GALLERY ornaments MOVE OFF THE FRAMES
+  // ONTO THE WALLS. The user corrected R55 (8 Dec ~18:20): the picture
+  // light + corners sitting ON the frames was wrong — the ornaments
+  // belong on the WALL so the room stops looking empty. The R55 frame
+  // children (picLight, cornerR, cornerL) are DELETED below.
+  // The photorealistic GPT ornaments (user-approved 8 Dec ~14:54) are
+  // optimised in r55/optimize_r55.py: 2048 PNG -> cropped to the alpha>0
   // content bbox (+12px pad), long side 1024, WebP q92 (4 files 6.90MB
-  // -> 0.46MB, -93.3%; the 2 placed files total 0.20MB).
-  // The WebPs are CROPPED, so each plane's aspect == its image aspect
-  // (picture light 3.141, corner 0.965, crest 3.057) — no UV crop is
-  // needed in code. (The r55-plan.md note "size planes by bbox aspect"
-  // against the full-square WebPs would have stretched the wide
-  // ornaments x3.3; the crop fixes that.)
-  // Picture light source is the CORRECT v2 PNG (r2_picture_light-4141bd7b.png,
-  // mount/bar centering offset 0.0px). The v1 PNG (off-center 24px) and
-  // the JPG (checkerboard baked in) are NOT used.
+  // -> 0.46MB, -93.3%). The WebPs are CROPPED, so each plane's aspect ==
+  // its image aspect (picture light 3.141, sconce 1.102, crest 3.057) —
+  // no UV crop is needed in code. Picture light source is the CORRECT
+  // v2 PNG (r2_picture_light-4141bd7b.png, mount/bar centering offset
+  // 0.0px). The v1 PNG (off-center 24px) and the JPG (checkerboard
+  // baked in) are NOT used.
+  // WHERE THE WALLS ARE (measured, not assumed): the R2 side walls are
+  // the m2WallLeft/Right planes at x +/-6.3 (52.0x12.0, centre y 2.0,
+  // z -41.0) — NOT right behind the frames at x +/-3.55 (the frames
+  // hang freestanding in the corridor, 2.75 in front of the wall). The
+  // ornaments sit 0.05 in front of the wall (x +/-6.25) so no
+  // z-fighting, rotY +/-PI/2 facing the corridor.
+  // WHERE THEY CAN BE SEEN (projector r57/project_r57.py, 390x844,
+  // FOV 54, half-FOV 13.25deg — verified against the R55 renders):
+  // in portrait each dwell camera sees ONLY its own side wall, and the
+  // frame occludes the wall behind it up to a sightline that rises with
+  // distance behind the frame — so a wall ornament in a bay is visible
+  // ONLY high on the wall (y >= ~3.5, above the frame-top sightline),
+  // in the band y 3.5-5.0. Anything at eye level (sconce at y 1.6) is
+  // 100% occluded by the frame; the entry bay (z -18..-20) is never in
+  // frame at any dwell. One motif per bay, in that band:
+  //   gal1 (left gap z -24): rococo crest 2.6x0.83 @ y 3.9 — all 4
+  //     corners project in-frame at the gal1 dwell (screen x 53-184,
+  //     y 37-176), clear of the frame top.
+  //   gal2 (right gap z -27): picture light 3.2x0.80 @ y 3.9 —
+  //     widened from 2.0 to compensate the ~0.39x glancing-angle
+  //     foreshortening of the wall (sin ~23deg); all corners in-frame
+  //     at the gal2 dwell (x 194-357, y 27-180). At y 3.6 its far-bottom
+  //     corner still tucks behind the frame top; y 3.9 clears it.
+  //   gal3 (left bay z -29): sconce 1.5x1.36 @ y 3.9 — a tall ornament
+  //     cannot fit the wedge whole (its top would leave the frame or
+  //     its far-bottom corner clips); at this spot only the lower-far
+  //     corner tucks ~0.1 behind the frame-3 top edge, a clean
+  //     perspective overlap (the wall IS behind the frame), verified
+  //     in the render.
+  //   gal4 (right bay z -33): picture light 3.2x0.80 @ y 3.9 (same as
+  //     gal2).
+  // Each rides its gallery's own fade (same group/anchor/timeEnv/
+  // distOutFar 2.2 as its frame) so it fades WITH the photo — no
+  // pop-in, no lingering into the next dwell.
+  // rev(r57) item 1: CORNER RETRY (user asked 8 Dec ~19:31 — the corner
+  // IS used after all). A PAIR still cannot frame a bay in portrait:
+  // the near corner falls off the top edge (top arm at screen y -57)
+  // and the far corner lands on the 3.2-wide picture light (x 170-204
+  // vs the light's 194-357); the finale panel corners leave the frame
+  // by the dwell (visible t66-67 only) and the arch top arms are cut
+  // by the top edge and would hang over the arch hole. But a SINGLE
+  // corner at the FAR end of a bay, high on the wall (y 4.4, elbow at
+  // the deep-top), clears its bay's motif — projector r57/project_r57b.py
+  // (390x844, FOV 54), verified in renders: gal1 far end (z -26.2)
+  // sits 12px right of the crest, gal3 far end (z -31.2) 41px right of
+  // the sconce, and one on the right wall at z -30.5 rides gal2's fade
+  // and reads from the gal2 dwell 46px clear of the light (its side-arm
+  // tip tucks behind gal2's frame — a clean perspective overlap, same
+  // as the R57 sconce). The right bays' far ends stay corner-free: the
+  // wide light leaves no room above it. Corner texture:
+  // r2_orn_panel_corner.webp (optimised in r55/, already in assets/).
+  // rev(r57): the sconce + crest textures are loaded HERE a second time
+  // (ornWallSconceTex / ornWallCrestTex) although the finale section
+  // already loads the same files (ornSconceTex / ornCrestTex): the two
+  // sections stay independent (no cross-section coupling, same pattern
+  // as R55) and the browser cache makes the second load ~free; the
+  // cost is one extra GPU texture each. The three ornaments are all
+  // left-right SYMMETRIC, so the left wall's mirrored UV (u runs -z)
+  // vs the right wall's (u runs +z) does not matter.
   // Graceful fallback (same pattern as the R49 gold frame): each ornament
   // mesh starts on a blank transparent texture and swaps to the real one
   // on load — if a file is not uploaded yet, that ornament simply does
-  // not appear (no black quad, no broken frame); the tour stays R54.
-  // rev(r55): NO SCONCE in R2 (deliberate). The 2-arm sconce
-  // (r2_orn_sconce.webp, optimised in r55/) is NOT placed on the R2
-  // walls: in portrait (half-FOV ~13.25deg) the side walls beside the
-  // gallery frames are out of frame at every dwell, and the wall area
-  // directly behind each frame is occluded by the frame itself from the
-  // diagonal dwell camera (verified in the headless renders: the gold at
-  // the frame edges is the frame border, no sconce pixels). A wall
-  // sconce has no visible home in R2 in portrait — rev(r56) item 6
-  // places the pair at the FINALE instead (flanking the couple card,
-  // see the finale section); do NOT upload it for R2.
+  // not appear (no black quad, no broken frame); the tour stays R56.
   const ornBlankTex = makeCanvasTex(2, 2, (ctx, w, h) => { ctx.clearRect(0, 0, w, h); });
-  const ornLightMeshes = [], ornCornerMeshes = [];
+  const ornLightMeshes = [], ornWallSconceMeshes = [], ornWallCrestMeshes = [];
   const ornLightTex = loadTex('assets/r2_orn_picture_light.webp', () => {
     for (const m of ornLightMeshes) { m.material.map = ornLightTex; m.material.needsUpdate = true; }
   });
+  const ornWallSconceTex = loadTex('assets/r2_orn_sconce.webp', () => {
+    for (const m of ornWallSconceMeshes) { m.material.map = ornWallSconceTex; m.material.needsUpdate = true; }
+  });
+  const ornWallCrestTex = loadTex('assets/r2_orn_rococo_crest.webp', () => {
+    for (const m of ornWallCrestMeshes) { m.material.map = ornWallCrestTex; m.material.needsUpdate = true; }
+  });
+  // rev(r57) item 1: one wall motif per gallery bay (see the note
+  // above for the projector numbers). Index-aligned with
+  // GALLERY_FRAMES / GAL_ENVS so wallOrnMeshes[i] rides gal i's fade.
+  const WALL_ORNAMENTS = [
+    { tex: 'crest',  w: 2.6, h: 0.83, x: -6.25, y: 3.9, z: -24.0, rotY:  Math.PI / 2 },
+    { tex: 'light',  w: 3.2, h: 0.80, x:  6.25, y: 3.9, z: -27.0, rotY: -Math.PI / 2 },
+    { tex: 'sconce', w: 1.5, h: 1.36, x: -6.25, y: 3.9, z: -29.0, rotY:  Math.PI / 2 },
+    { tex: 'light',  w: 3.2, h: 0.80, x:  6.25, y: 3.9, z: -33.0, rotY: -Math.PI / 2 },
+  ];
+  const wallOrnMeshes = WALL_ORNAMENTS.map(o => {
+    const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
+    (o.tex === 'light' ? ornLightMeshes : o.tex === 'sconce' ? ornWallSconceMeshes : ornWallCrestMeshes).push(m);
+    return m;
+  });
+  // rev(r57) item 1: corner texture (r2_orn_panel_corner.webp, 124034 B,
+  // already in assets/ since R55) — same graceful fallback as the other
+  // ornaments: blank transparent first, real texture on load.
+  const ornCornerMeshes = [];
   const ornCornerTex = loadTex('assets/r2_orn_panel_corner.webp', () => {
     for (const m of ornCornerMeshes) { m.material.map = ornCornerTex; m.material.needsUpdate = true; }
+  });
+  // rev(r57) item 1: single corners at the far ends of the left bays +
+  // one distant right-wall corner (see the CORNER RETRY note above).
+  // Index-aligned with GALLERY_FRAMES: cornerByGal[i] rides gal i's
+  // fade (null = no corner in that bay).
+  const cornerSpecs = [
+    { w: 1.2, h: 1.24, x: -6.25, y: 4.4, z: -26.2, rotY: Math.PI / 2 },  // gal1 far-end corner
+    { w: 1.2, h: 1.24, x: 6.25, y: 4.4, z: -30.5, rotY: -Math.PI / 2 }, // gal2 distant corner
+    { w: 1.2, h: 1.24, x: -6.25, y: 4.4, z: -31.2, rotY: Math.PI / 2 },  // gal3 far-end corner
+    null, // gal4: no corner (far end lands on the wide light)
+  ]; // rev(r57) item 1: corner placements
+  const cornerByGal = cornerSpecs.map(o => { // corner meshes
+    if (!o) return null; // no corner in this bay
+    const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }); // corner mesh
+    ornCornerMeshes.push(m); // corner mesh
+    return m; // corner mesh
   });
 
   const GALLERY_FRAMES = [
@@ -1815,30 +1903,20 @@
   GALLERY_FRAMES.forEach((gf, i) => {
     const frameMesh = addPlane(m2Group, silverFrameTex, 2.52, 3.14, gf.x, 0.35, gf.z - 0.04, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 4 });
     galleryFrameMeshes.push(frameMesh); // rev(r48): gold-frame swap target
-    // rev(r55): Dark Heritage Gallery ornaments, riding this gallery's
-    // fade (same group/anchor/timeEnv as the frame — otherwise they
-    // would pop in while their photo fades, the R12 failure mode).
-    // Picture light: above the frame, as a CHILD of the frame mesh so it
-    // inherits position/rotY exactly (local y +1.95 = world 2.30; frame
-    // top is local +1.57, so a 0.06 gap; the light's baked-in glow hangs
-    // below the bar and washes the frame's top edge). Plane 2.0x0.637
-    // (aspect 3.141 = the cropped WebP).
-    // Panel corners: top corners, also children of the frame (local
-    // x +/-1.05, y +1.40, z +0.03 in front of the frame face). The
-    // left one mirrors the texture (UV rx -1) so the L opens the
-    // other way. Plane 0.5x0.518 (aspect 0.965).
-    const picLight = addPlane(frameMesh, ornBlankTex, 2.0, 0.637, 0, 1.95, 0.03, { alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
-    ornLightMeshes.push(picLight);
-    const cornerR = addPlane(frameMesh, ornBlankTex, 0.5, 0.518, 1.05, 1.40, 0.03, { alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
-    ornCornerMeshes.push(cornerR);
-    const cornerL = addPlane(frameMesh, ornBlankTex, 0.5, 0.518, -1.05, 1.40, 0.03, { alphaTest: 0.10, depthWrite: true, renderOrder: 5, uv: { rx: -1, ox: 1 } });
-    ornCornerMeshes.push(cornerL);
+    // rev(r57) item 1: the R55 frame ornaments are GONE (picture light
+    // + corners as children of the frame — the user said ornaments
+    // belong on the WALL, not on the frames). The wall motif for this
+    // gallery (wallOrnMeshes[i], on the side wall in the bay behind
+    // this frame) rides this gallery's fade instead — same group /
+    // anchor / timeEnv as the frame, otherwise it would pop in while
+    // its photo fades (the R12 failure mode).
     registerFloatFade([
       frameMesh,
       addPlane(m2Group, matTex, 1.62, 2.28, gf.x, 0.35, gf.z - 0.02, { rotY: gf.rotY, transparent: false, renderOrder: 4 }),
       addPlane(m2Group, gf.photo, 1.585, 1.981, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }),
       addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79),
-      picLight, cornerR, cornerL
+      wallOrnMeshes[i],
+      ...(cornerByGal[i] ? [cornerByGal[i]] : []) // rev(r57) item 1: corner rides gal i's fade
     ], new THREE.Vector3(...gf.cam), true, { group: 'gal' + (i + 1), timeEnv: GAL_ENVS[i], distOutFar: 2.2 });
   });
 
@@ -1946,10 +2024,13 @@
   // tangles with the D and Z — two renders both read as one jumbled
   // gold mass, not a crown. A crest small enough to clear the monogram
   // (1.2 at y 3.25) would be narrower than the monogram and squeezed
-  // against the frame edge. No other R2 spot fits (gallery frames
-  // already carry picture lights, Schedule/Kasih crests would be cut at
-  // their dwells). Rev(r56) item 6 places the crest at the FINALE
-  // instead (centred above the couple card, see the finale section).
+  // against the frame edge. rev(r56) item 6 places the crest at the
+  // FINALE instead (centred above the couple card, see the finale
+  // section). rev(r57) item 1 places a SECOND crest on the gallery's
+  // left wall (WALL_ORNAMENTS[0]: -6.25, 3.9, -24.0, riding gal1's
+  // fade) — the R55 line "no other R2 spot fits" is superseded by the
+  // wall-bay placement the user asked for; the calendar prohibition
+  // above still stands.
 
   // Right Ceremonial Wing (x = +3.5, z = -37.2, rotY = -0.34): Opaque Cream Resepsi Stationery Plaque
   // rev(r56) item 6: the espresso tables (both wings, z -37.8) are
@@ -2497,6 +2578,50 @@
     transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
   });
 
+  // rev(r57) item 2: FINALE BACKDROP PANEL (Canva). The user approved
+  // the Canva-generated maroon+gold velvet wall (r56/canva/
+  // gen_finale_backdrop.png, 1536x2720) for the FINALE. The asset agent
+  // cropped it to the wall only (r57/finale_backdrop_canva.webp,
+  // 1536x2470, aspect 0.6219, 348,780 B — only the baked-in herringbone
+  // floor was cut; cornice, frieze, wainscot, baseboard and both gold
+  // pilasters survive — see r57/backdrop-README.md). It is used as a
+  // CENTRED PANEL, not a full wall: 6.84 x 11.00 (11.0 x 0.6219), at
+  // local (0, 1.70, -3.9) — 0.1 in front of the curtain so no
+  // z-fighting — spanning x -3.42..+3.42, floor to ceiling. The curtain
+  // stays visible at the sides (x +/-3.42..6.3): in portrait the panel
+  // covers the whole visible width at that depth (visible x at the wall
+  // is only +/-2.78), so the sides only show on wide/landscape screens
+  // where the drape flanking the panel reads as a stage set — the
+  // finale keeps its curtain identity. Do NOT stretch the panel: its
+  // aspect is 0.6219 (the full-wall alt crop r57/
+  // finale_backdrop_canva_alt.webp is NOT used — it throws away the
+  // wainscot, the most crafted register, and its pilasters are out of
+  // frame in portrait).
+  // Caveats checked in the render (not assumed): (1) SCONCE vs
+  // PILASTER — the panel pilasters sit at x +/-1.83, the R56 finale
+  // sconces at x +/-2.45 (inner edge 1.70) — but the sconces are 4
+  // units IN FRONT of the panel, so at the finale dwell the sconce
+  // spans 12.1-23.3deg right while the pilaster spans 7.7-10.2deg and
+  // the couple card covers 0-12.4deg (the pilaster hides behind the
+  // card) — no gold-on-gold tangle; the sconces are NOT moved.
+  // (2) FRIEZE vs CREST — the frieze band is at panel y 6.77-7.26
+  // from the floor (world/local y 2.97-3.46) and the R56 crest sits at
+  // local y 2.75 (spans 2.34-3.17), so they overlap in world y — but
+  // the crest is 4 units in front, so at the dwell it renders HIGHER
+  // (screen y ~67-153) than the frieze (~161-196): an 8px gap, no
+  // collision. The panel rides the finaleWall fade (below) with the
+  // curtain — same timeEnv [62.5, 64.5], no pop-in. Fallback (R49
+  // pattern): blank transparent until the file is uploaded to assets/;
+  // without it the finale is exactly R56 (curtain only).
+  const finaleBackdropPanelMeshes = [];
+  const finaleBackdropTex = loadTex('assets/finale_backdrop_canva.webp', () => {
+    for (const m of finaleBackdropPanelMeshes) { m.material.map = finaleBackdropTex; m.material.needsUpdate = true; }
+  });
+  const finaleBackdropPanel = addPlane(finaleGroup, ornBlankTex, 6.84, 11.0, 0.0, 1.70, -3.9, {
+    transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
+  });
+  finaleBackdropPanelMeshes.push(finaleBackdropPanel);
+
   // Feathered starlight couple card (pre-masked seamless maroon starfield glow — ZERO hard rectangle line!)
   // Round-2: enlarged 3.00x4.00 -> 3.40x4.53 (fits the 4.56-wide frame at the
   // finale station) with a thin gold frame backing behind it.
@@ -2580,7 +2705,7 @@
   // wall to 0 mid-rise (leaving -> far 0.9) and pop it back at 73.0. The
   // wall is invisible at the Kasih dwell (timeEnv 0) and at every
   // earlier station, so nothing telegraphs.
-  registerFloatFade([finaleCurtainMesh], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finaleWall', timeEnv: [62.5, 64.5, 99.0, 99.5], distInFar: 25, distOutFar: 25 }); // rev(r56): was [70.5, 72.5] — the wall now fades in during the Kasih->finale transit ([62.5, 64.5], full ~1s before the portal starts parting ~65.6); the r27 numbers [62.5, 64.5] turn out to be right again.
+  registerFloatFade([finaleCurtainMesh, finaleBackdropPanel], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finaleWall', timeEnv: [62.5, 64.5, 99.0, 99.5], distInFar: 25, distOutFar: 25 }); // rev(r56): was [70.5, 72.5] — the wall now fades in during the Kasih->finale transit ([62.5, 64.5], full ~1s before the portal starts parting ~65.6); the r27 numbers [62.5, 64.5] turn out to be right again. rev(r57) item 2: the Canva backdrop panel rides the same wall fade.
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);

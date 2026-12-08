@@ -1462,6 +1462,32 @@ html, body {
   box-shadow: 0 4px 12px rgba(58, 43, 30, 0.18);
 }
 
+/* rev(r57) item 3: the mute button must stay TAPPABLE on the end sheet.
+   One z-index on #btn-mute alone CANNOT fix it: the button lives inside
+   #ambient-controls (z-index 16), which is a stacking context, so the
+   button can never rise above #end-sheet (z-index 18) from inside it —
+   and finishTourToEndSheet() also removes the .visible class, leaving
+   the whole container at opacity 0 (invisible AND covered) at ENDED.
+   The fix lifts the CONTAINER above the sheet only while the sheet is
+   up (both are children of #stage-wrap, #end-sheet precedes
+   #ambient-controls, so the sibling selector matches) and re-shows it
+   there: z-index 19 sits above the sheet (18, same as #btn-replay
+   inside the sheet) and below the toast (22) and the WebGL fallback
+   (25). The thread scrubber + gesture hint are hidden in that state —
+   they were invisible at ENDED anyway (opacity 0), so nothing changes
+   visually; only the mute button (top-right, clear of the card and of
+   #btn-replay at bottom-right) stays live. During the tour the rules do
+   not apply and the layering is exactly as before. */
+#end-sheet.visible ~ #ambient-controls {
+  z-index: 19;
+  opacity: 1;
+}
+
+#end-sheet.visible ~ #ambient-controls #moment-thread,
+#end-sheet.visible ~ #ambient-controls #gesture-hint {
+  visibility: hidden;
+}
+
 #moment-thread {
   position: absolute;
   right: 4px;
