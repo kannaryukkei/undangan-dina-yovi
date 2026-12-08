@@ -696,13 +696,15 @@
     // (replay goes straight to IDLE), and a fresh load starts
     // without the class.
     if (envLetterFrame) envLetterFrame.classList.remove('show', 'zoom');
-    // rev(r60) item 2: snap the swing/dolly to their end values (the
-    // 0.9s tween ends here) and dissolve the stage instead of cutting
-    // it — #env-stage has a 0.45s opacity transition, so the .env-done
-    // class fades it out before display:none lands (500ms). The stage
-    // also stops intercepting taps at once, so the bell is tappable
-    // the instant IDLE begins.
-    doorPreSwing = 1; doorIntroDolly = 0;
+    // rev(r60) item 2: snap the dolly to its end value (the tween ends
+    // here) and dissolve the stage instead of cutting it — #env-stage
+    // has a 0.45s opacity transition, so the .env-done class fades it
+    // out before display:none lands (500ms). The stage also stops
+    // intercepting taps at once, so the bell is tappable the instant
+    // IDLE begins. rev(r63) item 1: the swing is NOT snapped open here
+    // anymore — the door stays CLOSED at IDLE; it opens only from the
+    // bell trigger, driven by the keyframe door (gated in renderFrame).
+    doorPreSwing = 0; doorIntroDolly = 0;
     if (envStage) { envStage.style.pointerEvents = 'none'; envStage.classList.add('env-done'); setTimeout(() => { envStage.style.display = 'none'; }, 500); }
     if (doorUI) doorUI.classList.remove('hidden');
     // rev(r52): belt-and-braces — the door always appears at the intro
@@ -715,25 +717,31 @@
   // rev(r60) item 2: ONE continuous letter->door motion. The R59
   // speed-up (6.5s) still felt stiff because the letter sat fully
   // visible for a 0.5s dead beat (crossfade + settle) before zooming,
-  // and the 3D room behind it never moved. Now a single 1.5s tween
-  // (rev(r61) item 3: was 0.9s — the swing + dolly stretch to span
-  // the longer letter phase, so the 3D room keeps moving under the
-  // letter instead of going still for 0.6s)
-  // drives the doors (swing open, ease-out) and the camera (dolly in
-  // from z +2.5, ease-in-out) while the letter zooms (starting at
-  // +800ms, after its 0.8s still hold — rev(r61) item 3) — no dead
-  // beat, no cut. finishEnvelope
-  // snaps the end values; the tween also completes on its own.
+  // and the 3D room behind it never moved. Now a single 2.5s tween
+  // (rev(r63) item 3: was 1.5s — the dolly stretches to span the
+  // longer letter phase, so the 3D room keeps moving under the letter
+  // instead of going still) drives the camera (dolly in from z +2.5,
+  // ease-in-out) while the letter zooms (starting at +1800ms, after
+  // its 1.8s still hold) — no dead beat, no cut. The doors do NOT
+  // swing here anymore (rev(r63) item 1): they stay shut until the
+  // bell. finishEnvelope snaps the end values; the tween also
+  // completes on its own.
   function tweenLetterToDoor() {
-    const T0 = performance.now(), DUR = 1500; // rev(r61) item 3: was 900
+    const T0 = performance.now(), DUR = 2500; // rev(r63) item 3: was 1500 — the dolly now spans the longer 2.5s letter phase (1.8s still + 0.7s zoom).
     const step = now => {
       const p = Math.min(1, (now - T0) / DUR);
-      const easeOut = 1 - Math.pow(1 - p, 3);
       const easeInOut = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      doorPreSwing = easeOut;
+      // rev(r63) item 1: the door does NOT swing here anymore. R60
+      // swung doorPreSwing 0->1 during the letter phase, so the door
+      // was already fully open when the bell rang — the exact 'pintu
+      // kebuka duluan' the user called fatal. The door stays CLOSED
+      // through the letter phase and IDLE; it opens from the bell
+      // trigger on, driven by the keyframe door (pose.door, gated in
+      // renderFrame). Only the camera dollies in (2.5 -> 0) under the
+      // letter.
       doorIntroDolly = 2.5 * (1 - easeInOut);
       if (p < 1) requestAnimationFrame(step);
-      else { doorPreSwing = 1; doorIntroDolly = 0; }
+      else { doorIntroDolly = 0; }
     };
     requestAnimationFrame(step);
   }
@@ -749,10 +757,10 @@
     // appears (IDLE). NO header shrink anymore — the user wants the door
     // shown directly, no text shrinking/tweaking; the letter-frame top
     // band is clipped away (CSS), so the door shows whole through the
-    // window (rev(r60) item 1: the header is deleted). rev(r61) item 3:
-    // the hold is LENGTHENED again (0.15s -> 0.8s) — the user found the
-    // second letter's dwell too short for an elegant impression. The
-    // frame now sits fully visible for 0.8s before it zooms and fades
+    // window (rev(r60) item 1: the header is deleted). rev(r63) item 3:
+    // the hold is LENGTHENED again (0.8s -> 1.8s) — the user found the
+    // second letter's dwell STILL too short to read its content. The
+    // frame now sits fully visible for 1.8s before it zooms and fades
     // into the door; the exit stays smooth (see finishEnvelope).
     if (doorUI) { doorUI.classList.remove('hidden'); doorUI.classList.add('env-letter-mode'); }
     if (envCanvas) envCanvas.classList.add('env-fading');
@@ -762,14 +770,15 @@
     // speed-up still felt stiff: the letter sat fully visible for a
     // 0.5s crossfade+settle doing nothing, then zoomed, while the 3D
     // room behind it never moved. Now the zoom starts mid-crossfade
-    // (+800ms, rev(r61) item 3: after the letter's 0.8s still hold),
-    // and the tween (doors + dolly) starts at once and spans the whole
-    // 1.5s phase — letter zooms, doors swing open, camera dollies in,
-    // all at once, in a single gesture.
+    // (+1800ms, rev(r63) item 3: after the letter's 1.8s still hold),
+    // and the tween (dolly only — the door stays shut until the bell,
+    // rev(r63) item 1) starts at once and spans the whole 2.5s
+    // phase — letter sits, then zooms, camera dollies in, all at once,
+    // in a single gesture.
     // (rev(r59) item 5 history: crossfade was 0.6s -> 0.4s, settle
     // 0.2s -> 0.1s, zoom 1.2s -> 0.7s — the settle is now deleted.)
     tweenLetterToDoor();
-    setTimeout(envZoomLetter, 800); // rev(r61) item 3: was 150 (rev(r60)) — the letter now sits fully visible for a 0.8s still hold (elegant dwell) before it zooms; the 1.5s tween spans the whole phase. Total letter phase 0.85s -> 1.5s (hold 0.8s + zoom 0.7s, finish 0.7s after zoom).
+    setTimeout(envZoomLetter, 1800); // rev(r63) item 3: was 800 (rev(r61) item 3) — the letter now sits fully visible for a 1.8s still hold before it zooms; the 2.5s tween spans the whole phase. Total letter phase 1.5s -> 2.5s (hold 1.8s + zoom 0.7s, finish 0.7s after zoom).
   }
   function envZoomLetter() {
     if (appState !== 'ENVELOPE') return; // user skipped mid-animation
@@ -1702,7 +1711,10 @@
   // rev(r12): fog:false -- same entrance washout as the parting curtains
   // (the drape's side fabric is the same portal dressing at the same
   // distance); its lace alphaTest/opacity are unchanged.
-  addPlane(m2Group, 'assets/m2_portal_curtains.png', 14.8, 9.6, 0, 0.1, -16.1, {
+  // rev(r63) item 4: keep a handle — the curtain fades on camera
+  // distance in renderFrame, so it dissolves before the camera passes
+  // through it instead of being crossed as a hard plane.
+  const m2CurtainMesh = addPlane(m2Group, 'assets/m2_portal_curtains.png', 14.8, 9.6, 0, 0.1, -16.1, {
     side: THREE.DoubleSide, alphaTest: 0.06, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, fog: false
   });
 
@@ -2000,12 +2012,17 @@
     ctx.fillStyle = sg;
     ctx.fillRect(0, 0, w, h);
   });
-  // Layout (both walls identical; rev(r61) item 5):
+  // Layout (both walls identical; rev(r61) item 5, rev(r63) item 5):
   //   light   2.00 x 0.64  y 3.98  z -21/-24/-27/-30  (above each frame)
-  //   sconce  0.85 x 0.77  y 3.92  z -22.5/-25.5/-28.5 (between lights)
   //   crest   2.40 x 0.79  y 3.91  z -34.0  (wing focal)
   //   sconce  0.85 x 0.77  y 3.92  z -37.62/-44.38 (deep transit, one per panel)
   //   corner  1.10 x 1.14  y 3.73  z -51.14  (portal end-cap)
+  // rev(r63) item 5: the BETWEEN-lights sconces (z -22.5/-25.5/-28.5)
+  // are DELETED — on the phone video they + the two lights + the crest
+  // formed a busy zigzag above the frames (two diagonal bars crossing,
+  // sconces at both ends, no single focal point). Now each gallery bay
+  // has exactly ONE motif above its frame (the picture light); sconces
+  // survive only in the deep transit + the finale.
   // Tops all at y 4.30 (one frieze line). The deep z's (-37.62/-44.38/
   // -51.14) are the PANEL centres of the R2 wall texture (tile 6.76u,
   // measured r61: bright centre, dark edges, brighter at top; the two
@@ -2020,7 +2037,6 @@
     const x = side * 6.25;
     const rotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     for (const z of [-21, -24, -27, -30]) WALL_ORNAMENTS.push({ tex: 'light', w: 2.0, h: 0.64, x, y: 3.98, z, rotY, side: THREE.FrontSide });
-    for (const z of [-22.5, -25.5, -28.5]) WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.85, h: 0.77, x, y: 3.92, z, rotY, side: THREE.FrontSide, glow: true });
     WALL_ORNAMENTS.push({ tex: 'crest', w: 2.4, h: 0.79, x, y: 3.91, z: -34.0, rotY, side: THREE.FrontSide });
     for (const z of [-37.62, -44.38]) WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.85, h: 0.77, x, y: 3.92, z, rotY, side: THREE.FrontSide, glow: true });
     WALL_ORNAMENTS.push({ tex: 'corner', w: 1.1, h: 1.14, x, y: 3.73, z: -51.14, rotY: Math.PI / 2, side: side < 0 ? THREE.FrontSide : THREE.DoubleSide });
@@ -4203,11 +4219,21 @@
     }
     camera.lookAt(smoothLookVec);
 
-    // rev(r60) item 2: the doors also swing during the letter->door
-    // transition (doorPreSwing, driven by the letter-phase tween) so
-    // the reveal is one continuous motion; pose.door takes over once
-    // the tour runs (t 0-1.6) and stays 1.0 after.
-    const swingAngle = Math.max(pose.door, doorPreSwing) * 1.50;
+    // rev(r63) item 1: the door stays CLOSED until the bell rings.
+    // pose.door is the keyframe door (0 at t=0 -> 1 at t=1.6), but the
+    // R62 drift advances simTime during IDLE — without this gate the
+    // door would creep open (~9% by bell time) before the bell, the
+    // exact 'pintu kebuka duluan' the user called fatal. (R60-R62 swung
+    // doorPreSwing 0->1 during the letter phase, so the door was fully
+    // open at IDLE.) The gate holds the keyframe door at 0 while IDLE;
+    // from BELL_RING on the keyframe door runs, so the door swings
+    // WHILE the bell rings and keeps swinging into PLAYING (fully open
+    // at simTime 1.6, well before the camera crosses the door plane
+    // ~2.17 — no clipping). doorPreSwing stays 0 through the letter
+    // phase + IDLE (see finishEnvelope) and only rides the max here.
+    const doorFromPose = (appState === 'IDLE') ? 0 : pose.door;
+    const doorOpen = Math.max(doorFromPose, doorPreSwing);
+    const swingAngle = doorOpen * 1.50;
     pivotLeft.rotation.y = swingAngle; pivotRight.rotation.y = -swingAngle;
     const doorAlpha = smoothstep(5.8, 8.6, pose.z);
     const doorVisible = doorAlpha > 0.01;
@@ -4239,17 +4265,14 @@
       bellHotspot.style.height = (discD * 1.45).toFixed(1) + 'px';
     }
 
-    // rev(r62): 'closed' must match the VISUAL door, which is
-    // max(pose.door, doorPreSwing) (the swing angle uses the same max).
-    // Before, only the keyframe door counted, so on a first visit the
-    // rooms stayed hidden until simTime ~0.13 even though the door was
-    // already fully open (doorPreSwing = 1) — the R1 wall/chandelier
-    // popped into the top/bottom margins ~0.13s after PLAYING started.
-    // Now the rooms are visible from the first IDLE frame, so the camera
-    // drift (rev(r62) in animate) starts over a complete door view.
-    // Replay keeps doorPreSwing = 0 (rev(r60) item 2, deliberate), so
-    // replay still hides the rooms until the keyframe door opens.
-    const doorsClosed = Math.max(pose.door, doorPreSwing) < 0.02 && pose.z > 12.2;
+    // rev(r62): 'closed' must match the VISUAL door — the swing angle
+    // and this flag use the same doorOpen value. rev(r63) item 1: the
+    // visual door is now CLOSED at IDLE (doorFromPose gated to 0,
+    // doorPreSwing 0), so the rooms stay hidden behind the closed door
+    // until the bell rings and the keyframe door starts opening — the
+    // reveal is the door swinging, not a pop. Replay keeps doorPreSwing
+    // = 0 (rev(r60) item 2, deliberate), so replay behaves the same.
+    const doorsClosed = doorOpen < 0.02 && pose.z > 12.2;
     m1Group.visible = !doorsClosed && pose.z > -16.8;
     m2Group.visible = !doorsClosed;
 
@@ -4286,6 +4309,21 @@
     // rev(r39): the arch jamb shadow rides the same fade + loaded gate.
     archJambMat.opacity = archInsertOp;
     archJambMesh.visible = archInsertLoaded && archInsertOp > 0.015;
+    // rev(r63) item 4: the R2 portal curtain dissolves on CAMERA
+    // DISTANCE (like the arch backdrop above) instead of being crossed
+    // as a hard opaque plane. The phone video showed a pop + two
+    // near-frozen frames right at the R1->R2 entry (tour t ~18.7-20.5)
+    // where the backdrop fade + wall crossing + curtain crossing +
+    // gallery fade-in all stacked within ~1s. The curtain now starts
+    // fading at z -13.5 (just after the backdrop starts) and is gone by
+    // z -15.8 — before the camera crosses the curtain plane (z -16.1)
+    // — so the entry is one gradual reveal. Position-based, so
+    // scrubbing back into R1 restores the curtain. (Caveat: the video
+    // pop could also be a screen-recorder frame-drop; the hard-plane
+    // crossing is gone by construction either way.)
+    const m2CurtainOp = 1 - smoothstep(-13.5, -15.8, pose.z);
+    m2CurtainMesh.material.opacity = 0.88 * m2CurtainOp;
+    m2CurtainMesh.visible = m2CurtainOp > 0.015;
     // rev(r26): FINALE ENTRANCE PORTAL parts like the R1->R2 portal so
     // the camera can pass through the drape into the finale (the portal
     // is at z -52.0; the new retimed path crosses it at t ~66.0, arriving
@@ -4427,9 +4465,11 @@
     // wait (0.5x), a full-rate dolly while the bell rings, and PLAYING
     // continues from the simTime already reached — no simTime = 0 reset
     // (resetting would snap the camera back to the intro pose, the R61
-    // 'maju-mundur'). The door is already fully open (doorPreSwing = 1
-    // from finishEnvelope), so there is no clipping risk: the camera
-    // passes the open doorway at simTime ~2.0-2.2, as before.
+    // 'maju-mundur'). rev(r63) item 1: the door is NOT pre-opened
+    // anymore — it swings from the bell trigger via the keyframe door
+    // (gated to 0 during IDLE in renderFrame), fully open at simTime
+    // 1.6, so there is no clipping risk: the camera passes the doorway
+    // at simTime ~2.0-2.2, as before.
     if (appState === 'IDLE') {
       simTime += dt * 0.5; // rev(r62): slow dolly toward the door during the auto-bell wait — no static door-stare.
     } else if (appState === 'BELL_RING') {

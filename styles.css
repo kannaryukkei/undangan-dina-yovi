@@ -243,7 +243,7 @@ html, body {
 #env-letter-frame.zoom {
   transform: translateX(-50%) scale(1.3);
   opacity: 0;
-  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.7s ease; /* rev(r61) item 1b: scale 1.8 -> 1.3 — the 1.8x zoom outgrew the 3D door (the letter-phase dolly only grows the door 1.29x: camera z +2.5 -> 0, door distance 10.92 -> 8.42), so when the letter vanished the door jumped BACK (the 'maju mundur'). 1.3x matches the dolly, and the ease-in-out matches its curve, so the letter and the door grow together and the handoff is seamless. (rev(r59) item 5 history: 1.2s easeInOut -> 0.7s ease-in.) */
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.4s ease; /* rev(r63) item 2: opacity 0.7s -> 0.4s — the letter now fades out FASTER than it zooms, so the door is revealed cleanly instead of lingering in a 50/50 double-exposure (letter text + door view stacked, low contrast — the phone video ~7s). The zoom still runs 0.7s; the last 0.3s is just the (invisible) frame scaling. rev(r61) item 1b: scale 1.8 -> 1.3 — the 1.8x zoom outgrew the 3D door (the letter-phase dolly only grows the door 1.29x: camera z +2.5 -> 0, door distance 10.92 -> 8.42), so when the letter vanished the door jumped BACK (the 'maju mundur'). 1.3x matches the dolly, and the ease-in-out matches its curve, so the letter and the door grow together and the handoff is seamless. (rev(r59) item 5 history: 1.2s easeInOut -> 0.7s ease-in.) */
 }
 /* rev(r56) item 1c: the envelope layout breathes more — the controls
    sit higher (28px) with even gaps (flex gap) instead of tight
