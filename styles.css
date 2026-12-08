@@ -146,6 +146,17 @@ html, body {
   pointer-events: auto;
 }
 
+/* rev(r58) item 1: on the white lace envelope the cream skip text is
+   invisible (cream on white). The deep gold reads on white lace
+   (~5.3:1) and on the pale envelope backdrop, while the white glow
+   halo lifts it off the lace texture. The class is toggled in
+   updateSkipVisibility() (appState === 'ENVELOPE'); the tour colour
+   stays cream (the tour button is gold-on-dark already). */
+#btn-skip.on-envelope {
+  color: #8A6420;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 12px rgba(255, 255, 255, 0.75);
+}
+
 /* =========================================================================
    STAGE -1: SEALED ENVELOPE GATE (rev r40) — the invitation opens on a 3D
    envelope, not directly on the door. DOM/CSS 3D (not Three.js), adapted
@@ -492,6 +503,12 @@ html, body {
    never applied: the 17px font is the giveaway). The hotspot gradient
    and bellGlow are removed outright; the ripple is the single outline. */
 #bell-prompt {
+  /* rev(r58) item 8: the 'Tap!' disc is INVISIBLE now — the bell is
+     automatic (R56 auto-bell), so the disc no longer needs to show.
+     It is NOT deleted (reversible: delete this one line to restore
+     it): pointer-events stay auto and the click/keyboard handlers
+     still run, so tapping the bell still skips the auto-bell wait. */
+  opacity: 0;
   position: absolute;
   left: 50%;
   top: 0;

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const TOTAL_DURATION = 76.0; // rev(r56): was 82.0 — the closing station ('TERIMA KASIH' mirror, 62.0-73.0) is DELETED at the user's request (item 8); the tour now runs straight from the Kasih dwell (ends 62.0) through the finale transit to the finale dwell (arrive 68.6, hold 4.2s as before) and the outro (72.8-76.0). Transit Kasih->finale 23.4u in 7.2s (~3.25 u/s, same pace as the old closing->finale 3.4 u/s); portal crossing x ~-0.04, chandelier pass x ~+0.10 — both inside their gaps, as before.
+  const TOTAL_DURATION = 76.0; // rev(r56): was 82.0 — the closing station ('TERIMA KASIH' mirror, 62.0-73.0) is DELETED at the user's request (item 8); the tour now runs straight from the Kasih dwell (ends 62.0) through the finale transit to the finale dwell (arrive 68.6, hold 4.2s as before) and the outro (72.8-76.0). Transit Kasih->finale 23.4u in 7.2s (~3.25 u/s, same pace as the old closing->finale 3.4 u/s); portal crossing x ~-0.04, chandelier passes x ~-0.32 (z -38) and ~-0.13 (z -43.6) — both inside their gaps, as before. rev(r58) item 7: the old -49 pass at x ~+0.10 is gone (moved to z -38).
   const WEDDING_TARGET_MS = new Date('2027-08-14T15:00:00+07:00').getTime();
   const VISIT_KEY = 'dina_zulfan_visited_v1';
   const WISHES_KEY = 'dina_zulfan_wishes_v1';
@@ -139,6 +139,10 @@
     // phone). Repeat-visitor logic is unchanged otherwise: markVisited()
     // still records the visit for the owner badge / replay paths.
     btnSkip.hidden = appState === 'ENDED';
+    // rev(r58) item 1: the skip text is cream — readable on the dark
+    // tour, invisible on the white lace envelope. Gold on white lace
+    // while ENVELOPE (see #btn-skip.on-envelope in styles.css).
+    btnSkip.classList.toggle('on-envelope', appState === 'ENVELOPE');
   }
 
   function markVisited() {
@@ -688,6 +692,10 @@
     if (appState !== 'ENVELOPE') return;
     if (envOpening || envOpened) return;
     envOpening = true;
+    // rev(r58) item 2: the envelope tap is the user gesture that unlocks
+    // audio — the HUM starts here (ENVELOPE territory) and plays under
+    // the whole opening until the bell hands over to the nasheed.
+    if (!muted) { const h = ensureAmbience(); if (h) h.play().catch(() => {}); }
     // Reduced motion: no flap/letter choreography — go straight to the
     // readiness gate (the envelope fades as soon as the scene is ready).
     if (prefersReducedMotion) { requestEnvelopeFinish(); return; }
@@ -1448,31 +1456,47 @@
     // 'Dina & Zulfan' italic 600 at 100px spans 544px of the 565px flat
     // panel (the panel is only x 331-541 of 864, 1.05 world wide); date
     // '14 Agustus 2027' 700 at 60px spans 369px.
-    // rev(r34) item 6: the stack was bunched in the middle (ink 411..989,
-    // gaps 48/40/40px) with empty panel top/bottom — "mampat dan kosong".
-    // Now even 100px ink-edge gaps, block 330..1072 (742px) centred on
-    // the canvas centre 700 (offset 1px): monogram plane y 0.71 -> 0.86
-    // (ink top 411 -> 330), names 823 -> 802, rule 892 -> 917, date
-    // 972 -> 1062. The text plane maps to pedestal rows 296..793 (light
-    // limestone RGB 217-237 throughout), so the wider spread stays on the
-    // flat panel. Pose, dwell and fade (none — permanent R1 architecture)
-    // unchanged.
+    // rev(r58) item 6: the title card, REDESIGNED (user screenshot: the
+    // placement read untidy, the spacing too loose, no clear separator).
+    // The names CANNOT grow — at 100px they already span 544/565px of
+    // the flat panel, so 112px would overflow onto the flutes. Instead:
+    // the stack is TIGHTENED (gaps 100/115/145px -> 34/70/39px) and
+    // re-centred (ink 396..995, centre 695 vs canvas centre 700); the
+    // monogram plane grows slightly (0.85x0.56 -> 0.90x0.59, aspect kept)
+    // and drops (y 0.86 -> 0.72) so its ink (396..714) sits 34px above
+    // the names instead of 100px; the separator becomes a real
+    // ornament — a DOUBLE gold hairline (y 890 + 904, w*0.24..0.76,
+    // wider than the old single 0.30..0.70 rule) with a centre diamond
+    // — drawn WITHOUT the text shadow so the lines stay crisp; the date
+    // grows 60 -> 72px with 4px letter-spacing (443px + ~60px spacing
+    // = ~503px, still inside the 565px panel) so it holds its own
+    // against the names. Pose, dwell and fade (none — permanent R1
+    // architecture) unchanged.
     ctx.shadowColor = 'rgba(255, 248, 230, 0.9)'; ctx.shadowBlur = 14;
     ctx.fillStyle = '#3A2B1E'; ctx.font = 'italic 600 100px "Cormorant Garamond", serif';
-    ctx.fillText('Dina & Zulfan', w / 2, 802); // rev(r34) item 6: 823 -> 802 (spread)
-    ctx.strokeStyle = 'rgba(194, 162, 101, 0.85)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(w * 0.30, 917); ctx.lineTo(w * 0.70, 917); ctx.stroke(); // rev(r34) item 6: 892 -> 917
-    ctx.fillStyle = '#632C2A'; ctx.font = '700 60px "Cormorant Garamond", serif';
-    ctx.fillText('14 Agustus 2027', w / 2, 1062); // rev(r34) item 6: 972 -> 1062 (spread)
+    ctx.fillText('Dina & Zulfan', w / 2, 820); // rev(r58) item 6: 802 -> 820 (tighter stack, see note above)
+    ctx.shadowBlur = 0; // rev(r58) item 6: the separator stays crisp (no halo wash on thin lines)
+    ctx.strokeStyle = 'rgba(194, 162, 101, 0.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(w * 0.24, 890); ctx.lineTo(w * 0.76, 890); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(w * 0.24, 904); ctx.lineTo(w * 0.76, 904); ctx.stroke();
+    ctx.fillStyle = '#C2A265';
+    ctx.beginPath(); ctx.moveTo(w / 2, 897 - 9); ctx.lineTo(w / 2 + 9, 897); ctx.lineTo(w / 2, 897 + 9); ctx.lineTo(w / 2 - 9, 897); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#632C2A'; ctx.font = '700 72px "Cormorant Garamond", serif';
+    try { ctx.letterSpacing = '4px'; } catch (_) {} // rev(r58) item 6: letterspaced date (ignored where unsupported)
+    ctx.fillText('14 Agustus 2027', w / 2, 995); // rev(r58) item 6: 1062 -> 995, 60px -> 72px
+    try { ctx.letterSpacing = '0px'; } catch (_) {}
   });
   // rev(r32) item 1: the D&Z monogram for the title card — ESPRESSO (not
   // gold): the tablet is light limestone (RGB ~239,232,221), so the gold
   // monogram would be unreadable (~2:1) while the espresso reads 10:1.
   // Same pattern as the calendar monogram (separate plane, alphaTest, no
-  // depthWrite); 0.85x0.56 keeps the 809x530 aspect (1.53:1). World y 0.71
-  // puts its ink at the top of the title-card stack (canvas y 411). No
-  // fade registration — the tablet is permanent R1 architecture.
-  addPlane(m1Group, 'assets/monogram_dz_espresso.png', 0.85, 0.56, 4.37, 0.86, -11.31, { rotY: -0.32, alphaTest: 0.05, depthWrite: false, renderOrder: 12 }); // rev(r34) item 6: y 0.71 -> 0.86 (monogram ink top 411 -> 330)
+  // depthWrite); 0.90x0.59 keeps the 809x530 aspect (1.53:1). World y 0.72
+  // puts its ink at canvas y 396 (rev(r58) item 6: was 0.85x0.56 at y
+  // 0.86, ink top 330 — the stack is tighter now, see the note above).
+  // No fade registration — the tablet is permanent R1 architecture.
+  addPlane(m1Group, 'assets/monogram_dz_espresso.png', 0.90, 0.59, 4.37, 0.72, -11.31, { rotY: -0.32, alphaTest: 0.05, depthWrite: false, renderOrder: 12 });
 
   // Threshold Portal Centerpiece (Couple Standing + Personal Doa Cloud)
   const thresholdGroup = new THREE.Group();
@@ -1752,83 +1776,70 @@
     for (const m of galleryFrameMeshes) { m.material.map = goldFrameTex; m.material.needsUpdate = true; }
   });
 
-  // rev(r57) item 1: DARK HERITAGE GALLERY ornaments MOVE OFF THE FRAMES
-  // ONTO THE WALLS. The user corrected R55 (8 Dec ~18:20): the picture
-  // light + corners sitting ON the frames was wrong — the ornaments
-  // belong on the WALL so the room stops looking empty. The R55 frame
-  // children (picLight, cornerR, cornerL) are DELETED below.
-  // The photorealistic GPT ornaments (user-approved 8 Dec ~14:54) are
-  // optimised in r55/optimize_r55.py: 2048 PNG -> cropped to the alpha>0
-  // content bbox (+12px pad), long side 1024, WebP q92 (4 files 6.90MB
-  // -> 0.46MB, -93.3%). The WebPs are CROPPED, so each plane's aspect ==
-  // its image aspect (picture light 3.141, sconce 1.102, crest 3.057) —
-  // no UV crop is needed in code. Picture light source is the CORRECT
-  // v2 PNG (r2_picture_light-4141bd7b.png, mount/bar centering offset
-  // 0.0px). The v1 PNG (off-center 24px) and the JPG (checkerboard
-  // baked in) are NOT used.
-  // WHERE THE WALLS ARE (measured, not assumed): the R2 side walls are
-  // the m2WallLeft/Right planes at x +/-6.3 (52.0x12.0, centre y 2.0,
-  // z -41.0) — NOT right behind the frames at x +/-3.55 (the frames
-  // hang freestanding in the corridor, 2.75 in front of the wall). The
-  // ornaments sit 0.05 in front of the wall (x +/-6.25) so no
-  // z-fighting, rotY +/-PI/2 facing the corridor.
-  // WHERE THEY CAN BE SEEN (projector r57/project_r57.py, 390x844,
-  // FOV 54, half-FOV 13.25deg — verified against the R55 renders):
-  // in portrait each dwell camera sees ONLY its own side wall, and the
-  // frame occludes the wall behind it up to a sightline that rises with
-  // distance behind the frame — so a wall ornament in a bay is visible
-  // ONLY high on the wall (y >= ~3.5, above the frame-top sightline),
-  // in the band y 3.5-5.0. Anything at eye level (sconce at y 1.6) is
-  // 100% occluded by the frame; the entry bay (z -18..-20) is never in
-  // frame at any dwell. One motif per bay, in that band:
-  //   gal1 (left gap z -24): rococo crest 2.6x0.83 @ y 3.9 — all 4
-  //     corners project in-frame at the gal1 dwell (screen x 53-184,
-  //     y 37-176), clear of the frame top.
-  //   gal2 (right gap z -27): picture light 3.2x0.80 @ y 3.9 —
-  //     widened from 2.0 to compensate the ~0.39x glancing-angle
-  //     foreshortening of the wall (sin ~23deg); all corners in-frame
-  //     at the gal2 dwell (x 194-357, y 27-180). At y 3.6 its far-bottom
-  //     corner still tucks behind the frame top; y 3.9 clears it.
-  //   gal3 (left bay z -29): sconce 1.5x1.36 @ y 3.9 — a tall ornament
-  //     cannot fit the wedge whole (its top would leave the frame or
-  //     its far-bottom corner clips); at this spot only the lower-far
-  //     corner tucks ~0.1 behind the frame-3 top edge, a clean
-  //     perspective overlap (the wall IS behind the frame), verified
-  //     in the render.
-  //   gal4 (right bay z -33): picture light 3.2x0.80 @ y 3.9 (same as
-  //     gal2).
-  // Each rides its gallery's own fade (same group/anchor/timeEnv/
-  // distOutFar 2.2 as its frame) so it fades WITH the photo — no
-  // pop-in, no lingering into the next dwell.
-  // rev(r57) item 1: CORNER RETRY (user asked 8 Dec ~19:31 — the corner
-  // IS used after all). A PAIR still cannot frame a bay in portrait:
-  // the near corner falls off the top edge (top arm at screen y -57)
-  // and the far corner lands on the 3.2-wide picture light (x 170-204
-  // vs the light's 194-357); the finale panel corners leave the frame
-  // by the dwell (visible t66-67 only) and the arch top arms are cut
-  // by the top edge and would hang over the arch hole. But a SINGLE
-  // corner at the FAR end of a bay, high on the wall (y 4.4, elbow at
-  // the deep-top), clears its bay's motif — projector r57/project_r57b.py
-  // (390x844, FOV 54), verified in renders: gal1 far end (z -26.2)
-  // sits 12px right of the crest, gal3 far end (z -31.2) 41px right of
-  // the sconce, and one on the right wall at z -30.5 rides gal2's fade
-  // and reads from the gal2 dwell 46px clear of the light (its side-arm
-  // tip tucks behind gal2's frame — a clean perspective overlap, same
-  // as the R57 sconce). The right bays' far ends stay corner-free: the
-  // wide light leaves no room above it. Corner texture:
-  // r2_orn_panel_corner.webp (optimised in r55/, already in assets/).
-  // rev(r57): the sconce + crest textures are loaded HERE a second time
-  // (ornWallSconceTex / ornWallCrestTex) although the finale section
-  // already loads the same files (ornSconceTex / ornCrestTex): the two
-  // sections stay independent (no cross-section coupling, same pattern
-  // as R55) and the browser cache makes the second load ~free; the
-  // cost is one extra GPU texture each. The three ornaments are all
-  // left-right SYMMETRIC, so the left wall's mirrored UV (u runs -z)
-  // vs the right wall's (u runs +z) does not matter.
-  // Graceful fallback (same pattern as the R49 gold frame): each ornament
-  // mesh starts on a blank transparent texture and swaps to the real one
-  // on load — if a file is not uploaded yet, that ornament simply does
-  // not appear (no black quad, no broken frame); the tour stays R56.
+  // rev(r58) item 3: DARK HERITAGE GALLERY — the walls are re-laid as ONE
+  // SYMMETRIC FRIEZE (the R57 per-bay placement read as ad-hoc/messy on
+  // the phone). Design, from the projector (r58/project_r58.py + eval
+  // scripts, 390x844, FOV 54) and the R57 optics notes:
+  //   * The R2 side walls are at x +/-6.25 (52.0x12.0, centre y 2.0,
+  //     z -41.0); the frames hang freestanding at x +/-3.55, 2.75 in
+  //     front of the wall. In portrait each dwell camera sees ONLY its
+  //     own side wall, and the frame occludes the wall behind it up to
+  //     a sightline that rises with distance — so a wall ornament in
+  //     a bay is visible ONLY high on the wall, in the band y 3.5-5.0.
+  //     Anything at eye level is 100% occluded by the frame (the
+  //     projector's occlusion probe: a gap sconce at y 1.6 is occluded
+  //     by its frame; at y 3.9 it is visible). The entry bay
+  //     (z -18..-20) is never in frame at any dwell.
+  //   * A dwell sees the wall segment ONE BAY past its own frame
+  //     (gal1 -> z -24, gal2 -> z -27, gal3 -> z -30, gal4 -> z -33),
+  //     so the frieze must be translation-invariant along z: the SAME
+  //     motif at the SAME relative position in every bay, IDENTICAL
+  //     on the left and right walls. Any per-bay variety is invisible
+  //     as a pattern (one dwell at a time) and reads as mess again.
+  //   * THE FRIEZE (both walls, identical): a strict palindrome in z —
+  //     crest, picture light, sconce, picture light, crest — one motif
+  //     per bay at y 3.9, spacing 3.0, all four GPT assets, all
+  //     PERMANENT (no fade — see below). Gaps along the wall are all
+  //     >= 0.25 (crest 2.6 / light 2.9 / sconce 1.5 wide; the light is
+  //     narrowed 3.2 -> 2.9 so it clears the crest by 0.25). Projector
+  //     at the dwells: light L z-24 x 43-190 y 27-182 IN, sconce R
+  //     z-27 x 229-304 y 32-186 IN, light L z-30 same as z-24, crest R
+  //     z-33 x 206-337 y 37-176 IN — one motif fully in frame per
+  //     dwell, mirrored left/right, plus a sliver of the neighbour bay
+  //     at the top edge (the frieze visibly continues). At the
+  //     savedate dwell (t48) every frieze motif is off-frame: no leak
+  //     into the calendar.
+  //   * CORNER end-caps (both walls): a single panel corner at z -35.5,
+  //     y 4.4 — the terminal of the frieze run where the gallery meets
+  //     the pavilion. Projector: R cap x 142-182 y 77-186 IN at t42
+  //     (24px clear of the z-33 crest), L cap x 299-326 y 139-226 IN at
+  //     t37, both off-frame at t48/t54. The corner texture's elbow is
+  //     at image top-RIGHT; on the left wall u runs -z so the elbow
+  //     lands top-FAR as-is, but on the right wall u runs +z so the
+  //     elbow would land top-NEAR — the right cap is therefore mirrored
+  //     (scale.x -1 + DoubleSide) so both elbows sit top-far and the
+  //     walls truly mirror each other. The R57 bay-end corners are
+  //     DELETED: they collided with the new frieze (the z-26.2 corner
+  //     overlaps the z-27 sconce; a z-34.5 cap would overlap the
+  //     z-33 crest) and end-caps at z -19.5 are invisible at every
+  //     dwell.
+  //   * PERMANENT (item 3a): NONE of these meshes is registered in any
+  //     floatFade — they are wall architecture, like the R2 walls
+  //     themselves (which also never fade). They do not fade in/out
+  //     with the photos; they are simply there from the moment the
+  //     camera enters R2 until the finale. In R1 they cannot leak: the
+  //     arch vista backdrop (opaque, z -17) covers the opening until
+  //     the camera passes the arch, exactly as it already hides the R2
+  //     walls. The finale sconces + crest likewise ride the finale WALL
+  //     fade ([62.5, 64.5], with the curtain + backdrop), not the card
+  //     fade — at the finale only the photo/couple fades in.
+  //   * Textures: the photorealistic GPT ornaments (user-approved 8 Dec
+  //     ~14:54), optimised in r55/ (2048 PNG -> cropped alpha bbox
+  //     +12px, long side 1024, WebP q92; 4 files 6.90MB -> 0.46MB).
+  //     Plane aspect == image aspect (light 3.141, sconce 1.102, crest
+  //     3.057, corner 0.965) — no UV crop. Picture light source is the
+  //     CORRECT v2 PNG (mount/bar offset 0.0px). Graceful fallback
+  //     (R49 pattern): blank transparent first, real texture on load.
   const ornBlankTex = makeCanvasTex(2, 2, (ctx, w, h) => { ctx.clearRect(0, 0, w, h); });
   const ornLightMeshes = [], ornWallSconceMeshes = [], ornWallCrestMeshes = [];
   const ornLightTex = loadTex('assets/r2_orn_picture_light.webp', () => {
@@ -1840,43 +1851,40 @@
   const ornWallCrestTex = loadTex('assets/r2_orn_rococo_crest.webp', () => {
     for (const m of ornWallCrestMeshes) { m.material.map = ornWallCrestTex; m.material.needsUpdate = true; }
   });
-  // rev(r57) item 1: one wall motif per gallery bay (see the note
-  // above for the projector numbers). Index-aligned with
-  // GALLERY_FRAMES / GAL_ENVS so wallOrnMeshes[i] rides gal i's fade.
+  // rev(r58) item 3: the frieze — palindrome crest/light/sconce/light/
+  // crest, one motif per bay at y 3.9, IDENTICAL on both walls (left
+  // x -6.25 rotY +PI/2, right x +6.25 rotY -PI/2). NO fade registration
+  // (permanent wall architecture — see the note above).
   const WALL_ORNAMENTS = [
-    { tex: 'crest',  w: 2.6, h: 0.83, x: -6.25, y: 3.9, z: -24.0, rotY:  Math.PI / 2 },
-    { tex: 'light',  w: 3.2, h: 0.80, x:  6.25, y: 3.9, z: -27.0, rotY: -Math.PI / 2 },
-    { tex: 'sconce', w: 1.5, h: 1.36, x: -6.25, y: 3.9, z: -29.0, rotY:  Math.PI / 2 },
-    { tex: 'light',  w: 3.2, h: 0.80, x:  6.25, y: 3.9, z: -33.0, rotY: -Math.PI / 2 },
+    { tex: 'crest',  w: 2.6, h: 0.83, x: -6.25, y: 3.9, z: -21.0, rotY:  Math.PI / 2 },
+    { tex: 'light',  w: 2.9, h: 0.92, x: -6.25, y: 3.9, z: -24.0, rotY:  Math.PI / 2 },
+    { tex: 'sconce', w: 1.5, h: 1.36, x: -6.25, y: 3.9, z: -27.0, rotY:  Math.PI / 2 },
+    { tex: 'light',  w: 2.9, h: 0.92, x: -6.25, y: 3.9, z: -30.0, rotY:  Math.PI / 2 },
+    { tex: 'crest',  w: 2.6, h: 0.83, x: -6.25, y: 3.9, z: -33.0, rotY:  Math.PI / 2 },
+    { tex: 'crest',  w: 2.6, h: 0.83, x:  6.25, y: 3.9, z: -21.0, rotY: -Math.PI / 2 },
+    { tex: 'light',  w: 2.9, h: 0.92, x:  6.25, y: 3.9, z: -24.0, rotY: -Math.PI / 2 },
+    { tex: 'sconce', w: 1.5, h: 1.36, x:  6.25, y: 3.9, z: -27.0, rotY: -Math.PI / 2 },
+    { tex: 'light',  w: 2.9, h: 0.92, x:  6.25, y: 3.9, z: -30.0, rotY: -Math.PI / 2 },
+    { tex: 'crest',  w: 2.6, h: 0.83, x:  6.25, y: 3.9, z: -33.0, rotY: -Math.PI / 2 },
   ];
   const wallOrnMeshes = WALL_ORNAMENTS.map(o => {
     const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
     (o.tex === 'light' ? ornLightMeshes : o.tex === 'sconce' ? ornWallSconceMeshes : ornWallCrestMeshes).push(m);
     return m;
   });
-  // rev(r57) item 1: corner texture (r2_orn_panel_corner.webp, 124034 B,
-  // already in assets/ since R55) — same graceful fallback as the other
-  // ornaments: blank transparent first, real texture on load.
+  // rev(r58) item 3: corner end-caps (r2_orn_panel_corner.webp, 124034 B,
+  // already in assets/ since R55) — one per wall at the far end of the
+  // frieze run (z -35.5, y 4.4). Same graceful fallback as the other
+  // ornaments. The right cap is mirrored (see the note above) so both
+  // elbows sit top-far.
   const ornCornerMeshes = [];
   const ornCornerTex = loadTex('assets/r2_orn_panel_corner.webp', () => {
     for (const m of ornCornerMeshes) { m.material.map = ornCornerTex; m.material.needsUpdate = true; }
   });
-  // rev(r57) item 1: single corners at the far ends of the left bays +
-  // one distant right-wall corner (see the CORNER RETRY note above).
-  // Index-aligned with GALLERY_FRAMES: cornerByGal[i] rides gal i's
-  // fade (null = no corner in that bay).
-  const cornerSpecs = [
-    { w: 1.2, h: 1.24, x: -6.25, y: 4.4, z: -26.2, rotY: Math.PI / 2 },  // gal1 far-end corner
-    { w: 1.2, h: 1.24, x: 6.25, y: 4.4, z: -30.5, rotY: -Math.PI / 2 }, // gal2 distant corner
-    { w: 1.2, h: 1.24, x: -6.25, y: 4.4, z: -31.2, rotY: Math.PI / 2 },  // gal3 far-end corner
-    null, // gal4: no corner (far end lands on the wide light)
-  ]; // rev(r57) item 1: corner placements
-  const cornerByGal = cornerSpecs.map(o => { // corner meshes
-    if (!o) return null; // no corner in this bay
-    const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }); // corner mesh
-    ornCornerMeshes.push(m); // corner mesh
-    return m; // corner mesh
-  });
+  const cornerCapL = addPlane(m2Group, ornBlankTex, 1.2, 1.24, -6.25, 4.4, -35.5, { rotY: Math.PI / 2, alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
+  const cornerCapR = addPlane(m2Group, ornBlankTex, 1.2, 1.24, 6.25, 4.4, -35.5, { rotY: -Math.PI / 2, alphaTest: 0.10, depthWrite: true, renderOrder: 5, side: THREE.DoubleSide });
+  cornerCapR.scale.x = -1; // rev(r58) item 3: mirror the right cap (elbow top-far, like the left)
+  ornCornerMeshes.push(cornerCapL, cornerCapR);
 
   const GALLERY_FRAMES = [
     { x: -3.55, z: -21.0, rotY:  0.38, photo: 'assets/crop-gallery-1-800x1000.webp', cam: [-0.28, 0.2, -16.0] },
@@ -1903,20 +1911,15 @@
   GALLERY_FRAMES.forEach((gf, i) => {
     const frameMesh = addPlane(m2Group, silverFrameTex, 2.52, 3.14, gf.x, 0.35, gf.z - 0.04, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 4 });
     galleryFrameMeshes.push(frameMesh); // rev(r48): gold-frame swap target
-    // rev(r57) item 1: the R55 frame ornaments are GONE (picture light
-    // + corners as children of the frame — the user said ornaments
-    // belong on the WALL, not on the frames). The wall motif for this
-    // gallery (wallOrnMeshes[i], on the side wall in the bay behind
-    // this frame) rides this gallery's fade instead — same group /
-    // anchor / timeEnv as the frame, otherwise it would pop in while
-    // its photo fades (the R12 failure mode).
+    // rev(r58) item 3: the wall frieze is NOT in this fade — the
+    // ornaments are permanent wall architecture (they never fade with
+    // the photo). Only the frame + mat + photo + shadow ride the
+    // gallery fade now.
     registerFloatFade([
       frameMesh,
       addPlane(m2Group, matTex, 1.62, 2.28, gf.x, 0.35, gf.z - 0.02, { rotY: gf.rotY, transparent: false, renderOrder: 4 }),
       addPlane(m2Group, gf.photo, 1.585, 1.981, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }),
-      addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79),
-      wallOrnMeshes[i],
-      ...(cornerByGal[i] ? [cornerByGal[i]] : []) // rev(r57) item 1: corner rides gal i's fade
+      addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79)
     ], new THREE.Vector3(...gf.cam), true, { group: 'gal' + (i + 1), timeEnv: GAL_ENVS[i], distOutFar: 2.2 });
   });
 
@@ -2026,10 +2029,9 @@
   // (1.2 at y 3.25) would be narrower than the monogram and squeezed
   // against the frame edge. rev(r56) item 6 places the crest at the
   // FINALE instead (centred above the couple card, see the finale
-  // section). rev(r57) item 1 places a SECOND crest on the gallery's
-  // left wall (WALL_ORNAMENTS[0]: -6.25, 3.9, -24.0, riding gal1's
-  // fade) — the R55 line "no other R2 spot fits" is superseded by the
-  // wall-bay placement the user asked for; the calendar prohibition
+  // section). rev(r58) item 3 places crests on BOTH gallery walls as
+  // part of the symmetric wall frieze (palindrome crest/light/sconce/
+  // light/crest, y 3.9, permanent — no fade); the calendar prohibition
   // above still stands.
 
   // Right Ceremonial Wing (x = +3.5, z = -37.2, rotY = -0.34): Opaque Cream Resepsi Stationery Plaque
@@ -2404,7 +2406,18 @@
   // Geometry (6.0x2.6 at (0, 5.3, -43.9)), z, renderOrder unchanged.
   // (rev r25: the photo pelmet is DELETED — the full wall texture above
   // carries its own swag, so there is no separate pelmet plane any more.)
-  makeChandelier(m2Group, 0.0, 5.6, -43.6, 0.95);
+  // rev(r58) item 7: this chandelier hangs HIGHER (bodyY 5.6 -> 7.3).
+  // Measured (r58/eval_r58.py + the R57 t48 render): at the savedate
+  // dwell (t 46.2-50.6, DZ monogram x 106-284 y 49-165) it spanned
+  // x 155-235 y 17-138 — straight through the D and Z. Both centre-axis
+  // chandeliers hang behind the transparent calendar, so any line of
+  // sight to them lands on the calendar; the only clean zone is ABOVE
+  // the monogram (bottom edge sy < ~49). Raised: its bottom edge is at
+  // sy 33.6 (15px clear of the monogram top), and it stays clear by
+  // 56px+ during the approach (t 44.6-45.5). The rod still reaches the
+  // ceiling (rodLen 9.2-7.3-0.8 = 1.1); the pass-under beat moves to
+  // t ~64.7, x ~-0.13. The z -49 chandelier moves to z -38 (see below).
+  makeChandelier(m2Group, 0.0, 7.3, -43.6, 0.95);
 
   // rev(r26): FINALE ENTRANCE PORTAL (item 1b) — the drape the user asked
   // for "on the way to the finale". Two parting arch drapes (the SAME
@@ -2419,7 +2432,7 @@
   // the camera approaches (finalePortalOpen, updated per-frame beside
   // portalOpen — see below), so the user passes THROUGH the drape into
   // the finale sanctuary, then they close behind. The mid-corridor
-  // chandelier (z -49) is the beat just
+  // chandelier (z -43.6, rev(r58) item 7: was z -49) is the beat just
   // before it: chandelier -> portal -> finale dwell (z -55.2). The
   // finale back wall (z -67.0) is unchanged. No new binary: the arch
   // drape files are already in the repo (uploaded by the user in r25).
@@ -2578,49 +2591,42 @@
     transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
   });
 
-  // rev(r57) item 2: FINALE BACKDROP PANEL (Canva). The user approved
-  // the Canva-generated maroon+gold velvet wall (r56/canva/
-  // gen_finale_backdrop.png, 1536x2720) for the FINALE. The asset agent
-  // cropped it to the wall only (r57/finale_backdrop_canva.webp,
-  // 1536x2470, aspect 0.6219, 348,780 B — only the baked-in herringbone
-  // floor was cut; cornice, frieze, wainscot, baseboard and both gold
-  // pilasters survive — see r57/backdrop-README.md). It is used as a
-  // CENTRED PANEL, not a full wall: 6.84 x 11.00 (11.0 x 0.6219), at
-  // local (0, 1.70, -3.9) — 0.1 in front of the curtain so no
-  // z-fighting — spanning x -3.42..+3.42, floor to ceiling. The curtain
-  // stays visible at the sides (x +/-3.42..6.3): in portrait the panel
-  // covers the whole visible width at that depth (visible x at the wall
-  // is only +/-2.78), so the sides only show on wide/landscape screens
-  // where the drape flanking the panel reads as a stage set — the
-  // finale keeps its curtain identity. Do NOT stretch the panel: its
-  // aspect is 0.6219 (the full-wall alt crop r57/
-  // finale_backdrop_canva_alt.webp is NOT used — it throws away the
-  // wainscot, the most crafted register, and its pilasters are out of
-  // frame in portrait).
-  // Caveats checked in the render (not assumed): (1) SCONCE vs
-  // PILASTER — the panel pilasters sit at x +/-1.83, the R56 finale
-  // sconces at x +/-2.45 (inner edge 1.70) — but the sconces are 4
-  // units IN FRONT of the panel, so at the finale dwell the sconce
-  // spans 12.1-23.3deg right while the pilaster spans 7.7-10.2deg and
-  // the couple card covers 0-12.4deg (the pilaster hides behind the
-  // card) — no gold-on-gold tangle; the sconces are NOT moved.
-  // (2) FRIEZE vs CREST — the frieze band is at panel y 6.77-7.26
-  // from the floor (world/local y 2.97-3.46) and the R56 crest sits at
-  // local y 2.75 (spans 2.34-3.17), so they overlap in world y — but
-  // the crest is 4 units in front, so at the dwell it renders HIGHER
-  // (screen y ~67-153) than the frieze (~161-196): an 8px gap, no
-  // collision. The panel rides the finaleWall fade (below) with the
-  // curtain — same timeEnv [62.5, 64.5], no pop-in. Fallback (R49
-  // pattern): blank transparent until the file is uploaded to assets/;
-  // without it the finale is exactly R56 (curtain only).
-  const finaleBackdropPanelMeshes = [];
-  const finaleBackdropTex = loadTex('assets/finale_backdrop_canva.webp', () => {
-    for (const m of finaleBackdropPanelMeshes) { m.material.map = finaleBackdropTex; m.material.needsUpdate = true; }
+  // rev(r58) item 4: FINALE BACKDROP FULL-WALL (replaces the R57 centred
+  // panel). The R57 panel (6.84 x 11.00) read as a flat poster pasted on
+  // the curtain — its vertical edges showed as a seam at mid/far range
+  // (r57 t67). The new file (r58/finale_backdrop_fullwall.webp, 2828 x
+  // 2470, aspect 1.14494, WebP q90, 663,200 B — PENDING user upload to
+  // assets/) is the same Canva wall (media MAHdIakC3aw) with the
+  // baked-in floor cropped away and the wall mirror-extended 646px per
+  // side into a 5-bay elevation: cornice / frieze / wainscot / baseboard
+  // / skirting now run the FULL wall width, pilasters at +/-1.83 and
+  // +/-5.01 (the inner pair is exactly the R57 pair, so the R56 sconce
+  // positions are unchanged). It is used as a FULL WALL, not a panel:
+  // 12.60 x 11.00 (12.6 / 11.0 = 1.14545 vs the image 1.14494 — 0.05%,
+  // invisible), at local (0, 1.70, -3.9) — the SAME position as the R57
+  // panel, 0.1 in front of the curtain (z -4.0). The curtain is a
+  // separate mesh BEHIND the backdrop (same 12.6 x 11.0 footprint), so
+  // the full-wall backdrop hides it completely (a nearer identical-size
+  // plane always covers the farther one) — no z-order change needed,
+  // and the curtain stays as the fallback layer: if the new WebP is not
+  // uploaded yet, the blank-transparent panel shows the curtain, i.e.
+  // exactly R56. In portrait (+/-1.80 visible) the view is IDENTICAL
+  // to the R57 panel (velvet centre + frieze + wainscot + baseboard +
+  // sliver of pilaster +/-1.83) — no regression; the extra width only
+  // fills wider views. Do NOT stretch: the aspect matches. Caveats
+  // (R57, still true): frieze 6.77-7.26, so the crest + monogram must
+  // sit above ~7.5 (they do — crest local y 2.75, see below). The panel
+  // rides the finaleWall fade with the curtain — same timeEnv
+  // [62.5, 64.5], no pop-in. Fallback (R49 pattern): blank transparent
+  // until the file is uploaded to assets/.
+  const finaleBackdropWallMeshes = [];
+  const finaleBackdropTex = loadTex('assets/finale_backdrop_fullwall.webp', () => {
+    for (const m of finaleBackdropWallMeshes) { m.material.map = finaleBackdropTex; m.material.needsUpdate = true; }
   });
-  const finaleBackdropPanel = addPlane(finaleGroup, ornBlankTex, 6.84, 11.0, 0.0, 1.70, -3.9, {
+  const finaleBackdropWall = addPlane(finaleGroup, ornBlankTex, 12.60, 11.0, 0.0, 1.70, -3.9, {
     transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
   });
-  finaleBackdropPanelMeshes.push(finaleBackdropPanel);
+  finaleBackdropWallMeshes.push(finaleBackdropWall);
 
   // Feathered starlight couple card (pre-masked seamless maroon starfield glow — ZERO hard rectangle line!)
   // Round-2: enlarged 3.00x4.00 -> 3.40x4.53 (fits the 4.56-wide frame at the
@@ -2688,7 +2694,7 @@
   // covers the scene then.
   // rev(r56) item 8: retimed -6.0s with the closing deletion — in-ramp
   // [68.3, 69.3] (arrive 68.6, was [74.7, 75.7] for arrive 75.0).
-  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleSconceL, finaleSconceR, finaleCrest, finaleHalo], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeEnv: [68.3, 69.3, 99.0, 99.5], distInFar: 25, distOutFar: 25 }); // rev(r56): was [74.7, 75.7]; florals -> sconces + crest (item 6)
+  registerFloatFade([finaleCardMesh, finaleBacking, finaleSwansMesh, finaleHalo], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finale', timeEnv: [68.3, 69.3, 99.0, 99.5], distInFar: 25, distOutFar: 25 }); // rev(r56): was [74.7, 75.7]; florals -> sconces + crest (item 6). rev(r58) item 3: the sconces + crest are OUT of this list — at the finale only the photo/couple fades in; the ornaments ride the WALL fade below, so they are already there when the card arrives.
   // rev(r27): the drape WALL rides its OWN early floatFade, decoupled from
   // the finale group's envelope. The group fades in at [66.7, 67.7] (after
   // the camera arrives at 67.0), so with the wall in the group it was
@@ -2705,14 +2711,26 @@
   // wall to 0 mid-rise (leaving -> far 0.9) and pop it back at 73.0. The
   // wall is invisible at the Kasih dwell (timeEnv 0) and at every
   // earlier station, so nothing telegraphs.
-  registerFloatFade([finaleCurtainMesh, finaleBackdropPanel], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finaleWall', timeEnv: [62.5, 64.5, 99.0, 99.5], distInFar: 25, distOutFar: 25 }); // rev(r56): was [70.5, 72.5] — the wall now fades in during the Kasih->finale transit ([62.5, 64.5], full ~1s before the portal starts parting ~65.6); the r27 numbers [62.5, 64.5] turn out to be right again. rev(r57) item 2: the Canva backdrop panel rides the same wall fade.
+  registerFloatFade([finaleCurtainMesh, finaleBackdropWall, finaleSconceL, finaleSconceR, finaleCrest], new THREE.Vector3(0.0, -0.05, -55.2), true, { group: 'finaleWall', timeEnv: [62.5, 64.5, 99.0, 99.5], distInFar: 25, distOutFar: 25 }); // rev(r56): was [70.5, 72.5] — the wall now fades in during the Kasih->finale transit ([62.5, 64.5], full ~1s before the portal starts parting ~65.6); the r27 numbers [62.5, 64.5] turn out to be right again. rev(r57) item 2: the Canva backdrop panel rides the same wall fade. rev(r58) item 3: the finale sconces + crest ride the WALL fade too (not the card fade) — they are wall dressing, present before the photo arrives; item 4: the full-wall backdrop replaces the R57 panel here.
 
   // Hanging Chandeliers down M2 center axis + Ambient Glows + Dust Motes
   makeChandelier(m2Group, 0.0, 5.6, -21.0, 0.92);
   makeChandelier(m2Group, 0.0, 5.6, -34.5, 0.96);
-  // rev(r22): mid-corridor chandelier at z -49 — a beat to pass under on
-  // the longer Kasih -> finale journey (rhythm -21, -34.5, -49, -63).
-  makeChandelier(m2Group, 0.0, 5.6, -49.0, 0.94);
+  // rev(r58) item 7: the mid-corridor chandelier MOVES z -49 -> z -38
+  // (same height 5.6, same scale 0.94). At z -49 it spanned x 167-223
+  // y 131-216 at the savedate dwell — crossing the monogram's foot and
+  // 'SAVE THE DATE' — and raising it enough to clear would need bodyY
+  // 9.7 (above the ceiling mount: impossible). At z -38 it is entirely
+  // above the frame top at the dwell (bottom edge sy -58, invisible —
+  // the cleanest possible outcome) and clear by 56-104px during the
+  // approach. It is off-frame at the resepsi/kasih dwells, 0.7 in front
+  // of the wing frames (x +/-3.25/3.55 — no overlap, it hangs at x 0
+  // between them), and the transit keeps two pass-under beats (z -38
+  // at t ~63.0, x ~-0.32; z -43.6 at t ~64.7, x ~-0.13 — the old -49
+  // beat at t ~66.6 is gone with the move). The old rhythm note (r22:
+  // -21, -34.5, -49, -63) is superseded: the corridor rhythm is now
+  // -21, -34.5, -38, -43.6, -63.
+  makeChandelier(m2Group, 0.0, 5.6, -38.0, 0.94);
   makeChandelier(m2Group, 0.0, 5.8, -63.0, 1.05); // rev(r22): follows the finale to z -63
 
   const m2GlowDefs = [
@@ -2902,8 +2920,10 @@
     // r26/r29 S-sway transit waypoints follow 0.8-0.9s apart to the
     // finale dwell (arrive 68.6). 23.4 units in 7.2s (~3.25 u/s, the old
     // closing->finale pace); the camera crosses the portal gap at
-    // x ~-0.04 (t ~67.4) and passes under the chandelier at x ~+0.10
-    // (t ~66.6). Finale dwell 68.6-72.8 (4.2s, as before), outro rise
+    // x ~-0.04 (t ~67.4) and passes under the chandeliers at x ~-0.32
+    // (z -38, t ~63.0) and x ~-0.13 (z -43.6, t ~64.7). rev(r58) item 7:
+    // the old -49 pass-under at x ~+0.10 (t ~66.6) is gone with the
+    // move to z -38. Finale dwell 68.6-72.8 (4.2s, as before), outro rise
     // 72.8-74.6 (1.8s, as before), end hold to TOTAL_DURATION 76.0.
     { t: 62.4, x: -0.75, y:  0.22, z: -36.40, lx: -0.60, ly:  0.22, lz: -43.5, door: 1.0, stationId: 'finale-starry' }, // rev(r43): centred approach (was the closing approach); rev(r56): stationId finale-starry
     { t: 63.4, x:  0.00, y:  0.28, z: -39.20, lx:  0.00, ly:  0.25, lz: -45.2, door: 1.0, stationId: 'finale-starry' }, // rev(r56): old closing dwell pose, now a transit waypoint (mirror deleted — open corridor)
@@ -3046,44 +3066,139 @@
     } catch (_) {}
   }
 
-  // rev(r56) item 4b: the ambience is the VOCAL-ONLY track 'Humming in
-  // F# Minor' by xkeril (Freesound #685680, CC0 — humming + vox fx, no
-  // instruments), built as assets/ambience_vocal.mp3 (86.0s loop, pending
-  // user upload to assets/). Best-effort load: a missing file fires
-  // 'error' and every play() is catch-guarded, so the tour stays silent
-  // (no error, no black quad) until the file is uploaded. NO other
-  // track is allowed — never point this at an instrumental file.
+  // rev(r58) item 2: TWO-TRACK audio state machine. The R56 single-track
+  // hum is split back into the two tracks the invitation always had:
+  //   HUM (assets/ambience_vocal.mp3 — 'Humming in F# Minor' by xkeril,
+  //     Freesound #685680, CC0, humming + vox fx, no instruments):
+  //     ENVELOPE + IDLE + ENDED only. It is the quiet room tone before
+  //     the tour and the music that returns on the end sheet.
+  //     Volume HUM_VOL 0.65 — item 2c: the R56 0.30 was barely audible
+  //     on the phone (old 0.30 -> new 0.65, ~2.2x).
+  //   NASHEED (assets/nasheed.mp3 — in the repo since before R56, the
+  //     pre-R56 tour track): BELL_RING + PLAYING + PAUSED only, loop,
+  //     max NASHEED_VOL 0.8, fade in 0.9-2.8s and out over the last
+  //     3.2s — the EXACT shape of the pre-R56 wiring (baseline
+  //     63a2b77d), restored. The hum crossfades out under it over the
+  //     same 0.9-2.8s window (hum * (1 - fadeIn)), so there is no dip
+  //     at the bell. Best-effort load for both: a missing file fires
+  //     'error' and every play() is catch-guarded, so the tour never
+  //     breaks. If the nasheed fails to load, the HUM covers the tour
+  //     instead (same fade shape, HUM_VOL ceiling) — never silent.
+  //   One constant per path, so either track is a one-line swap.
+  //   CAVEAT (licence): the nasheed's source/licence is UNKNOWN — no
+  //     source note in the old code, added via a user upload commit
+  //     before R56; the user must listen once + confirm it is theirs
+  //     to use in a public invitation. Safe alternative: the CC0 hum
+  //     for the whole tour (point NASHEED_SRC at the hum file).
+  const HUM_SRC = 'assets/ambience_vocal.mp3';
+  const NASHEED_SRC = 'assets/nasheed.mp3';
+  const HUM_VOL = 0.65; // rev(r58) item 2c: was 0.30 (R56)
+  const NASHEED_VOL = 0.8; // pre-R56 nasheed max
   let ambienceAudioFailed = false;
+  let nasheedAudio = null;
+  let nasheedAudioFailed = false;
 
   function ensureAmbience() {
     if (!ambienceAudio) {
-      ambienceAudio = new Audio('assets/ambience_vocal.mp3');
+      ambienceAudio = new Audio(HUM_SRC);
       ambienceAudio.preload = 'auto';
       ambienceAudio.loop = true;
+      // rev(r58) item 2 (hardening, found by the harness): a fresh Audio
+      // defaults to volume 1.0, and syncAudioVolume only corrects it on
+      // the next rendered frame — on a slow device the hum could blare
+      // at 1.0 for a beat. Start at the envelope-state target (HUM_VOL);
+      // syncAudioVolume still owns the volume from the next frame on.
+      ambienceAudio.volume = HUM_VOL;
       ambienceAudio.addEventListener('error', () => { ambienceAudioFailed = true; });
     }
     ambienceAudio.muted = muted;
     return ambienceAudio;
   }
 
+  function ensureNasheed() {
+    if (!nasheedAudio) {
+      nasheedAudio = new Audio(NASHEED_SRC);
+      nasheedAudio.preload = 'auto';
+      nasheedAudio.loop = true;
+      // rev(r58) item 2 (hardening, same as the hum above): start at 0
+      // — the nasheed's target at t=0 is 0 (fadeIn starts at 0.9s) and
+      // syncAudioVolume raises it from there.
+      nasheedAudio.volume = 0;
+      nasheedAudio.addEventListener('error', () => { nasheedAudioFailed = true; });
+    }
+    nasheedAudio.muted = muted;
+    return nasheedAudio;
+  }
+
+  // rev(r58) item 2: the track that should sound in the current state —
+  // the nasheed on the tour (unless it failed to load, then the hum
+  // covers), the hum everywhere else. Gesture handlers play/pause
+  // through this so a state change never leaves the wrong track running.
+  function activeAudio() {
+    const tour = appState === 'BELL_RING' || appState === 'PLAYING' || appState === 'PAUSED';
+    if (tour) return nasheedAudioFailed ? ambienceAudio : nasheedAudio;
+    return ambienceAudio;
+  }
+  function pauseAllAudio() {
+    if (ambienceAudio && !ambienceAudio.paused) ambienceAudio.pause();
+    if (nasheedAudio && !nasheedAudio.paused) nasheedAudio.pause();
+  }
+
   function syncAudioVolume(t) {
-    if (!ambienceAudio) return;
-    ambienceAudio.muted = muted;
+    if (ambienceAudio) ambienceAudio.muted = muted;
+    if (nasheedAudio) nasheedAudio.muted = muted;
     if (muted) {
-      ambienceAudio.volume = 0;
-      if (!ambienceAudio.paused) ambienceAudio.pause();
+      if (ambienceAudio) ambienceAudio.volume = 0;
+      if (nasheedAudio) nasheedAudio.volume = 0;
+      pauseAllAudio();
       return;
     }
-    // rev(r56) item 4b: low under the tour (0.30), lifting slightly at
-    // the finale (0.35), and BACK at 0.35 on the end sheet (ENDED) — the
-    // old fade-out at the tour end is gone, so the music returns for the
-    // wishes/RSVP instead of dying before the end sheet.
+    const tour = appState === 'BELL_RING' || appState === 'PLAYING' || appState === 'PAUSED';
     const fadeIn = smoothstep(0.9, 2.8, t);
-    const finaleLift = 0.05 * smoothstep(62.0, 68.0, t);
-    ambienceAudio.volume = appState === 'ENDED'
-      ? 0.35
-      : Math.max(0, Math.min(1, fadeIn * 0.30 + finaleLift));
+    const fadeOut = 1 - smoothstep(TOTAL_DURATION - 3.2, TOTAL_DURATION - 0.2, t);
+    const f = Math.max(0, Math.min(1, fadeIn * fadeOut));
+    let humTarget = 0, nashTarget = 0;
+    if (appState === 'ENVELOPE' || appState === 'IDLE' || appState === 'ENDED') {
+      humTarget = HUM_VOL;
+    } else if (tour) {
+      // Nasheed failed: the hum IS the tour track — it stays continuous
+      // from the bell (max(1 - fadeIn, f) never dips) and fades out at
+      // the end like the nasheed would have.
+      if (nasheedAudioFailed) humTarget = HUM_VOL * Math.max(1 - fadeIn, f);
+      else { nashTarget = f * NASHEED_VOL; humTarget = HUM_VOL * (1 - fadeIn); }
+    }
+    // A zero target parks the track (paused); a live target resumes it
+    // if a state change left it parked (scrub-back, replay, un-mute) —
+    // the resume is guarded on sticky user activation, so it can never
+    // fire before the first tap (no autoplay attempt, no console error).
+    // rev(r58) item 2 (fix, found by the harness): the resume must NOT
+    // fire while PAUSED — otherwise the tap-pause ('Jeda') is undone
+    // on the very next frame (the nasheed's target stays 0.8 while the
+    // tour is paused, so sync re-played it immediately) and pausing
+    // the tour would never silence the music (R56 paused the hum).
+    // The 'Putar' resume handler and the scrub-back path play the
+    // tracks explicitly, so they are unaffected.
+    const canResume = !!(navigator.userActivation && navigator.userActivation.hasBeenActive)
+      && appState !== 'PAUSED';
+    if (ambienceAudio) {
+      ambienceAudio.volume = humTarget;
+      if (humTarget === 0) { if (!ambienceAudio.paused) ambienceAudio.pause(); }
+      else if (ambienceAudio.paused && canResume) ambienceAudio.play().catch(() => {});
+    }
+    if (nasheedAudio) {
+      nasheedAudio.volume = nashTarget;
+      if (nashTarget === 0) { if (!nasheedAudio.paused) nasheedAudio.pause(); }
+      else if (nasheedAudio.paused && canResume) nasheedAudio.play().catch(() => {});
+    }
   }
+
+  // rev(r58) item 2: read-only probe for the verification harness (and
+  // live debugging) — volumes + paused state per track, no control.
+  window.__r58audio = () => ({
+    state: appState, muted,
+    hum: ambienceAudio ? { vol: +ambienceAudio.volume.toFixed(3), paused: ambienceAudio.paused, failed: ambienceAudioFailed } : null,
+    nasheed: nasheedAudio ? { vol: +nasheedAudio.volume.toFixed(3), paused: nasheedAudio.paused, failed: nasheedAudioFailed } : null
+  });
 
   let bellAnimAge = 0;
   let bellTriggerElapsed = 0;
@@ -3120,13 +3235,13 @@
     stateToast.classList.remove('show'); // rev(r14): no stale "Jeda" on the end sheet.
     clearTimeout(toastTimer);
     endSheet.classList.add('visible');
-    // rev(r56) item 4b: the vocal ambience RETURNS at the end sheet
-    // (0.35) instead of pausing — the music comes back for the
-    // wishes/RSVP. Best-effort: a missing upload just stays silent.
-    if (ambienceAudio && !muted) {
-      ambienceAudio.volume = 0.35;
-      ambienceAudio.play().catch(() => {});
-    }
+    // rev(r58) item 2: the nasheed ends with the tour (its fade-out
+    // reaches 0 just before TOTAL_DURATION); the HUM returns on the end
+    // sheet at HUM_VOL. syncAudioVolume owns the volumes from here —
+    // this just (re)starts the hum (it was parked once its tour target
+    // hit 0) and parks the nasheed.
+    if (nasheedAudio && !nasheedAudio.paused) nasheedAudio.pause();
+    if (!muted) { const h = ensureAmbience(); if (h) h.play().catch(() => {}); }
   }
 
   btnSkip.addEventListener('click', e => {
@@ -3141,11 +3256,11 @@
     bellTriggerElapsed = 0;
     bellAnimAge = 0.001;
     playBrassBellSound();
-    // rev(r56) item 4b: pre-warm the vocal ambience at the bell (the
-    // 'Buka Undangan' tap is the user gesture that unlocks audio, so
-    // this play() runs under sticky activation; the BELL_RING->PLAYING
-    // hook below retries it 0.92s later if this one is refused).
-    if (!muted) { const a = ensureAmbience(); if (a) a.play().catch(() => {}); }
+    // rev(r58) item 2: pre-warm the NASHEED at the bell (the hum is
+    // already playing since the envelope opened; the tour track starts
+    // here). The BELL_RING->PLAYING hook below restarts it at t=0 if
+    // this play() was refused.
+    if (!muted) { const a = ensureNasheed(); if (a) a.play().catch(() => {}); }
     bellHotspot.style.pointerEvents = 'none';
     bellPrompt.style.pointerEvents = 'none';
   }
@@ -3166,17 +3281,21 @@
     if (audioCtx) {
       try { muted ? audioCtx.suspend() : audioCtx.resume(); } catch (_) {}
     }
-    const audio = ensureAmbience();
+    // rev(r58) item 2: mute silences BOTH tracks; un-mute resumes the
+    // active one for the current state (syncAudioVolume owns the
+    // volumes, so resuming the active track is enough — the crossfade
+    // half is resumed by the per-frame loop guard).
+    ensureAmbience(); ensureNasheed();
     if (muted) {
-      audio.muted = true;
-      audio.pause();
+      if (ambienceAudio) ambienceAudio.muted = true;
+      if (nasheedAudio) nasheedAudio.muted = true;
+      pauseAllAudio();
       showToast('Suara Dimatikan');
     } else {
-      audio.muted = false;
+      if (ambienceAudio) ambienceAudio.muted = false;
+      if (nasheedAudio) nasheedAudio.muted = false;
       syncAudioVolume(simTime);
-      if (appState === 'PLAYING' || appState === 'BELL_RING') {
-        audio.play().catch(() => {});
-      }
+      const a = activeAudio(); if (a) a.play().catch(() => {});
       showToast('Suara Aktif');
     }
   });
@@ -3208,6 +3327,14 @@
       showToast('Jeda', true);
       ambientControls.classList.add('visible');
       updateSkipVisibility();
+      // rev(r58) item 2: scrubbing back re-enters the tour — resume the
+      // tour track (the nasheed, or the hum if it failed). A scrub is a
+      // user gesture, so play() is allowed; syncAudioVolume owns the
+      // volume from here.
+      if (!muted) {
+        const a = nasheedAudioFailed ? ensureAmbience() : ensureNasheed();
+        if (a) a.play().catch(() => {});
+      }
     }
   }
 
@@ -3313,15 +3440,21 @@
       }
     }
 
-    const audio = ensureAmbience();
+    // rev(r58) item 2: pause/resume BOTH tracks — the per-frame
+    // syncAudioVolume owns which one is audible (volumes), so pausing
+    // both on 'Jeda' and resuming both on 'Putar' can never leave the
+    // wrong track running (or the right one silent after a scrub).
     if (appState === 'PLAYING') {
       appState = 'PAUSED';
       showToast('Jeda', true); // rev(r14): sticky — "Jeda" stays for the whole pause.
-      if (audio) audio.pause();
+      pauseAllAudio();
     } else {
       appState = 'PLAYING';
       showToast('Putar'); // transient 1.2s, then hides (resume feedback).
-      if (audio && !muted) audio.play().catch(() => {});
+      if (!muted) {
+        const h = ensureAmbience(); if (h) h.play().catch(() => {});
+        const n = ensureNasheed(); if (n) n.play().catch(() => {});
+      }
     }
   });
 
@@ -3343,7 +3476,14 @@
     gestureHint.classList.remove('show');
     stateToast.classList.remove('show'); // rev(r14): no stale "Jeda" on replay.
     clearTimeout(toastTimer);
-    if (ambienceAudio) { ambienceAudio.pause(); ambienceAudio.currentTime = 0; }
+    // rev(r58) item 2: replay parks BOTH tracks and resets them; the
+    // hum restarts for the door moment (IDLE is hum territory) and the
+    // nasheed restarts at the bell (its pre-warm), exactly like a fresh
+    // visit.
+    pauseAllAudio();
+    if (ambienceAudio) ambienceAudio.currentTime = 0;
+    if (nasheedAudio) nasheedAudio.currentTime = 0;
+    if (!muted) { const h = ensureAmbience(); if (h) h.play().catch(() => {}); }
   });
 
   const endCopyBtn = document.getElementById('end-copy-rek');
@@ -3738,16 +3878,86 @@
   // were never explicitly loaded (they load lazily on first
   // canvas use), so the fonts.ready redraw could in principle bake before
   // they arrived. They are now preloaded like the other faces.
+  // rev(r58) item 5: the fonts gate, HARDENED. The old code loaded the
+  // faces and re-baked on document.fonts.ready — but the Google Fonts
+  // stylesheet loads ASYNC (media=print -> all, see index.html), so
+  // the load() calls could run BEFORE the @font-face rules existed and
+  // resolve empty; fonts.ready then resolved with FALLBACK faces and
+  // the Kasih/Schedule canvases stayed fallback-baked (the calendar
+  // self-healed via its 1s redraw; Kasih/Schedule never re-baked —
+  // that is the bug as the user saw it). Now: (1) the needed faces are
+  // verified with document.fonts.check() before the gate opens; (2) if
+  // any face is missing, the loads are RETRIED (up to 3x, 800ms apart
+  // — a retry after the stylesheet lands finds the rules and fetches);
+  // (3) a hard 6s deadline still opens the gate (graceful offline
+  // fallback — a slow/blocked font fetch must never brick the
+  // invitation) with a final re-bake attempt; (4) a one-time late
+  // re-bake on window 'load' (+1s) covers a stylesheet that lands
+  // after the gate opened — but ONLY while the tour is still before
+  // the wing stations (simTime < 40), so no texture ever swaps on
+  // screen (a re-bake after the tour starts would visibly pop the
+  // Kasih/Schedule glyphs mid-dwell). Also fixed: the Kasih italic
+  // line uses italic 500, but the Google Fonts URL never requested
+  // the italic-500 face (only 1,400 and 1,600) — the browser
+  // synthesised oblique instead of the true italic. index.html now
+  // requests 1,500 as well.
+  const FONT_FACES = [
+    '400 84px "Alex Brush"',
+    '500 44px "Cormorant Garamond"',
+    '500 italic 44px "Cormorant Garamond"',
+    '600 44px "Cormorant Garamond"',
+    '600 italic 44px "Cormorant Garamond"',
+    '700 44px "Cormorant Garamond"',
+    '700 76px "Amiri"'
+  ];
+  function fontsCheckAll() {
+    try { return FONT_FACES.every(f => document.fonts.check(f)); } catch (_) { return true; }
+  }
+  // rev(r58) item 5 (hardening, found by the harness): check() alone
+  // CANNOT be trusted — when the Google Fonts stylesheet has not
+  // arrived at all there is no @font-face rule for the family, and
+  // check() returns TRUE for a missing family (it falls back to the
+  // system serif, which is "available"). The gate must ALSO see the
+  // families actually present in the FontFaceSet before it believes
+  // the fonts are ready; otherwise a slow/failed stylesheet opens the
+  // gate instantly and the canvases bake with fallback glyphs. (The
+  // lace fonts 'GV'/'CG' are local files and do NOT count — they are
+  // different families.) If the families never appear, the 6s deadline
+  // below still opens the gate (graceful offline fallback).
+  function fontsFamiliesPresent() {
+    try {
+      const fams = new Set([...document.fonts].map(f => f.family));
+      return ['Cormorant Garamond', 'Alex Brush', 'Amiri'].every(f => fams.has(f));
+    } catch (_) { return true; }
+  }
+  function rebakeFonts() { dynamicCanvases.forEach(fn => fn()); }
+  function settleFonts() {
+    rebakeFonts();
+    if (!fontsReady) { fontsReady = true; checkSceneReady(); }
+  }
+  function tryFonts(attempt) {
+    Promise.allSettled(FONT_FACES.map(f => document.fonts.load(f)))
+      .then(() => document.fonts.ready)
+      .then(() => {
+        // Retry until the 6s deadline, not just 3 attempts: a stylesheet
+        // arriving at 3-5s (slow connection) must still be waited for —
+        // stopping at attempt 3 (~2.4s) would open the gate with
+        // fallback glyphs while the fonts were still on their way.
+        if ((fontsCheckAll() && fontsFamiliesPresent()) || performance.now() - fontsT0 > 6000) { settleFonts(); return; }
+        setTimeout(() => tryFonts(attempt + 1), 800);
+      })
+      .catch(() => settleFonts());
+  }
+  const fontsT0 = performance.now();
   if (document.fonts) {
-    Promise.allSettled([
-      document.fonts.load('400 84px "Alex Brush"'),
-      document.fonts.load('500 44px "Cormorant Garamond"'),
-      document.fonts.load('500 italic 44px "Cormorant Garamond"'),
-      document.fonts.load('600 44px "Cormorant Garamond"'),
-      document.fonts.load('600 italic 44px "Cormorant Garamond"'),
-      document.fonts.load('700 44px "Cormorant Garamond"'),
-      document.fonts.load('700 76px "Amiri"')
-    ]).then(() => document.fonts.ready).then(() => { dynamicCanvases.forEach(fn => fn()); fontsReady = true; checkSceneReady(); }); // rev(r40): fontsReady feeds the envelope scene-ready gate.
+    tryFonts(0);
+    // Hard deadline: never brick the invitation on a slow/blocked font
+    // fetch — open the gate with whatever faces arrived (fallback glyphs).
+    setTimeout(() => { if (!fontsReady) settleFonts(); }, 6000);
+    // Late-arrival safety net (see the note above for the simTime guard).
+    window.addEventListener('load', () => {
+      setTimeout(() => { if (fontsCheckAll() && fontsFamiliesPresent() && simTime < 40) rebakeFonts(); }, 1000);
+    });
   }
   setInterval(() => { if (m2Group.visible) calendarMirrorCue.redraw(); }, 1000);
 
@@ -4022,7 +4232,9 @@
         doorUI.classList.add('hidden'); ambientControls.classList.add('visible'); updateSkipVisibility();
         gestureHint.classList.add('show'); // rev(r15): hint is intro-only again — brief instruction, hides after 4.8s.
         setTimeout(() => gestureHint.classList.remove('show'), 4800);
-        const audio = ensureAmbience(); if (audio && !muted) { audio.currentTime = 0; audio.play().catch(() => {}); }
+        // rev(r58) item 2: the NASHEED restarts at t=0 with the tour
+        // (the hum keeps crossfading out under it via syncAudioVolume).
+        const audio = ensureNasheed(); if (audio && !muted) { audio.currentTime = 0; audio.play().catch(() => {}); }
       }
     } else if (appState === 'PLAYING') {
       simTime += dt;
