@@ -1316,7 +1316,7 @@
     side: THREE.DoubleSide, alphaTest: 0.06, color: 0xDFB89A, opacity: 0.88, renderOrder: 3, fog: false
   });
 
-  // Deep Espresso-Maroon Velvet Draped Side Walls + Floral Botanical Tapestry Alcoves (NO bare drywall!)
+  // Deep Espresso-Maroon Velvet Draped Side Walls (NO bare drywall!) — rev(r51): the Floral Botanical Tapestry Alcoves are deleted (see below).
   // rev(r48): the wall is now the dark red PANEL with thin gold trim +
   // spotlight from above + dark wood side strips (download__3.jpg — the
   // user's pick, image 4). The panel tile is 736x1307, so repeat 7.69x1
@@ -1425,11 +1425,13 @@
   m2Floor.position.set(0, -3.81, -47.25);
   m2Group.add(m2Floor);
 
-  // Alternating Botanical Tapestry Niche Panels flush along both outer walls
-  for (let pz = -19.2; pz >= -61.2; pz -= 6.0) { // rev(r22): extended -49.2 -> -61.2 so the longer corridor keeps its wall rhythm
-    addPlane(m2Group, 'assets/m2_tapestry_alcove.jpg', 3.4, 7.6, -6.16, 0.2, pz, { transparent: false, rotY: Math.PI / 2, color: 0xB89B86, renderOrder: 1 });
-    addPlane(m2Group, 'assets/m2_tapestry_alcove.jpg', 3.4, 7.6, 6.16, 0.2, pz, { transparent: false, rotY: -Math.PI / 2, color: 0xB89B86, renderOrder: 1 });
-  }
+  // rev(r51): the Alternating Botanical Tapestry Niche Panels (16 flat
+  // 3.4x7.6 planes, assets/m2_tapestry_alcove.jpg, flush on both outer
+  // walls) are DELETED — the user said on their phone (8 Dec ~08:08) the
+  // flat panels on the wall have to go; the wall must be clean, just the
+  // R48 gold-trim panel. The botanicals (floor clusters) and the
+  // chandelier stay — only the flat wall panels go. The texture file
+  // stays in the repo (unused, harmless).
 
   // ZONE 2A: PHOTO GALLERY WITH RED POPPY PENDANT LAMPS (kak_dina Slide 2 & 6!)
   const m2LampsRedA = addPlane(m2Group, 'assets/lamps-red.png', 2.4, 3.1, -1.5, 4.1, -21.2, { rotY: 0.12, alphaTest: 0.12, renderOrder: 7 });
@@ -1474,16 +1476,23 @@
   });
 
   // rev(r48): gallery frames = the gold baroque frame (user pick, image 1).
-  // The source is a JPEG with the "transparent" checkerboard BAKED IN as
-  // pixels, so it was keyed out and composited with a dark #1A1210 mat in
-  // r48/process_r48_frame.py (gallery_frame_gold.webp, RGBA, 428x584).
-  // The frame plane stays 2.52x3.14 (the 0.733-aspect texture on the
-  // 0.803-aspect plane is a ~10% horizontal stretch — invisible on
-  // scrollwork) and the photo (2.18x2.72) still covers the 1.91x2.56
-  // opening. Upgrade-on-success: the frames start on the dark-bronze
-  // canvas texture and swap to gold once the file loads; until it is
-  // uploaded the gallery is exactly R34 (no black quad, no missing
-  // frames). The onLoad fires async, after the meshes below exist.
+  // rev(r49): the frame is the cleaned GPT cutout (gallery_frame_gold.webp,
+  // RGBA 1122x1402, aspect 0.800 — matches the 2.52x3.14 plane, no
+  // stretch). Its transparent opening measures 728x1025px = 1.635x2.296
+  // world (aspect 0.712) — NARROWER than the R48 428x584 frame's opening,
+  // because the GPT frame's ornate border is thicker.
+  // rev(r51): the photo is CROPPED (r51: 40px L/R + 50px T/B off the
+  // 800x1000 assets -> 720x900, aspect 0.800 kept) to remove the baked-in
+  // cream mat + gold lines, and SHRUNK to 1.585x1.981 so it fits INSIDE
+  // the 1.635x2.296 opening (width-limited, 0.025 side margin) — the
+  // user said on their phone (8 Dec ~08:08) the photo's white frame
+  // must go and the gold frame must be fully visible, not overlapped.
+  // A dark #1A1210 mat (1.62x2.28, just inside the opening) sits behind
+  // the photo so the top/bottom gaps read as a deliberate mat, not a
+  // hole to the corridor. Upgrade-on-success: the frames start on the
+  // dark-bronze canvas texture and swap to gold once the file loads;
+  // until it is uploaded the gallery is exactly R34 (no black quad, no
+  // missing frames). The onLoad fires async, after the meshes below exist.
   const galleryFrameMeshes = [];
   const goldFrameTex = loadTex('assets/gallery_frame_gold.webp', () => {
     for (const m of galleryFrameMeshes) { m.material.map = goldFrameTex; m.material.needsUpdate = true; }
@@ -1509,12 +1518,15 @@
   // The distance fade-out band is widened per-gallery (distOutFar 2.2)
   // so it does not choke the slower time-envelope dissolve.
   const GAL_ENVS = [[24.9, 25.4, 29.4, 30.0], [30.5, 31.0, 34.6, 35.2], [35.5, 36.0, 39.6, 40.2], [40.5, 41.0, 44.6, 45.2]]; // rev(r34): dwells +2.0s/photo (full opacity 4.0/3.6/3.6/3.6s)
+  // rev(r51): dark mat behind each photo (see the rev(r51) note above).
+  const matTex = makeCanvasTex(8, 8, (ctx, w, h) => { ctx.fillStyle = '#1A1210'; ctx.fillRect(0, 0, w, h); });
   GALLERY_FRAMES.forEach((gf, i) => {
     const frameMesh = addPlane(m2Group, silverFrameTex, 2.52, 3.14, gf.x, 0.35, gf.z - 0.04, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 4 });
     galleryFrameMeshes.push(frameMesh); // rev(r48): gold-frame swap target
     registerFloatFade([
       frameMesh,
-      addPlane(m2Group, gf.photo, 2.18, 2.72, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }),
+      addPlane(m2Group, matTex, 1.62, 2.28, gf.x, 0.35, gf.z - 0.02, { rotY: gf.rotY, transparent: false, renderOrder: 4 }),
+      addPlane(m2Group, gf.photo, 1.585, 1.981, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }),
       addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79)
     ], new THREE.Vector3(...gf.cam), true, { group: 'gal' + (i + 1), timeEnv: GAL_ENVS[i], distOutFar: 2.2 });
   });
@@ -2010,7 +2022,7 @@
   // way to the finale, NOT in R2 (it showed behind the Lamaran gallery
   // card). The R2 far end is open corridor again: no trio (r24, still
   // unused) and no drape wall — just the plain maroon far end with the
-  // existing decor (chandelier at z -43.6, botanicals, tapestry alcoves).
+  // existing decor (chandelier at z -43.6, botanicals; rev(r51): the tapestry alcoves are deleted — the user wants the R2 walls clean).
   // The camera crosses z -44 through OPEN SPACE (there is no wall mesh
   // at z -44 — the side walls run to z -67, the floor/ceiling cover the
   // corridor, and the closing mirror has already dissolved by distance
