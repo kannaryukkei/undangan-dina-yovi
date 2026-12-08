@@ -590,6 +590,44 @@
   // progress event (updateEnvProgress / checkSceneReady) and once at
   // init. The toast is transient (1.2s); the pulse + the hint line are
   // the persistent ready state.
+  // rev(r61) item 4: R2 warm-up renders (called from updateEnvOpenState
+  // the first time the scene is ready). Poses are the real tour poses
+  // (R2 entry t 20.5, gal1 dwell, savedate wing, finale dwell) so the
+  // frustum covers the R2 wall/floor/ceiling, the gallery frames +
+  // ornaments, the portal curtain and the finale wall. The fade loop
+  // hides moment groups at simTime 0 (op 0 -> visible false), so a plain
+  // render would skip them and their textures would NOT upload — the
+  // warm-up forces those meshes visible for these renders only (the
+  // next renderFrame re-derives visibility from simTime, so the
+  // override is transient). FOV 64 (widest) draws the most. The camera
+  // is restored to the intro pose afterwards; the envelope stage covers
+  // the canvas, so nothing is ever seen. (Runs only once ready is true,
+  // i.e. after the IIFE body ran — floatFades/sampleCamera exist by then.)
+  let entryWarmedUp = false;
+  function warmupEntryRenders() {
+    if (entryWarmedUp) return;
+    entryWarmedUp = true;
+    const savedVis = [];
+    for (const f of floatFades) for (const it of f.items) { savedVis.push([it.mesh, it.mesh.visible]); it.mesh.visible = true; }
+    const poses = [
+      { p: [0.00, 0.15, -15.80], l: [0.00, 0.20, -21.0] },
+      { p: [-0.28, 0.20, -16.00], l: [-3.40, 0.20, -21.0] },
+      { p: [0.00, 0.15, -30.00], l: [0.00, 0.10, -35.9] },
+      { p: [0.00, -0.05, -55.20], l: [0.00, -0.25, -63.0] }
+    ];
+    const prevFov = camera.fov;
+    camera.fov = 64; camera.updateProjectionMatrix();
+    for (const pose of poses) {
+      camera.position.set(pose.p[0], pose.p[1], pose.p[2]);
+      camera.lookAt(pose.l[0], pose.l[1], pose.l[2]);
+      renderer.render(scene, camera);
+    }
+    camera.fov = prevFov; camera.updateProjectionMatrix();
+    const intro = sampleCamera(0);
+    camera.position.set(intro.x, intro.y, intro.z + doorIntroDolly);
+    camera.lookAt(intro.lx, intro.ly, intro.lz);
+    for (const pair of savedVis) pair[0].visible = pair[1];
+  }
   function updateEnvOpenState() {
     const ready = isSceneReady();
     if (envOpenBtn) {
@@ -610,6 +648,13 @@
     }
     if (ready && !envReadyNotified) {
       envReadyNotified = true;
+      // rev(r61) item 4: warm-up — render the R2 entry + a gallery dwell
+      // + the wing + the finale once, now, while the envelope still covers
+      // the screen. This forces the GPU upload + shader compile for the R2
+      // textures BEFORE the camera ever arrives, so entry cannot hitch on
+      // a first-use upload (the 'baru kerender' pop). Runs once; the next
+      // renderFrame resets the camera/FOV from simTime.
+      warmupEntryRenders();
       showToast('Undangan siap dibuka');
     }
   }
@@ -641,8 +686,15 @@
     // prompt now — no header shrink since r54) and reset the envelope
     // canvas/frame state.
     if (doorUI) doorUI.classList.remove('env-letter-mode');
-    if (envCanvas) envCanvas.classList.remove('env-fading');
-    if (envBg) envBg.classList.remove('env-fading');
+    // rev(r61) item 1a: do NOT remove 'env-fading' from the canvas/bg
+    // here. The canvas keeps its last letter frame; removing the fade
+    // would pop the letter back to opacity 1 at the exact moment the
+    // stage starts its 0.45s dissolve — the letter flashes again for
+    // the whole dissolve (the R60 phone report). Leaving the fade on
+    // keeps the canvas invisible inside the dissolving stage, so the
+    // door is revealed cleanly. Safe: the stage is never re-shown
+    // (replay goes straight to IDLE), and a fresh load starts
+    // without the class.
     if (envLetterFrame) envLetterFrame.classList.remove('show', 'zoom');
     // rev(r60) item 2: snap the swing/dolly to their end values (the
     // 0.9s tween ends here) and dissolve the stage instead of cutting
@@ -658,18 +710,22 @@
     simTime = 0;
     appState = 'IDLE';
     updateSkipVisibility();
-    scheduleAutoBell(); // rev(r56) item 2: bell rings itself after 1.5s.
+    scheduleAutoBell(); // rev(r56) item 2: bell rings itself (rev(r61) item 1c: after 0.6s, was 1.5s).
   }
   // rev(r60) item 2: ONE continuous letter->door motion. The R59
   // speed-up (6.5s) still felt stiff because the letter sat fully
   // visible for a 0.5s dead beat (crossfade + settle) before zooming,
-  // and the 3D room behind it never moved. Now a single 0.9s tween
+  // and the 3D room behind it never moved. Now a single 1.5s tween
+  // (rev(r61) item 3: was 0.9s — the swing + dolly stretch to span
+  // the longer letter phase, so the 3D room keeps moving under the
+  // letter instead of going still for 0.6s)
   // drives the doors (swing open, ease-out) and the camera (dolly in
-  // from z +2.5, ease-in-out) while the letter zooms (starting
-  // mid-crossfade, +150ms) — no dead beat, no cut. finishEnvelope
+  // from z +2.5, ease-in-out) while the letter zooms (starting at
+  // +800ms, after its 0.8s still hold — rev(r61) item 3) — no dead
+  // beat, no cut. finishEnvelope
   // snaps the end values; the tween also completes on its own.
   function tweenLetterToDoor() {
-    const T0 = performance.now(), DUR = 900;
+    const T0 = performance.now(), DUR = 1500; // rev(r61) item 3: was 900
     const step = now => {
       const p = Math.min(1, (now - T0) / DUR);
       const easeOut = 1 - Math.pow(1 - p, 3);
@@ -693,9 +749,11 @@
     // appears (IDLE). NO header shrink anymore — the user wants the door
     // shown directly, no text shrinking/tweaking; the letter-frame top
     // band is clipped away (CSS), so the door shows whole through the
-    // window (rev(r60) item 1: the header is deleted). The hold is
-    // shortened (0.7s -> 0.15s) so the frame zooms and fades straight
-    // into the door.
+    // window (rev(r60) item 1: the header is deleted). rev(r61) item 3:
+    // the hold is LENGTHENED again (0.15s -> 0.8s) — the user found the
+    // second letter's dwell too short for an elegant impression. The
+    // frame now sits fully visible for 0.8s before it zooms and fades
+    // into the door; the exit stays smooth (see finishEnvelope).
     if (doorUI) { doorUI.classList.remove('hidden'); doorUI.classList.add('env-letter-mode'); }
     if (envCanvas) envCanvas.classList.add('env-fading');
     if (envBg) envBg.classList.add('env-fading');
@@ -704,13 +762,14 @@
     // speed-up still felt stiff: the letter sat fully visible for a
     // 0.5s crossfade+settle doing nothing, then zoomed, while the 3D
     // room behind it never moved. Now the zoom starts mid-crossfade
-    // (+150ms), and the same moment starts the door swing + camera
-    // dolly (tweenLetterToDoor above) — letter zooms, doors swing
-    // open, camera dollies in, all at once, in a single 0.9s gesture.
+    // (+800ms, rev(r61) item 3: after the letter's 0.8s still hold),
+    // and the tween (doors + dolly) starts at once and spans the whole
+    // 1.5s phase — letter zooms, doors swing open, camera dollies in,
+    // all at once, in a single gesture.
     // (rev(r59) item 5 history: crossfade was 0.6s -> 0.4s, settle
     // 0.2s -> 0.1s, zoom 1.2s -> 0.7s — the settle is now deleted.)
     tweenLetterToDoor();
-    setTimeout(envZoomLetter, 150); // rev(r60) item 2: was 400 + 100 (crossfade 0.4s + settle 0.1s) — the zoom overlaps the crossfade
+    setTimeout(envZoomLetter, 800); // rev(r61) item 3: was 150 (rev(r60)) — the letter now sits fully visible for a 0.8s still hold (elegant dwell) before it zooms; the 1.5s tween spans the whole phase. Total letter phase 0.85s -> 1.5s (hold 0.8s + zoom 0.7s, finish 0.7s after zoom).
   }
   function envZoomLetter() {
     if (appState !== 'ENVELOPE') return; // user skipped mid-animation
@@ -1838,7 +1897,8 @@
   //     on the left and right walls. Any per-bay variety is invisible
   //     as a pattern (one dwell at a time) and reads as mess again.
   //   * THE FRIEZE (both walls, identical) — rev(r60) item 3: FOUR motifs,
-  //     each with its own ROLE, on a stepped relief (see below). The R59
+  //     each with its own ROLE, with a soft drop shadow only (rev(r61)
+  //     item 5a — the mount box is gone). The R59
   //     single-motif frieze (picture light x10) failed on the user's phone:
   //     2.9-wide lights on a 3.0 pitch = 0.1 gaps, so the wall read as ONE
   //     flat gold bar pasted on — identical, monotonous, cramped, ending
@@ -1846,28 +1906,37 @@
   //     palindrome failed the other way (a different object at every dwell,
   //     no rhythm). R60 splits the difference with ROLES: the picture
   //     light above each gallery frame's z (its real job — gallery
-  //     lighting); the sconce BETWEEN the lights, lower (wall lamp); the
-  //     rococo crest ONCE per wall at the deep end (the focal terminal);
-  //     the panel corner as the deep end-cap (its natural L shape). The
+  //     lighting); the sconce BETWEEN the lights (wall lamp); the
+  //     rococo crest ONCE per wall above the Schedule/Kasih wing (the
+  //     focal terminal); the panel corner as the PORTAL end-cap at
+  //     z -51.14 (its natural L shape, framing the wall/portal
+  //     junction); two more sconces mark the deep transit, one per
+  //     wall panel (see the layout below). The
   //     roles repeat predictably along the wall, so the composition reads
   //     as intentional architecture from every dwell — and every dwell
   //     sees a VARIED pair (light + sconce, then the crest as the
   //     destination), not a repeated stamp.
-  //   * FAKE DEPTH (no Three.js lights exist): every motif sits on a
-  //     dark-bronze MOUNT plate (one shared procedural canvas: bronze
-  //     rounded rect + thin gold edge + soft drop shadow offset
-  //     down-right), 1.22x the motif, 0.02 in front of the wall, with the
-  //     ornament 0.02 further out — a stepped relief the dwell cameras
-  //     read as layers, not a sticker. Sconces also get a soft additive
-  //     glow (a lamp must glow; the baked-in candle glow alone was not
+  //   * FAKE DEPTH (no Three.js lights exist): rev(r61) item 5a — the
+  //     R60 bronze MOUNT plate is DELETED (on the user's phone it read
+  //     as an opaque dark-BOX background behind every ornament, 'kayak
+  //     ada backgroundnya bentuk kotak, ga transparan'). Depth now comes
+  //     ONLY from a soft radial drop shadow (transparent, fades to
+  //     nothing, no fill, no edge), 1.30x the motif, offset down + deep
+  //     so it peeks out below the ornament. Sconces also get a soft
+  //     additive glow (a lamp must glow; the baked-in candle glow alone
+  //     was not
   //     enough at the dwell angle). Verified from the real tour cameras,
   //     not from the front (see verify_r60.py).
-  //   * REACH + BREATHING ROOM: lights shrink 2.9 -> 2.0 wide (real gaps
-  //     between bays); the composition runs to z -36.4 (corner), past the
-  //     old -33 end — but clear of the Schedule/Kasih frames (z -37.3,
-  //     centre-corridor, not on the side walls). At the savedate dwell
-  //     (t44) the crest/corner sit at the frame edges: no leak into the
-  //     calendar (checked at t48 like rev(r59)).
+  //   * REACH + BREATHING ROOM (rev(r61) item 5c): lights shrink 2.9 ->
+  //     2.0 wide (real gaps between bays); the composition now runs to
+  //     z -51.14 (corner at the portal), past the calendar (z -37.3) and
+  //     down the whole transit corridor — the R60 line stopped at -36.4,
+  //     short of the deepest room ('belum nyampe ruangan terdalamnya,
+  //     baru sampe kalender doang'). The deep motifs sit on the side
+  //     walls (x +-6.25), clear of the Schedule/Kasih frames (z -37.3,
+  //     centre-corridor). At the savedate dwell (t44) the crest sits at
+  //     the frame edges: no leak into the calendar (checked at t48 like
+  //     rev(r59)); the deep sconces are out of the wing dwells' FOV.
   //   * CORNER orientation: the L's elbow is at the texture's top-right.
   //     Left wall (rotY +PI/2): texture-right is world -z (deep), so the
   //     elbow frames the top-DEEP corner. Right wall: the same rotY +PI/2
@@ -1898,8 +1967,9 @@
     for (const m of ornLightMeshes) { m.material.map = ornLightTex; m.material.needsUpdate = true; }
   });
   // rev(r60) item 3: the R2 wall ornaments — FOUR motifs with roles (see
-  // the note above). Mount texture: one shared procedural canvas (bronze
-  // plate + gold edge + drop shadow). Sconce/crest/corner textures are
+  // the note above). Shadow texture (rev(r61) item 5a): one shared
+  // procedural canvas — a soft radial drop shadow ONLY (no plate, no
+  // edge, no fill). Sconce/crest/corner textures are
   // loaded here in addition to the light (the finale loads its own copies
   // below — THREE.Cache makes the second load instant, as the R58
   // wall+finale double-load already proved). Blank-transparent first,
@@ -1915,47 +1985,54 @@
   const ornCornerTexR2 = loadTex('assets/r2_orn_panel_corner.webp', () => {
     for (const m of ornCornerMeshesR2) { m.material.map = ornCornerTexR2; m.material.needsUpdate = true; }
   });
-  const ornMountTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+  // rev(r61) item 5a: the solid bronze backplate is DELETED — it was the
+  // opaque box the user saw. This canvas is now ONLY a soft radial drop
+  // shadow (no ctx.filter, so it works in every browser): a dark blob
+  // fading to transparent at the edges, no hard edge, no fill. The
+  // shadow plane (1.30x, offset down + deep) peeks out below the
+  // ornament; the ornament itself is a bare transparent cutout on the
+  // wall — that is the whole depth cue.
+  const ornShadowTex = makeCanvasTex(256, 256, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    // Soft drop shadow (radial gradient, offset down-right — no ctx.filter,
-    // so it works in every browser): the depth cue that stops the motif
-    // reading as a flat sticker.
-    const sg = ctx.createRadialGradient(w * 0.58, h * 0.62, w * 0.05, w * 0.58, h * 0.62, w * 0.46);
-    sg.addColorStop(0, 'rgba(8, 2, 2, 0.55)');
+    const sg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.05, w * 0.5, h * 0.5, w * 0.48);
+    sg.addColorStop(0, 'rgba(8, 2, 2, 0.50)');
     sg.addColorStop(1, 'rgba(8, 2, 2, 0)');
     ctx.fillStyle = sg;
     ctx.fillRect(0, 0, w, h);
-    // Backplate: dark bronze rounded rect with a thin gold edge, filling
-    // 92% of the mount plane — i.e. ~1.12x the ornament, stepping ~6% past
-    // it on every side (the mount plane itself is 1.22x the ornament).
-    const m = w * 0.04, r = w * 0.06;
-    ctx.fillStyle = '#2A1810';
-    ctx.strokeStyle = 'rgba(233, 201, 123, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(m, m, w - 2 * m, h - 2 * m, r);
-    ctx.fill(); ctx.stroke();
   });
-  // Layout (both walls identical):
-  //   light   2.00 x 0.64  y 3.90  z -21/-24/-27/-30  (above each frame)
-  //   sconce  0.85 x 0.77  y 2.95  z -22.5/-25.5/-28.5 (between lights)
-  //   crest   2.40 x 0.79  y 4.00  z -34.0  (deep-end focal)
-  //   corner  1.10 x 1.14  y 4.40  z -36.4  (deep end-cap)
+  // Layout (both walls identical; rev(r61) item 5):
+  //   light   2.00 x 0.64  y 3.98  z -21/-24/-27/-30  (above each frame)
+  //   sconce  0.85 x 0.77  y 3.92  z -22.5/-25.5/-28.5 (between lights)
+  //   crest   2.40 x 0.79  y 3.91  z -34.0  (wing focal)
+  //   sconce  0.85 x 0.77  y 3.92  z -37.62/-44.38 (deep transit, one per panel)
+  //   corner  1.10 x 1.14  y 3.73  z -51.14  (portal end-cap)
+  // Tops all at y 4.30 (one frieze line). The deep z's (-37.62/-44.38/
+  // -51.14) are the PANEL centres of the R2 wall texture (tile 6.76u,
+  // measured r61: bright centre, dark edges, brighter at top; the two
+  // walls' centres are offset ~2.1u, so these are the compromise
+  // centres, within ~1.05u of both — inside each panel's bright zone).
+  // The gallery stretch stays frame-aligned (a picture light belongs
+  // above its picture); the deep stretch has no frames, so it follows
+  // the wall. Sizes are ~1/3 of a panel width at most (light 2.0,
+  // crest 2.4 on a 6.76 panel).
   const WALL_ORNAMENTS = [];
   for (const side of [-1, 1]) {
     const x = side * 6.25;
     const rotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-    for (const z of [-21, -24, -27, -30]) WALL_ORNAMENTS.push({ tex: 'light', w: 2.0, h: 0.64, x, y: 3.9, z, rotY, side: THREE.FrontSide });
-    for (const z of [-22.5, -25.5, -28.5]) WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.85, h: 0.77, x, y: 2.95, z, rotY, side: THREE.FrontSide, glow: true });
-    WALL_ORNAMENTS.push({ tex: 'crest', w: 2.4, h: 0.79, x, y: 4.0, z: -34.0, rotY, side: THREE.FrontSide });
-    WALL_ORNAMENTS.push({ tex: 'corner', w: 1.1, h: 1.14, x, y: 4.4, z: -36.4, rotY: Math.PI / 2, side: side < 0 ? THREE.FrontSide : THREE.DoubleSide });
+    for (const z of [-21, -24, -27, -30]) WALL_ORNAMENTS.push({ tex: 'light', w: 2.0, h: 0.64, x, y: 3.98, z, rotY, side: THREE.FrontSide });
+    for (const z of [-22.5, -25.5, -28.5]) WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.85, h: 0.77, x, y: 3.92, z, rotY, side: THREE.FrontSide, glow: true });
+    WALL_ORNAMENTS.push({ tex: 'crest', w: 2.4, h: 0.79, x, y: 3.91, z: -34.0, rotY, side: THREE.FrontSide });
+    for (const z of [-37.62, -44.38]) WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.85, h: 0.77, x, y: 3.92, z, rotY, side: THREE.FrontSide, glow: true });
+    WALL_ORNAMENTS.push({ tex: 'corner', w: 1.1, h: 1.14, x, y: 3.73, z: -51.14, rotY: Math.PI / 2, side: side < 0 ? THREE.FrontSide : THREE.DoubleSide });
   }
   const wallOrnMeshes = WALL_ORNAMENTS.map(o => {
-    // Mount: 1.22x the motif, 0.02 in front of the wall (the ornament sits
-    // 0.02 further out) — the stepped relief. Same rotY/side as its motif.
+    // rev(r61) item 5a: NO mount box anymore — the shadow plane below is
+    // the only thing behind the ornament (transparent, no fill, no edge).
+    // 1.30x the motif, offset down 0.10 + deep 0.06 so it peeks out
+    // below and to the deep side. Same rotY/side as its motif.
     // alphaTest 0: the soft shadow must blend, not cut at a threshold.
     const mountX = o.x + Math.sign(o.x) * 0.02;
-    addPlane(m2Group, ornMountTex, o.w * 1.22, o.h * 1.22, mountX, o.y, o.z, { rotY: o.rotY, side: o.side, transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 4 });
+    addPlane(m2Group, ornShadowTex, o.w * 1.30, o.h * 1.30, mountX, o.y - 0.10, o.z - 0.06, { rotY: o.rotY, side: o.side, transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 4 });
     // Sconce glow: soft additive halo behind the sconce face (a lamp must glow).
     if (o.glow) {
       const g = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 1.9, o.w * 1.9), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -2983,7 +3060,7 @@
     // to read the verse); the glide to the bride/groom absorbs it (9.2->10.4).
     { t:  9.2, x: -1.60, y:  0.70, z:  0.50, lx: -3.80, ly:  0.72, lz:  -7.0, door: 1.0, stationId: 'anchor-qs-arrum' },
     { t: 10.4, x:  0.00, y:  0.25, z:  1.00, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
-    { t: 11.8, x:  0.00, y:  0.25, z:  1.00, lx:  0.00, ly:  0.15, lz:  -9.5, door: 1.0, stationId: 'anchor-bride-groom' },
+    // rev(r61) item 2: the t 11.8 duplicate of the 10.4 pose is DELETED — the post-QS straight-on dwell (1.4s hold at the centre-room pose) made the camera stall right after QS Ar-Rum. Now it glides 10.4 -> 13.0 (2.6s) through the straight-on pose without holding. No retime (TOTAL stays 71.9); no section covers 9.5-15.5, so no bubble retime either.
     { t: 13.0, x:  2.20, y:  0.30, z:  -5.50, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 15.0, x:  2.20, y:  0.30, z:  -5.50, lx:  4.20, ly:  0.35, lz: -11.3, door: 1.0, stationId: 'anchor-bride-groom' },
     { t: 16.5, x:  0.00, y: -0.05, z:  -6.40, lx:  0.00, ly:  0.25, lz: -15.6, door: 1.0, stationId: 'anchor-threshold' },
@@ -3321,7 +3398,7 @@
     autoBellTimer = setTimeout(() => {
       autoBellTimer = null;
       if (appState === 'IDLE') triggerBellAndEnter();
-    }, 1500);
+    }, 600); // rev(r61) item 1c: was 1500 — the door sat open 1.5s before the bell rang (the 'nungguin bel' wait). 0.6s still reads as a door moment, then the bell rings.
   }
 
   updateSkipVisibility();
@@ -3928,7 +4005,7 @@
     { key: 'sec-kasih', tStart: 52.4, tEnd: 57.9,  kicker: 'Ruang II · Tanda Kasih',       title: 'Bank Mandiri', body: '1410019016658 a.n. Fitria Surya Madina Nasution.', dark: true },
     // rev(r56) item 8: sec-closing (62.0-73.0, 'Terima Kasih') DELETED
     // with the closing station — the tour goes Kasih -> finale directly.
-    { key: 'sec-finale', tStart: 57.9, tEnd: 68.7,  kicker: 'Finale · Langit Bintang',      title: 'Dina & Zulfan', body: 'Melangkah bersama menuju sakinah, mawaddah, dan rahmah.', dark: true } // rev(r56): was 73.0-79.5
+    { key: 'sec-finale', tStart: 64.0, tEnd: 68.7,  kicker: 'Finale · Langit Bintang',      title: 'Dina & Zulfan', body: 'Melangkah bersama menuju sakinah, mawaddah, dan rahmah.', dark: true } // rev(r61) item 6: was 57.9 — the bubble showed for ~5.4s of corridor transit before the portal (crossed ~63.3, dwell 64.5). Now it starts inside the finale, just as the finale card fades in [64.2, 65.2]. 57.9-64.0 shows no bubble (the transit).
   ];
 
   let activeBubbleKey = '';
@@ -4192,7 +4269,8 @@
     // just before the camera crosses the wall (t ~24.45), so the "hole"
     // window between the backdrop dissolving and the wall passing is gone.
     // (rev(r59) items 6+7: those t values are now ~20.34 / ~20.35.)
-    const archInsertOp = 1 - smoothstep(-13.8, -15.15, pose.z);
+    // rev(r61) item 4: the fade starts at z -12.8 (was -13.8) — the R2 corridor is revealed through the arch ~0.4s / ~1 unit earlier, over a longer approach, so the R1->R2 reveal is a gradual crossfade instead of a 0.5s swap that read as a render pop at entry.
+    const archInsertOp = 1 - smoothstep(-12.8, -15.15, pose.z);
     archInsertMat.opacity = archInsertOp;
     archInsertMesh.visible = archInsertLoaded && archInsertOp > 0.015;
     // rev(r39): the arch jamb shadow rides the same fade + loaded gate.
@@ -4331,7 +4409,7 @@
     lastMs = nowMs;
     if (appState === 'BELL_RING') {
       bellTriggerElapsed += dt;
-      if (bellTriggerElapsed >= 0.92) {
+      if (bellTriggerElapsed >= 0.35) { // rev(r61) item 1c: was 0.92 — the bell still rings first (triggerBellAndEnter), but the camera now starts moving 0.35s later, while the brass bell is still audibly ringing, instead of waiting out a 0.92s dead beat. Door-view -> entry is now 0.6 + 0.35 = 0.95s (was 1.5 + 0.92 = 2.42s).
         appState = 'PLAYING'; simTime = 0;
         doorUI.classList.add('hidden'); ambientControls.classList.add('visible'); updateSkipVisibility();
         gestureHint.classList.add('show'); // rev(r15): hint is intro-only again — brief instruction, hides after 4.8s.

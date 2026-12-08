@@ -241,23 +241,24 @@ html, body {
   transform: translateX(-50%) scale(1);
 }
 #env-letter-frame.zoom {
-  transform: translateX(-50%) scale(1.8);
+  transform: translateX(-50%) scale(1.3);
   opacity: 0;
-  transition: transform 0.7s cubic-bezier(0.55, 0.06, 0.68, 0.19), opacity 0.7s ease; /* rev(r59) item 5: 1.2s easeInOut -> 0.7s ease-in, dives instead of gliding (was rev(r56) item 1e: 1.0s ease-in -> 1.2s easeInOut) */
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.7s ease; /* rev(r61) item 1b: scale 1.8 -> 1.3 — the 1.8x zoom outgrew the 3D door (the letter-phase dolly only grows the door 1.29x: camera z +2.5 -> 0, door distance 10.92 -> 8.42), so when the letter vanished the door jumped BACK (the 'maju mundur'). 1.3x matches the dolly, and the ease-in-out matches its curve, so the letter and the door grow together and the handoff is seamless. (rev(r59) item 5 history: 1.2s easeInOut -> 0.7s ease-in.) */
 }
 /* rev(r56) item 1c: the envelope layout breathes more — the controls
    sit higher (28px) with even gaps (flex gap) instead of tight
-   stacked margins. */
+   stacked margins. rev(r61) item 7: higher still (60px) + tighter gap
+   (10px) — the loader text was colliding with 'Lewati Tur'. */
 .env-controls {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: max(28px, env(safe-area-inset-bottom));
+  bottom: max(60px, env(safe-area-inset-bottom)); /* rev(r61) item 7: was 28px — raised 32px so the loader text clears the bottom-right 'Lewati Tur' button (it overlapped by 90x17px at 390x844 and 14x17px at 541x972); clearance is now 15px at both viewports */
   z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 10px; /* rev(r61) item 7: was 16px — tighter stack (envelope -> button -> loader) */
   transition: opacity 0.4s ease, visibility 0.4s ease;
 }
 #env-stage.opening .env-controls { opacity: 0; visibility: hidden; }
