@@ -348,16 +348,31 @@ function submitRsvp_(body) {
   if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
   const scope = String(body.attendanceScope || "");
   const attending = Number(body.attendingCount);
+  const requestKey = String(body.idempotencyKey || "");
   if (["BOTH", "RECEPTION_ONLY", "NONE"].indexOf(scope) < 0) fail_("INVALID_INPUT", "Choose a valid attendance option.");
   if (!Number.isInteger(attending) || attending < 0 || attending > Number(invitation.invited_count)) fail_("INVALID_INPUT", "The attendance count is outside the invitation allowance.");
   if (scope === "NONE" && attending !== 0) fail_("INVALID_INPUT", "A declined RSVP must have zero attendees.");
   if (scope !== "NONE" && attending < 1) fail_("INVALID_INPUT", "At least one attendee is required.");
-  const cutoff = getConfig_("RSVP_CUTOFF_ISO");
-  if (cutoff && Date.now() > new Date(cutoff).getTime()) fail_("RSVP_CLOSED", "The RSVP period has closed.");
+  if (!requestKey) fail_("INVALID_INPUT", "Missing request identifier.");
 
   return withScriptLock_(function () {
+    const duplicateRequest = findTransactionByIdempotency_(requestKey);
+    if (duplicateRequest) {
+      if (String(duplicateRequest.invitation_id) !== String(invitation.invitation_id) || String(duplicateRequest.action) !== "RSVP") {
+        fail_("DUPLICATE_REQUEST", "This request identifier was already used.");
+      }
+      return transactionResult_(duplicateRequest, true);
+    }
+
     const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
     if (!current || !truthy_(current.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+    const cutoff = getConfig_("RSVP_CUTOFF_ISO");
+    if (cutoff && Date.now() > new Date(cutoff).getTime()) fail_("RSVP_CLOSED", "The RSVP period has closed.");
+    if (Number(current.checked_in_count || 0) > attending) {
+      fail_("RSVP_CONFLICT", "The RSVP quantity cannot be lower than the number already checked in. Please contact the event team.");
+    }
+
+    const tx = appendTransaction_(current, "RSVP", attending, "RSVP", "", requestKey);
     updateObject_("INVITATIONS", current._row, {
       rsvp_status: scope === "NONE" ? "DECLINED" : "CONFIRMED",
       attendance_scope: scope,
@@ -365,7 +380,13 @@ function submitRsvp_(body) {
       updated_at: nowIso_()
     });
     appendAudit_("GUEST", "SUBMIT_RSVP", "INVITATION", current.invitation_id, "SUCCESS", { scope: scope, attendingCount: attending });
-    return { rsvpStatus: scope === "NONE" ? "DECLINED" : "CONFIRMED", attendanceScope: scope, rsvpCount: attending };
+    return {
+      transactionId: tx.transaction_id,
+      rsvpStatus: scope === "NONE" ? "DECLINED" : "CONFIRMED",
+      attendanceScope: scope,
+      rsvpCount: attending,
+      duplicate: false
+    };
   });
 }
 
@@ -373,7 +394,6 @@ function checkIn_(body) {
   const invitation = findInvitationByToken_(body.token);
   if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
   assertEventWindow_("CHECKIN_START_ISO", "CHECKIN_END_ISO", "Check-in is not available right now.");
-  const challenge = validateStationChallenge_(body.challenge, "CHECK_IN");
   const quantity = Number(body.attendingCount);
   if (!Number.isInteger(quantity) || quantity < 1) fail_("INVALID_INPUT", "Enter a valid number of attendees.");
   const requestKey = String(body.idempotencyKey || "");
@@ -412,7 +432,6 @@ function claimSouvenir_(body) {
   const invitation = findInvitationByToken_(body.token);
   if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
   assertEventWindow_("SOUVENIR_START_ISO", "SOUVENIR_END_ISO", "Souvenir collection is not available right now.");
-  const challenge = validateStationChallenge_(body.challenge, "SOUVENIR");
   const quantity = Number(body.quantity);
   if (!Number.isInteger(quantity) || quantity < 1) fail_("INVALID_INPUT", "Enter a valid souvenir quantity.");
   const requestKey = String(body.idempotencyKey || "");
