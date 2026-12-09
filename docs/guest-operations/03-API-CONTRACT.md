@@ -46,7 +46,7 @@ Pairs a venue display device using a short-lived, one-time pairing code created 
 
 Requires the paired display device bearer token in the Authorization header. Returns a current signed challenge for that device's assigned station only. Allowed station values are CHECK_IN and SOUVENIR. Anonymous requests must not receive a station challenge.
 
-The station display page refreshes the challenge before it expires. The QR payload is generated from the returned signed challenge.
+The station display page refreshes the challenge before it expires. The QR payload is generated from the returned signed challenge. The same response includes a short-lived six-digit manualCode for camera-failure fallback; only its hash is stored server-side.
 
 ## Request contracts
 
