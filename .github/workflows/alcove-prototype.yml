@@ -7,6 +7,9 @@ on:
       - integrate/intimate-alcove-scene
     paths:
       - "prototypes/intimate-alcove/**"
+      - "app.js"
+      - "index.html"
+      - "intimate-alcove-scene.js"
       - ".github/workflows/alcove-prototype.yml"
   workflow_dispatch:
 
@@ -39,8 +42,14 @@ jobs:
           done
           cat /tmp/alcove-http.log
           exit 1
-      - name: Capture real Three.js renders
-        run: node prototypes/intimate-alcove/capture.cjs
+      - name: Syntax-check production scene and capture prototype
+        run: |
+          node --check app.js
+          node --check intimate-alcove-scene.js
+          node --check prototypes/intimate-alcove/experience.js
+          node prototypes/intimate-alcove/capture.cjs
+      - name: Capture production alcove integration
+        run: node prototypes/intimate-alcove/production-capture.cjs
       - name: Upload visual proof
         uses: actions/upload-artifact@v4
         with:
