@@ -2036,40 +2036,63 @@
     ctx.fillStyle = sg;
     ctx.fillRect(0, 0, w, h);
   });
-  // rev(r66): "BINGKAI PANEL" — the ornaments WRAP each wall panel as a
-  // full frame instead of a compact centre cluster (the user's direction,
-  // 9 Des ~07:39: "ornamen membungkus tiap segmen tembok"). The panel is
-  // 6.76u wide (z) x 12u tall (y); the tour camera only ever sees the
-  // band y -2..+4.5, so the frame spans that band: outer 6.80 x 5.80u
-  // (u +/-3.40, y -1.375..+4.425). 8 ornaments per panel:
+  // rev(r67): "BINGKAI TINGGI" — the ornaments WRAP each wall panel as a
+  // full frame from near the FLOOR to near the CEILING. This corrects the
+  // rev(r66) "Bingkai Panel" (6.80 x 5.80u — almost square): the user
+  // verdict on the phone (9 Des ~08:35, paused 'JEDA') was that the
+  // layout was developing but still monotonous, and the placement never
+  // accounted for the wall's ACTUAL total height — it looked designed
+  // on a square layout only. Root cause, owned: rev(r66) anchored to
+  // the camera-visible band (y -2..+4.5) instead of the wall itself
+  // (panel 6.76u wide (z) x 12u tall (y); wall y -4..+8, floor ~-3.8,
+  // ceiling 7.2). The A/B rhythm was also too subtle (inset only), so
+  // from tour angles the wall read as one repeating strip.
+  // The frame now spans the whole panel height: outer 6.80 x 10.55u
+  // (u +/-3.40, y -3.525..+7.025) — top edge 0.18u below the ceiling,
+  // bottom edge 0.28u above the floor. 10 ornaments per panel:
   //   4x L-corner 1.40 x 1.45 at the frame's 4 corners —
-  //      top    (u +/-2.70, y  3.70), bottom (u +/-2.70, y -0.65);
-  //      the ELBOW sits at the panel's outer corner and the arms run
-  //      inward along the frame edges (the L's concave side faces the
-  //      panel centre). The corner texture's elbow is top-right
-  //      (verified from alpha: top-right quadrant 0.74, bottom-left
-  //      0.00), so: flipX = (u > 0) !== (side > 0) — same rule as
-  //      rev(r64) — and flipY = isBottom (bottom corners need the
-  //      elbow flipped to the bottom; rev(r66) adds flipY to addPlane).
-  //   1x picture light 2.40 x 0.77, top centre (u 0, y 4.00)
-  //   2x sconce 1.10 x 1.00 + glow, side centres (u +/-2.70, y 1.60)
-  //   1x crest 2.00 x 0.66, bottom centre (u 0, y -0.65)
-  // Gaps (nothing touches): light<->corner 0.80u (top), crest<->corner
-  // 1.00u (bottom), sconce<->corner 0.875u / 1.025u (sides).
-  // Two variants ALTERNATE down the corridor (A, B, A, B, A, B — same
-  // variant on both walls at the same z, so left-right stay in sync):
-  //   A = full frame (corner u +/-2.70, sconce y 1.60);
-  //   B = inset frame (corner u +/-2.20, sconce y 1.20; light/crest
-  //      unchanged). Same motifs, same frame logic — only the spacing
-  //      changes, so the rhythm varies without randomness.
-  // 8 motifs x 6 panels x 2 walls = 96 ornaments. This REPLACES the
-  // r65 centre stack (5/panel, 60 total) and the r64 identical stamp
-  // before it. Panel centres (unchanged): -17.34, -24.10, -30.86,
-  // -37.62, -44.38, -51.14. Panels -57.90/-64.66 stay bare (finale).
-  // The gallery frames STAY floating (x +/-3.55) — this design does
-  // NOT move the gallery onto the wall (that idea is parked for a
-  // separate exploration). The frame is wall architecture; the photos
-  // drift through it as the camera moves.
+  //      top    (u +/-2.70, y  6.30), bottom (u +/-2.70, y -2.80);
+  //      elbow at the panel's outer corner, arms inward (flipX =
+  //      (u > 0) !== (side > 0), rev(r64) rule; flipY = isBottom,
+  //      rev(r66) — both unchanged).
+  //   1x picture light 2.40 x 0.77, top centre (u 0, y 6.55)
+  //   4x sconce 1.10 x 1.00 + glow, TWO pairs per side (u +/-2.70,
+  //      y 3.20 upper / 0.35 lower) — one pair cannot span 10.5u
+  //      without a >3u empty band, so the side reads as a colonnade:
+  //      corner, sconce, sconce, corner, gaps 1.875/1.85/1.925u.
+  //   1x crest 2.00 x 0.66, bottom centre (u 0, y -2.80)
+  // Gaps (nothing touches, nothing empty >2.0u — variants A/B):
+  //   light<->corner 0.80u (A) / 0.30u (B/C, horizontal),
+  //   crest<->corner 1.00u (A) / 0.50u (B/C, horizontal),
+  //   side column 1.875 / 1.85 / 1.925u (corner-sconce-sconce-corner).
+  // rev(r67): three variants CYCLE down the corridor (A,B,C,A,B,C —
+  // same variant on both walls at the same z, so left-right stay in
+  // sync):
+  //   A = full frame (corner/sconce u +/-2.70);
+  //   B = inset frame (corner/sconce u +/-2.20; light/crest/sconce-y
+  //      unchanged) — frame 5.80u wide, same 10.55u tall;
+  //   C = inset + vertical shift (corner/sconce u +/-2.20; sconce
+  //      upper 3.20->3.80, lower 0.35->-0.25, crest -2.80->-2.20) —
+  //      the sconces stretch apart and the crest rises, so C's
+  //      silhouette is CLEARLY different from B, not just narrower.
+  //   NOTE on C's middle gap: it is 3.05u by design, the ONE exception
+  //   to the <=2.0u rule — geometrically forced, not an oversight:
+  //   the side span between the corners is 7.65u edge-to-edge, two
+  //   sconces take 2.0u, so the three gaps total 5.65u and each gap
+  //   in [0.8, 2.0] forces the middle gap >= 1.65u; C's +/-0.6u
+  //   opposing shifts add 1.2u, so the middle gap is >= 2.85u for
+  //   ANY compliant base position. The open middle is what makes C
+  //   read different, and it falls on the photo zone (gal4 floats in
+  //   front of panel 3; panel 6 is the finale approach). Only 2 of 6
+  //   panels per wall carry it; A/B keep every gap <= 2.0u.
+  // 10 motifs x 6 panels x 2 walls = 120 ornaments (rev(r67)). This
+  // REPLACES the rev(r66) square frame (8/panel, 96 total). Panel
+  // centres (unchanged): -17.34, -24.10, -30.86, -37.62, -44.38,
+  // -51.14. Panels -57.90/-64.66 stay bare (finale). The gallery
+  // frames STAY floating (x +/-3.55) — this design does NOT move the
+  // gallery onto the wall (that idea is parked for a separate
+  // exploration). The frame is wall architecture; the photos drift
+  // through it as the camera moves.
   const PANEL_Z = [-17.34, -24.10, -30.86, -37.62, -44.38, -51.14];
   const WALL_ORNAMENTS = [];
   for (const side of [-1, 1]) {
@@ -2077,27 +2100,30 @@
     const rotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     for (let pi = 0; pi < PANEL_Z.length; pi++) {
       const zc = PANEL_Z[pi];
-      // rev(r66): A on odd panels 1/3/5 (full frame), B on even panels
-      // 2/4/6 (inset frame) — same variant both walls at the same z.
-      const variantB = (pi % 2 === 1);
-      const comp = variantB
-        ? { cornerU: 2.20, sconceY: 1.20 }
-        : { cornerU: 2.70, sconceY: 1.60 };
-      // Top centre: picture light (the lamp crowning the frame).
-      WALL_ORNAMENTS.push({ tex: 'light', w: 2.40, h: 0.77, x, y: 4.00, z: zc, rotY, side: THREE.FrontSide });
-      // Bottom centre: crest (the base of the frame).
-      WALL_ORNAMENTS.push({ tex: 'crest', w: 2.00, h: 0.66, x, y: -0.65, z: zc, rotY, side: THREE.FrontSide });
-      // Sides: one sconce per side, midway between the corners.
-      for (const u of [-comp.cornerU, comp.cornerU]) {
-        WALL_ORNAMENTS.push({ tex: 'sconce', w: 1.10, h: 1.00, x, y: comp.sconceY, z: zc + u, rotY, side: THREE.FrontSide, glow: true });
+      // rev(r67): A/B/C cycle down the corridor (A,B,C,A,B,C — same
+      // variant on both walls at the same z, so left-right stay in sync).
+      const variant = pi % 3; // 0 = A full, 1 = B inset, 2 = C inset + vertical shift
+      const comp = variant === 0
+        ? { cornerU: 2.70, sconceU: 2.70, sconceYUp: 3.20, sconceYLo: 0.35, crestY: -2.80 }
+        : variant === 1
+        ? { cornerU: 2.20, sconceU: 2.20, sconceYUp: 3.20, sconceYLo: 0.35, crestY: -2.80 }
+        : { cornerU: 2.20, sconceU: 2.20, sconceYUp: 3.80, sconceYLo: -0.25, crestY: -2.20 };
+      // Top centre: picture light (crowns the tall frame, near the ceiling).
+      WALL_ORNAMENTS.push({ tex: 'light', w: 2.40, h: 0.77, x, y: 6.55, z: zc, rotY, side: THREE.FrontSide });
+      // Bottom centre: crest (base of the tall frame, near the floor).
+      WALL_ORNAMENTS.push({ tex: 'crest', w: 2.00, h: 0.66, x, y: comp.crestY, z: zc, rotY, side: THREE.FrontSide });
+      // Sides: TWO sconce pairs per side, spread along the tall frame —
+      // one pair cannot span 10.5u without a >3u empty band, so the side
+      // reads as a colonnade: corner, sconce, sconce, corner.
+      for (const u of [-comp.sconceU, comp.sconceU]) {
+        for (const sy of [comp.sconceYUp, comp.sconceYLo]) {
+          WALL_ORNAMENTS.push({ tex: 'sconce', w: 1.10, h: 1.00, x, y: sy, z: zc + u, rotY, side: THREE.FrontSide, glow: true });
+        }
       }
-      // Four L-corners: top pair (y 3.70) + bottom pair (y -0.65).
-      // Elbow at the panel's outer corner, arms inward:
-      //   flipX = (u > 0) !== (side > 0)  (rev(r64) rule — texture-right
-      //     points toward the portal on the left wall, toward the entry
-      //     on the right wall);
-      //   flipY = isBottom (bottom corners need the elbow at the bottom).
-      for (const [cu, cy, isBottom] of [[-comp.cornerU, 3.70, false], [comp.cornerU, 3.70, false], [-comp.cornerU, -0.65, true], [comp.cornerU, -0.65, true]]) {
+      // Four L-corners: top pair (y 6.30, near the ceiling) + bottom pair
+      // (y -2.80, near the floor). Elbow at the panel's outer corner,
+      // arms inward — flipX/flipY rules unchanged from rev(r66).
+      for (const [cu, cy, isBottom] of [[-comp.cornerU, 6.30, false], [comp.cornerU, 6.30, false], [-comp.cornerU, -2.80, true], [comp.cornerU, -2.80, true]]) {
         WALL_ORNAMENTS.push({ tex: 'corner', w: 1.40, h: 1.45, x, y: cy, z: zc + cu, rotY, side: THREE.FrontSide, flipX: (cu > 0) !== (side > 0), flipY: isBottom });
       }
     }
