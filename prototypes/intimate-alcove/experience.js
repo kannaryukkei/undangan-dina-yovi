@@ -37,11 +37,11 @@ const scenes=[
 {title:'THE BOTANICALS',caption:'Rangkaian bunga rendah yang tumbuh organik di sisi instalasi.',p:[3.1,2.15,5.0],look:[1.8,1.2,-.6],fov:43},
 {title:'THE INVITATION',caption:'Nama dan tanggal menjadi pusat dari keseluruhan komposisi.',p:[0,3.0,4.7],look:[0,3.05,-2.0],fov:34}
 ];
-let active=0,drag=null,manualUntil=0,detailOpen=false;
+let active=0,drag=null,manualUntil=0,detailOpen=false,autoAt=performance.now()+6500;
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const title=document.getElementById('alcove-title'),caption=document.getElementById('alcove-caption'),dots=document.getElementById('alcove-dots');
 scenes.forEach((s,i)=>{const d=document.createElement('i');if(!i)d.className='active';dots.appendChild(d)});
-function select(i){active=(i+scenes.length)%scenes.length;title.textContent=scenes[active].title;caption.textContent=scenes[active].caption;[...dots.children].forEach((d,j)=>d.classList.toggle('active',j===active));manualUntil=performance.now()+7000}
+function select(i){active=(i+scenes.length)%scenes.length;title.textContent=scenes[active].title;caption.textContent=scenes[active].caption;[...dots.children].forEach((d,j)=>d.classList.toggle('active',j===active));manualUntil=performance.now()+7000;autoAt=manualUntil+6500}
 document.getElementById('alcove-prev').addEventListener('click',()=>select(active-1));
 document.getElementById('alcove-next').addEventListener('click',()=>select(active+1));
 document.getElementById('alcove-close').addEventListener('click',()=>{detailOpen=false;document.getElementById('alcove-detail').hidden=true});
@@ -57,8 +57,9 @@ renderer.domElement.addEventListener('pointerup',e=>{
 let yaw=0,pitch=0,last=performance.now();
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;
- if(drag){yaw=Math.max(-.42,Math.min(.42,yaw-drag.dx*.0014));pitch=Math.max(-.16,Math.min(.16,pitch+drag.dy*.0008))}
+ if(drag){yaw=Math.max(-.42,Math.min(.42,yaw-drag.dx*.0014));pitch=Math.max(-.16,Math.min(.16,pitch+drag.dy*.0008));drag.dx=0;drag.dy=0}
  else if(now>manualUntil){yaw*=Math.pow(.12,dt);pitch*=Math.pow(.12,dt)}
+ if(now>=autoAt&&!drag&&!detailOpen){active=(active+1)%scenes.length;title.textContent=scenes[active].title;caption.textContent=scenes[active].caption;[...dots.children].forEach((d,j)=>d.classList.toggle('active',j===active));autoAt=now+6500;}
  const s=scenes[active];
  const target=new THREE.Vector3(...s.p),look=new THREE.Vector3(...s.look);
  const drift=(!reduced&&!drag&&!detailOpen)?Math.sin(now*.00022)*.025:0;
