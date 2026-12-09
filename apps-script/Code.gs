@@ -441,7 +441,8 @@ function resolveInvitation_(token) {
       checkedInCount: Number(invitation.checked_in_count || 0),
       souvenirClaimedCount: claimed,
       souvenirRemaining: Math.max(0, quota - claimed)
-    }
+    },
+    guestbook: getApprovedGuestbookEntries_()
   };
 }
 
@@ -631,6 +632,16 @@ function submitGuestbook_(body) {
 function getApprovedGuestbook_(body) {
   const invitation = findInvitationByToken_(body.token);
   if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+  return { entries: getApprovedGuestbookEntries_() };
+}
+
+function getApprovedGuestbookEntries_() {
+  const cache = CacheService.getScriptCache();
+  const cacheKey = "dz_guestbook_approved_v1";
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    try { return JSON.parse(cached); } catch (_) {}
+  }
   const entries = readObjects_("GUESTBOOK").filter(function (entry) {
     return String(entry.moderation_status) === "APPROVED";
   }).sort(function (a, b) {
@@ -642,7 +653,8 @@ function getApprovedGuestbook_(body) {
       createdAt: entry.created_at
     };
   });
-  return { entries: entries };
+  cache.put(cacheKey, JSON.stringify(entries), 30);
+  return entries;
 }
 
 function pairStationDevice_(body) {
