@@ -88,7 +88,7 @@ Append-only record for all state-changing guest operations.
 | transaction_id | Internal UUID |
 | idempotency_key | Unique client request identifier |
 | invitation_id | Related invitation |
-| action | CHECK_IN or SOUVENIR |
+| action | RSVP, CHECK_IN, or SOUVENIR |
 | quantity | Quantity accepted by the backend |
 | station_id | CHECK_IN or SOUVENIR station |
 | challenge_id | Validated venue challenge |
