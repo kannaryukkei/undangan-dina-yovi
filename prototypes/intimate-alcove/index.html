@@ -47,27 +47,27 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.92;
   host.appendChild(renderer.domElement);
 
   const camera = new THREE.PerspectiveCamera(37, window.innerWidth / window.innerHeight, 0.1, 80);
   camera.position.set(0, 3.05, 11.9);
   camera.lookAt(0, 2.55, -1.25);
 
-  const hemi = new THREE.HemisphereLight(0xffe9cc, 0x21150f, 1.45);
+  const hemi = new THREE.HemisphereLight(0xffecd6, 0x21150f, 1.05);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffdfb3, 2.4);
+  const key = new THREE.DirectionalLight(0xffe4c6, 1.35);
   key.position.set(-3.8, 8.5, 5.5);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   key.shadow.camera.left = -7; key.shadow.camera.right = 7;
   key.shadow.camera.top = 8; key.shadow.camera.bottom = -5;
-  key.shadow.bias = -0.0004;
+  key.shadow.bias = -0.0004; key.shadow.radius = 6;
   scene.add(key);
-  const fill = new THREE.PointLight(0xffc987, 20, 13, 2);
+  const fill = new THREE.PointLight(0xffd5a2, 8, 13, 2);
   fill.position.set(0, 4.2, 1.6);
   scene.add(fill);
-  const rim = new THREE.DirectionalLight(0x71805c, 0.72);
+  const rim = new THREE.DirectionalLight(0x84916b, 0.34);
   rim.position.set(5, 4, -4);
   scene.add(rim);
 
@@ -107,11 +107,11 @@
   function mat(color, roughness, opts) {
     return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: roughness === undefined ? 0.78 : roughness }, opts||{}));
   }
-  const espresso = new THREE.MeshStandardMaterial({ color:0x4b2e24, map:velvetMap, roughness:.72, side:THREE.DoubleSide });
-  const olive = new THREE.MeshStandardMaterial({ color:0x66694d, map:oliveMap, roughness:.83, side:THREE.DoubleSide });
+  const espresso = new THREE.MeshStandardMaterial({ color:0x6b4b39, map:velvetMap, roughness:.84, side:THREE.DoubleSide });
+  const olive = new THREE.MeshStandardMaterial({ color:0x7d805e, map:oliveMap, roughness:.88, side:THREE.DoubleSide });
   const ivory = new THREE.MeshStandardMaterial({ color:0xf0e5d3, map:weave, roughness:.91, side:THREE.DoubleSide });
-  const darkWall = mat(0x2b1e18,.94);
-  const floorMat = mat(0x8a7560,.88);
+  const darkWall = mat(0x38271f,.96);
+  const floorMat = mat(0x736354,.94);
   const green = mat(0x566849,.88);
   const greenLight = mat(0x788266,.86);
   const whitePetal = mat(0xf6f0e5,.62);
@@ -159,12 +159,12 @@
   function makeSideCurtain(side, material, width, height, xStart, zBase) {
     const tieX = side < 0 ? xStart + width*.72 : xStart + width*.28;
     return clothMesh((u,v)=>{
-      const pinch=Math.exp(-Math.pow((v-.49)/.115,2))*.54;
+      const pinch=Math.exp(-Math.pow((v-.49)/.13,2))*.44;
       const raw=xStart + u*width;
       const x=raw*(1-pinch)+(tieX+(u-.5)*width*.18)*pinch
-        + Math.sin(u*Math.PI*18+v*1.7)*(.035+.055*pinch);
+        + Math.sin(u*Math.PI*12+v*1.7)*(.025+.035*pinch);
       const y=.10+v*height;
-      const z=zBase+.12*Math.cos(u*Math.PI*18)+.055*Math.sin(v*5+u*10)+.1*pinch*Math.cos(u*22);
+      const z=zBase+.075*Math.cos(u*Math.PI*12)+.045*Math.sin(v*5+u*8)+.08*pinch*Math.cos(u*16);
       return new THREE.Vector3(x,y,z);
     },material,56,48,true);
   }
@@ -185,81 +185,44 @@
     },material,72,15,true);
   }
   swag(olive,-2.15,2.15,5.95,.58,-1.8,.2);
-  swag(espresso,-2.3,2.3,5.82,.87,-1.36,1.1);
+  swag(espresso,-2.3,2.3,5.82,.62,-1.36,1.1);
   swag(espresso,-1.85,1.85,5.72,.53,-1.1,2.2);
 
   // Soft central ivory textile backdrop, with gentle vertical gathers.
   clothMesh((u,v)=>{
-    const x=-1.42+u*2.84 + Math.sin(u*Math.PI*18)*.04;
-    const y=.36+v*5.17;
-    const z=-2.18+.10*Math.cos(u*Math.PI*18)+.025*Math.sin(v*5+u*9);
+    const x=-1.35+u*2.70 + Math.sin(u*Math.PI*14)*.035;
+    const y=.31+v*5.22+(1-v)*.055*Math.cos(u*Math.PI*12);
+    const z=-2.12+.075*Math.cos(u*Math.PI*14)+.02*Math.sin(v*5+u*8);
     return new THREE.Vector3(x,y,z);
   },ivory,60,42,true);
 
-  // Lace texture: a transparent embroidered pattern, applied only at the edges.
-  const laceTexture=canvasTexture((ctx,s)=>{
-    ctx.clearRect(0,0,s,s);
-    ctx.strokeStyle='rgba(255,245,226,.95)'; ctx.fillStyle='rgba(255,245,226,.25)';
-    ctx.lineWidth=3;
-    for(let y=12;y<s;y+=42) for(let x=12;x<s;x+=42){
-      ctx.beginPath(); ctx.arc(x,y,12,0,Math.PI*2); ctx.stroke();
-      for(let k=0;k<6;k++){
-        const a=k*Math.PI/3;
-        ctx.beginPath(); ctx.ellipse(x+Math.cos(a)*13,y+Math.sin(a)*13,8,4,a,0,Math.PI*2); ctx.fill(); ctx.stroke();
-      }
-      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
-    }
-    for(let x=0;x<s;x+=14){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+5,s);ctx.strokeStyle='rgba(255,245,226,.14)';ctx.lineWidth=1;ctx.stroke();}
-  },512);
-  const laceEdgeMaterial=new THREE.MeshStandardMaterial({ color:0xfff0dc, map:laceTexture, transparent:true, opacity:.75, alphaTest:.06, side:THREE.DoubleSide, depthWrite:false, roughness:1 });
-  const laceLeft=new THREE.Mesh(new THREE.PlaneGeometry(.42,4.45),laceEdgeMaterial);
-  laceLeft.position.set(-1.44,2.72,-1.96); scene.add(laceLeft);
-  const laceRight=laceLeft.clone(); laceRight.position.x=1.44; scene.add(laceRight);
-
-  // The invitation textile is scalloped at the hem; its copy is a separate, restrained card layer.
-  function scallopedShape(w, top, bottom, scallops) {
-    const s=new THREE.Shape(); s.moveTo(-w/2,top); s.lineTo(w/2,top); s.lineTo(w/2,bottom+.12);
-    const step=w/scallops;
-    for(let i=scallops;i>0;i--){
-      const x1=-w/2+i*step, xm=x1-step/2, x2=x1-step;
-      s.quadraticCurveTo(xm,bottom-.17,x2,bottom+.12);
-    }
-    s.lineTo(-w/2,top); return s;
-  }
-  const plaqueShape=scallopedShape(2.25,4.72,1.36,12);
-  const plaqueGeo=new THREE.ShapeGeometry(plaqueShape,8);
-  const plaqueMat=new THREE.MeshStandardMaterial({ color:0xf2e7d4, map:weave, roughness:.9, side:THREE.DoubleSide });
-  const plaque=new THREE.Mesh(plaqueGeo,plaqueMat);
-  plaque.position.set(0,0,-1.77); plaque.castShadow=true; plaque.receiveShadow=true; scene.add(plaque);
-
-  // Fine embroidered scallop edge and tiny floral lace motifs around the textile plaque.
-  const laceThread=mat(0xf5ead8,.94);
-  for(let i=0;i<=24;i++){
-    const x=-1.11+i*(2.22/24);
-    const y=1.38+.12*Math.sin(Math.PI*i/24*12);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.047,.009,5,12),laceThread);
-    ring.position.set(x,y,-1.735); scene.add(ring);
-  }
-  for(let side=-1;side<=1;side+=2){
-    for(let j=0;j<11;j++){
-      const y=1.65+j*.275;
-      const ring=new THREE.Mesh(new THREE.TorusGeometry(.034,.008,5,10),laceThread);
-      ring.position.set(side*1.10,y,-1.735); ring.rotation.y=Math.PI/2; scene.add(ring);
-    }
+  // Light embroidered scallops follow the actual hem of the gathered ivory textile.
+  const laceThread=mat(0xf1e6d5,.96);
+  for(let i=0;i<=28;i++){
+    const x=-1.08+i*(2.16/28);
+    const y=.31+.055*Math.cos(Math.PI*i/28*12);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.035,.006,5,12),laceThread);
+    ring.position.set(x,y,-2.015); scene.add(ring);
   }
 
   // Type is a canvas texture, not AI-baked copy in a generated environment image.
   const signTexture=canvasTexture((ctx,s)=>{
-    ctx.fillStyle='#eee3d0';ctx.fillRect(0,0,s,s);
-    for(let y=0;y<s;y+=5){ctx.strokeStyle='rgba(115,91,67,.055)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(s,y);ctx.stroke();}
-    ctx.textAlign='center';ctx.fillStyle='#887257';
-    ctx.font='22px Georgia,serif';ctx.letterSpacing='4px';ctx.fillText('THE WEDDING OF',s/2,118);
-    ctx.fillStyle='#614436';ctx.font='italic 68px Georgia,serif';ctx.fillText('Dina & Zulfan',s/2,222);
-    ctx.strokeStyle='rgba(150,123,86,.65)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(130,265);ctx.lineTo(s-130,265);ctx.stroke();
-    ctx.fillStyle='#7a654d';ctx.font='25px Georgia,serif';ctx.fillText('D  ·  Z',s/2,320);
+    ctx.clearRect(0,0,s,s);
+    ctx.textAlign='center';
+    ctx.fillStyle='rgba(112,88,63,.92)';
+    ctx.font='22px Georgia,serif';ctx.fillText('THE WEDDING OF',s/2,118);
+    ctx.fillStyle='rgba(79,53,39,.96)';
+    ctx.font='italic 66px Georgia,serif';ctx.fillText('Dina & Zulfan',s/2,222);
+    ctx.strokeStyle='rgba(150,123,86,.62)';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(152,265);ctx.lineTo(s-152,265);ctx.stroke();
+    ctx.fillStyle='rgba(112,88,63,.9)';ctx.font='24px Georgia,serif';ctx.fillText('D  ·  Z',s/2,318);
+    ctx.strokeStyle='rgba(150,123,86,.48)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(230,350);ctx.quadraticCurveTo(256,370,282,350);ctx.stroke();
   },512);
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.05,1.72),new THREE.MeshStandardMaterial({ map:signTexture, roughness:1, side:THREE.DoubleSide }));
-  sign.position.set(0,3.05,-1.705); scene.add(sign);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.30,1.72),new THREE.MeshBasicMaterial({
+    map:signTexture, transparent:true, side:THREE.DoubleSide, depthWrite:false
+  }));
+  sign.position.set(0,3.05,-2.015); scene.add(sign);
 
   // A handful of low, irregular leaves and blossoms; the focal textile stays readable.
   const sphereGeo=new THREE.SphereGeometry(1,14,10);
@@ -330,16 +293,16 @@
 
   // Small warm practicals are low at the edges, never competing with the sign.
   function candle(x,z) {
-    const base=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.32,18),mat(0xbda98e,.7));
-    base.position.set(x,.16,z);base.castShadow=true;scene.add(base);
-    const flame=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshBasicMaterial({color:0xffd28b}));
-    flame.scale.set(.62,1.8,.62);flame.position.set(x,.38,z);scene.add(flame);
-    const light=new THREE.PointLight(0xffbd73,5,3,2);light.position.set(x,.46,z);scene.add(light);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.24,18),mat(0xbda98e,.7));
+    base.position.set(x,.12,z);base.castShadow=true;scene.add(base);
+    const flame=new THREE.Mesh(new THREE.SphereGeometry(.04,10,8),new THREE.MeshBasicMaterial({color:0xffd28b}));
+    flame.scale.set(.62,1.8,.62);flame.position.set(x,.29,z);scene.add(flame);
+    const light=new THREE.PointLight(0xffbd73,2.6,3,2);light.position.set(x,.46,z);scene.add(light);
   }
   candle(-2.02,-.2); candle(2.02,-.25);
 
   // Subtle plinth shadow behind the installation; no stage or altar.
-  const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.52),new THREE.MeshBasicMaterial({color:0x17100d,transparent:true,opacity:.22}));
+  const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(4.4,.42),new THREE.MeshBasicMaterial({color:0x17100d,transparent:true,opacity:.22}));
   shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.set(0,.006,-1.45);scene.add(shadowPlane);
 
   function resize(){
