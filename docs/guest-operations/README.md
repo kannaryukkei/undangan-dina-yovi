@@ -19,7 +19,7 @@ The system must support:
 - A digital guestbook linked to the invitation identity.
 - Operational records and summary reports.
 
-The current repository already contains a guestbook/RSVP form in the WebGL fallback. Its current data is stored in browser localStorage, so it is not a shared event-wide guestbook. The system must connect that existing interface to the backend rather than create a duplicate form.
+The current repository already contains an RSVP/guestbook form in the normal WebGL end-sheet and a second copy in the WebGL fallback. Both currently use browser localStorage, so entries are not shared across guests. The system must rewire both existing forms to the backend and add the scanner to the normal end-sheet rather than create another guestbook.
 
 ## Recommended architecture
 
@@ -80,7 +80,7 @@ Not included unless explicitly approved later:
 
 ## Existing invitation integration finding
 
-The current main branch has an existing recipient-name placeholder (`#env-guest-name`) and a fallback guestbook form (`#fb-rsvp-form`) with name, attendance choice, and message fields. In `app.js`, those submissions are written to localStorage and rendered from localStorage. That means entries are local to a visitor's browser, not centrally shared. The form currently lives inside the WebGL fallback section, so the normal Three.js path also needs a deliberate guestbook entry point. Preserve the existing labels and content; connect the current form to the shared backend and render submitted text safely.
+The current main branch has a recipient-name placeholder (`#env-guest-name`), a primary RSVP/guestbook form (`#rsvp-form`) in the normal WebGL end-sheet, and a duplicate fallback form (`#fb-rsvp-form`). Both forms currently save to localStorage in `app.js`; therefore, their messages are not shared event-wide. Preserve the existing fields and labels, replace local persistence with shared API calls, and render returned messages safely.
 
 ## Non-negotiable rules
 
