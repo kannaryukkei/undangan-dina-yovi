@@ -53,6 +53,7 @@ Use ISO 8601 timestamps with an explicit Jakarta offset, for example 2027-08-14T
 5. Set CONFIG.SITE_URL.
 6. Run Generate missing invitation links.
 7. Keep the generated Drive CSV private. It contains the raw invitation links.
+8. To replace one lost or compromised link, run Reissue one invitation link and enter its invitation_id. The old token is revoked immediately and a new one-time CSV is created.
 
 Raw invitation tokens are stored only as SHA-256 hashes in INVITATIONS. If a link must be reissued, rotate that invitation's token and distribute the new URL; the previous URL must stop working.
 
@@ -66,6 +67,10 @@ Raw invitation tokens are stored only as SHA-256 hashes in INVITATIONS. If a lin
 6. Revoke a lost or replaced device from the spreadsheet menu.
 
 The device bearer token is not a guest token. Do not copy it into the invitation page.
+
+## Admin dashboard and moderation
+
+The DASHBOARD tab summarizes invitation totals, RSVP, expected and checked-in attendance, souvenir quota/claims, and guestbook moderation counts. Run Guest Operations → Refresh dashboard to rebuild the formulas. The GUESTBOOK tab is the moderation queue: change `moderation_status` to APPROVED or HIDDEN. Only APPROVED messages are returned to guest pages.
 
 ## Current implementation status
 
