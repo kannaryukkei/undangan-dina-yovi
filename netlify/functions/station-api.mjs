@@ -1,3 +1,5 @@
+import { postGasJson } from "./_shared/gas-client.mjs";
+
 export default async (request) => {
   const gasUrl = process.env.GAS_WEB_APP_URL;
   const gatewaySecret = process.env.GUEST_GAS_GATEWAY_SECRET;
@@ -34,19 +36,7 @@ export default async (request) => {
   }
 
   try {
-    const upstream = await fetch(gasUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...body, gatewaySecret }),
-      redirect: "follow"
-    });
-    const text = await upstream.text();
-    let result;
-    try {
-      result = JSON.parse(text);
-    } catch {
-      return json({ ok: false, code: "UPSTREAM_INVALID_RESPONSE", message: "Station service returned an invalid response.", data: null }, 502);
-    }
+    const result = await postGasJson(gasUrl, { ...body, gatewaySecret });
     return json(result, result.ok ? 200 : 400);
   } catch {
     return json({ ok: false, code: "UPSTREAM_UNAVAILABLE", message: "Station service is temporarily unavailable.", data: null }, 502);
