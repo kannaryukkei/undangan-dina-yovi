@@ -180,7 +180,7 @@ The same unexpired station challenge can be used by multiple guests. It is not c
 |---|---|
 | INVALID_TOKEN | Invitation token not recognized or revoked |
 | INVITATION_DISABLED | Invitation is inactive |
-| INVALID_CHALLENGE | Signature or payload is invalid |
+| INVALID_CHALLENGE | Signature, payload, or manual station code is invalid |
 | CHALLENGE_EXPIRED | Station QR has expired |
 | WRONG_STATION | Check-in flow scanned souvenir QR or vice versa |
 | EVENT_NOT_OPEN | Operation is outside the allowed time window |
