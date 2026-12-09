@@ -60,6 +60,7 @@ function createIntimateAlcove(THREE,parent){
   const opacityTargets=[];
   root.traverse(o=>{if(o.isMesh&&o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.transparent=true;opacityTargets.push({m,base:m.opacity===undefined?1:m.opacity})})}});
   root.userData.setOpacity=value=>opacityTargets.forEach(({m,base})=>{m.opacity=base*value;m.needsUpdate=true});
+  root.userData.setOpacity(0);
   root.userData.update=(time,reduced)=>{const a=reduced?0:Math.sin(time*.62)*.012;botanical.forEach((g,i)=>{g.rotation.z=(i?1:-1)*a});practicals.forEach((l,i)=>{l.intensity=reduced?1.05:1.05+Math.sin(time*1.3+i)*.08})};
   return root;
 }
