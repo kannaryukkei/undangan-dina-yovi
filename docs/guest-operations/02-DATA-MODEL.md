@@ -64,7 +64,8 @@ One row per invitation unit. An invitation unit can represent one person or a ho
 | group_label | Optional household/group label |
 | invited_count | Maximum people allowed under this invitation |
 | souvenir_quota | Maximum souvenir quantity |
-| rsvp_status | PENDING, ATTENDING, DECLINED |
+| rsvp_status | PENDING, CONFIRMED, DECLINED |
+| attendance_scope | BOTH, RECEPTION_ONLY, NONE |
 | rsvp_count | Number of people expected to attend |
 | checked_in_count | Number already checked in |
 | souvenir_claimed_count | Number of souvenirs already claimed |
@@ -111,7 +112,25 @@ Short-lived station challenges issued by the backend.
 
 The HMAC signing secret is stored in Script Properties, not in the spreadsheet. The challenge QR can be validated without exposing that secret.
 
-## Tab 6 — GUESTBOOK
+## Tab 6 — STATION_DEVICES
+
+Registered venue display devices that are allowed to request rotating station challenges.
+
+| Column | Meaning |
+|---|---|
+| device_id | Internal UUID |
+| station_id | CHECK_IN or SOUVENIR |
+| pairing_code_hash | Hash of the one-time pairing code while pairing is pending |
+| pairing_expires_at | Pairing code expiry |
+| device_token_hash | Hash of the active device bearer token |
+| is_active | TRUE/FALSE |
+| paired_at | Pairing timestamp |
+| last_seen_at | Last successful challenge request |
+| revoked_at | Revocation timestamp |
+
+Raw pairing codes and raw device tokens are shown only once. Store only their hashes in the sheet. The display device stores its token locally and can be revoked by an admin.
+
+## Tab 7 — GUESTBOOK
 
 | Column | Meaning |
 |---|---|
@@ -126,7 +145,7 @@ The HMAC signing secret is stored in Script Properties, not in the spreadsheet. 
 
 Guestbook entries are private to admins until approved. Public display must escape HTML and reject scripts/markup.
 
-## Tab 7 — IMPORT_LOGS
+## Tab 8 — IMPORT_LOGS
 
 | Column | Meaning |
 |---|---|
@@ -139,7 +158,7 @@ Guestbook entries are private to admins until approved. Public display must esca
 | created_at | Import timestamp |
 | summary | Human-readable result |
 
-## Tab 8 — AUDIT_LOG
+## Tab 9 — AUDIT_LOG
 
 | Column | Meaning |
 |---|---|
@@ -158,12 +177,14 @@ Guestbook entries are private to admins until approved. Public display must esca
 - One invitation can have many transactions.
 - One invitation can have many guestbook entries, subject to rate limits.
 - One station can issue many time-limited challenges.
+- One station can have one or more registered display devices.
+- Only an active paired display device can request fresh challenges.
 - One transaction references one invitation and one validated challenge.
 - One import batch can create many invitations.
 
 ## Group invitation behavior
 
-The initial model supports both individual and household/group invitations by setting invited_count to 1 or more.
+The initial model supports both individual and household/group invitations by setting invited_count to 1 or more. An invitation can represent one person or a named household/group.
 
 For the first version:
 
