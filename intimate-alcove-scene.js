@@ -36,7 +36,7 @@ function createIntimateAlcove(THREE,parent){
   plaque.position.set(0,.2,-53.48);root.add(plaque);
   // Compact low botanical arrangements; keep the central type unobstructed.
   const sphere=new THREE.SphereGeometry(1,12,9);
-  function leaf(x,y,z,s,rot,material){const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),material);m.position.set(x,y,z);m.scale.set(s*.24,s,.045);m.rotation.z=rot;root.add(m);return m}
+  function leaf(parent,x,y,z,s,rot,material){const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),material);m.position.set(x,y,z);m.scale.set(s*.24,s,.045);m.rotation.z=rot;parent.add(m);return m}
   function flower(x,y,z,s,material){
     const g=new THREE.Group();g.position.set(x,y,z);root.add(g);
     for(let i=0;i<7;i++){const a=i*Math.PI*2/7,p=new THREE.Mesh(sphere,material);p.position.set(Math.cos(a)*s*.32,Math.sin(a)*s*.32,0);p.scale.set(s*.28,s*.16,s*.08);p.rotation.z=a;g.add(p)}
@@ -45,7 +45,7 @@ function createIntimateAlcove(THREE,parent){
   const botanical=[];
   for(const side of [-1,1]){
     const g=new THREE.Group();g.position.set(side*2.1,-3.72,-52.65);root.add(g);botanical.push(g);
-    for(let i=0;i<9;i++){const t=i/8;leaf(side*(Math.sin(i*2.1)*(.15+t*.28)),.18+t*.86,.02, .19+(i%3)*.035,(i%2?1:-1)*(.5+(i%4)*.16),i%3===0?leafLight:leafMat)}
+    for(let i=0;i<9;i++){const t=i/8;leaf(g,side*(Math.sin(i*2.1)*(.15+t*.28)),.18+t*.86,.02, .19+(i%3)*.035,(i%2?1:-1)*(.5+(i%4)*.16),i%3===0?leafLight:leafMat)}
     flower(side*.35,1.08,-.04,.22,petal);flower(-side*.28,.78,-.02,.18,petalWarm);flower(side*.05,1.36,-.05,.16,petal);
   }
   const practicals=[];
