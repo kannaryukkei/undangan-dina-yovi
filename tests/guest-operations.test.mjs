@@ -215,6 +215,35 @@ test("Netlify configuration rewrites personalized invitations and station routes
   assert.match(config, /functions = "netlify\/functions"/);
 });
 
+test("guest invitation remains accessible when the backend is temporarily unavailable", async () => {
+  const runtime = await readFile(new URL("../guest-system/guest-runtime.js", import.meta.url), "utf8");
+  assert.match(runtime, /function showUnavailablePanel\(/);
+  assert.match(runtime, /guest-retry-service/);
+  assert.doesNotMatch(runtime, /envOpenButton\.disabled = true/);
+  assert.match(runtime, /Undangan tetap bisa dibuka/);
+});
+
+test("guest runtime includes quantity selection and camera/manual scanner paths", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const runtime = await readFile(new URL("../guest-system/guest-runtime.js", import.meta.url), "utf8");
+  const station = await readFile(new URL("../guest-system/station-display.js", import.meta.url), "utf8");
+  assert.match(html, /id="guest-scanner-quantity"/);
+  assert.match(runtime, /getUserMedia/);
+  assert.match(runtime, /guest-scanner-manual-submit/);
+  assert.match(runtime, /souvenirRemaining/);
+  assert.match(station, /manualCode/);
+});
+
+test("Apps Script schema and code include station pairing, guestbook and dashboard", async () => {
+  const code = await readFile(new URL("../apps-script/Code.gs", import.meta.url), "utf8");
+  assert.match(code, /STATION_DEVICES:/);
+  assert.match(code, /manual_code_hash/);
+  assert.match(code, /function refreshGuestDashboard\(/);
+  assert.match(code, /function readObjectsBy_\(/);
+  assert.match(code, /function getApprovedGuestbook_\(/);
+  assert.match(code, /function revokeStationDevice\(/);
+});
+
 test("Apps Script project files and guest integration modules exist", async () => {
   const code = await readFile(new URL("../apps-script/Code.gs", import.meta.url), "utf8");
   const manifest = JSON.parse(await readFile(new URL("../apps-script/appsscript.json", import.meta.url), "utf8"));
