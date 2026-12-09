@@ -2031,42 +2031,67 @@
   // identically on every panel left and right (the user's direction:
   // "berdasarkan satu frame tembok kita hias, baru diterapin ke semua
   // frame tembok ... simetris terhadap bentuk tembok satuannya").
+  // rev(r65) item 2: the identical stamp READ AS MONOTONOUS on the
+  // phone — "ketinggiannya hampir sama semua ... literally kayak cuma
+  // tempelan sejajar sepanjang tembok" (9 Des ~07:02). The user wants
+  // spacing top-bottom-left-right and a played-with composition that
+  // still reads NEAT. So each panel now takes one of TWO variants that
+  // ALTERNATE down the corridor (A, B, A, B, A, B — same variant on
+  // both walls at the same z, so left-right stay in sync). Both
+  // variants are symmetric about the panel centre (u = 0) and use the
+  // same 5 motifs — only their ARRANGEMENT changes, so the rhythm is
+  // regular, not random. Both span the same vertical envelope
+  // (bottom 1.92 = gallery-frame top, top 4.30):
+  //   Variant A (panels 1, 3, 5 — the r64 stack):
+  //     light   2.10 x 0.67  u 0       v 3.97  (top centre, top 4.30)
+  //     corner  1.20 x 1.24  u +/-2.55 v 3.68  (ends, top 4.30)
+  //     sconce  0.90 x 0.82  u 0       v 3.05  (mid centre, glow)
+  //     crest   1.70 x 0.56  u 0       v 2.20  (low centre, crowns frame)
+  //   Variant B (panels 2, 4, 6 — the stack ROTATED):
+  //     crest   1.70 x 0.56  u 0       v 4.02  (top centre, the crown)
+  //     corner  1.20 x 1.24  u +/-2.00 v 3.45  (ends, inset + lower)
+  //     light   2.10 x 0.67  u 0       v 3.24  (mid centre)
+  //     sconce  0.90 x 0.82  u 0       v 2.33  (low centre, crowns frame)
+  // The centre motifs cycle positions (light/sconce/crest top-to-bottom
+  // in A, crest/light/sconce in B) and the corners move in/out, so the
+  // heights and spacing vary panel to panel while the A/B alternation
+  // keeps it orderly. 5 motifs x 6 panels x 2 walls = 60 ornaments.
   // Panel centres (R2 wall texture, tile 6.76u, measured r61: bright
   // centre, dark edges, brighter at top; the two walls' centres are
   // offset ~2.1u, so these are the compromise centres, within ~1.05u
   // of both — inside each panel's bright zone): -17.34, -24.10, -30.86,
   // -37.62, -44.38, -51.14. Panels -57.90/-64.66 are the finale
   // approach (past the portal at -52) and stay bare — the finale has
-  // its own backdrop + sconces. Composition (panel-local u = z - zc,
-  // v = y), same on every panel, symmetric about u = 0:
-  //   light   2.10 x 0.67  u 0       v 3.97  (top centre, top 4.30)
-  //   corner  1.20 x 1.24  u +/-2.55 v 3.68  (L at both ends, top 4.30;
-  //           mirrored pair — flipX so both elbows sit on the panel's
-  //           outer top corners, framing the panel like a picture frame)
-  //   sconce  0.90 x 0.82  u 0       v 3.05  (below centre, glow)
-  //   crest   1.70 x 0.56  u 0       v 2.20  (crowns the gallery frame,
-  //           whose top is 1.92; on bare deep panels it keeps the rhythm)
-  // Tops aligned at 4.30. 5 motifs x 6 panels x 2 walls = 60 ornaments.
-  // This REPLACES the r63 layout (4 lights + crest -34 + 2 deep sconces
-  // + 1 corner per wall — one motif per bay, which still read as a
+  // its own backdrop + sconces. This REPLACES the r64 identical stamp
+  // (and the r63 layout before it: 4 lights + crest -34 + 2 deep
+  // sconces + 1 corner per wall — one motif per bay, which read as a
   // jumping zigzag because the motif CHANGED bay to bay).
   const PANEL_Z = [-17.34, -24.10, -30.86, -37.62, -44.38, -51.14];
   const WALL_ORNAMENTS = [];
   for (const side of [-1, 1]) {
     const x = side * 6.25;
     const rotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-    for (const zc of PANEL_Z) {
-      WALL_ORNAMENTS.push({ tex: 'light', w: 2.1, h: 0.67, x, y: 3.97, z: zc, rotY, side: THREE.FrontSide });
-      WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.90, h: 0.82, x, y: 3.05, z: zc, rotY, side: THREE.FrontSide, glow: true });
-      WALL_ORNAMENTS.push({ tex: 'crest', w: 1.7, h: 0.56, x, y: 2.20, z: zc, rotY, side: THREE.FrontSide });
-      // L-corners at both panel ends (u = z - zc = +/-2.55). The corner
+    for (let pi = 0; pi < PANEL_Z.length; pi++) {
+      const zc = PANEL_Z[pi];
+      // rev(r65) item 2: TWO alternating variants (A on odd panels 1/3/5,
+      // B on even panels 2/4/6 — same variant both walls at the same z).
+      // Variant A is the r64 stack; variant B rotates the centre motifs
+      // (crest top, light mid, sconce low) and pulls the corners in.
+      const variantB = (pi % 2 === 1);
+      const comp = variantB
+        ? { lightY: 3.24, sconceY: 2.33, crestY: 4.02, cornerU: 2.00, cornerY: 3.45 }
+        : { lightY: 3.97, sconceY: 3.05, crestY: 2.20, cornerU: 2.55, cornerY: 3.68 };
+      WALL_ORNAMENTS.push({ tex: 'light', w: 2.1, h: 0.67, x, y: comp.lightY, z: zc, rotY, side: THREE.FrontSide });
+      WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.90, h: 0.82, x, y: comp.sconceY, z: zc, rotY, side: THREE.FrontSide, glow: true });
+      WALL_ORNAMENTS.push({ tex: 'crest', w: 1.7, h: 0.56, x, y: comp.crestY, z: zc, rotY, side: THREE.FrontSide });
+      // L-corners at both panel ends (u = z - zc = +/-cornerU). The corner
       // texture has its elbow at top-right; texture-right points toward
       // the entry on the left wall and toward the portal on the right
       // wall, so the mirrored corner is on opposite ends per wall:
       // flipX = (u > 0) !== (side > 0). Verified against the texture
       // alpha (top-right quadrant 0.74, bottom-left 0.00).
-      for (const u of [-2.55, 2.55]) {
-        WALL_ORNAMENTS.push({ tex: 'corner', w: 1.2, h: 1.24, x, y: 3.68, z: zc + u, rotY, side: THREE.FrontSide, flipX: (u > 0) !== (side > 0) });
+      for (const u of [-comp.cornerU, comp.cornerU]) {
+        WALL_ORNAMENTS.push({ tex: 'corner', w: 1.2, h: 1.24, x, y: comp.cornerY, z: zc + u, rotY, side: THREE.FrontSide, flipX: (u > 0) !== (side > 0) });
       }
     }
   }
@@ -2120,7 +2145,7 @@
   // instead of 0.4-0.8s (the phone read each photo as a fleeting flash).
   // The distance fade-out band is widened per-gallery (distOutFar 2.2)
   // so it does not choke the slower time-envelope dissolve.
-  const GAL_ENVS = [[20.8, 21.3, 25.3, 25.9], [26.4, 26.9, 30.5, 31.1], [31.4, 31.9, 35.5, 36.1], [36.4, 36.9, 40.5, 41.1]]; // rev(r59) items 6+7: all -4.1 (dwell durations unchanged) // rev(r34): dwells +2.0s/photo (full opacity 4.0/3.6/3.6/3.6s)
+  const GAL_ENVS = [[20.0, 20.5, 25.3, 25.9], [26.4, 26.9, 30.5, 31.1], [31.4, 31.9, 35.5, 36.1], [36.4, 36.9, 40.5, 41.1]]; // rev(r59) items 6+7: all -4.1 (dwell durations unchanged) // rev(r34): dwells +2.0s/photo (full opacity 4.0/3.6/3.6/3.6s) // rev(r65) item 1: gal1 fades in [20.0, 20.5] (was [20.8, 21.3]) — the first frame is already there as the camera enters R2 (the entry read as an empty dark corridor with nothing rendered yet); the distance fade still modulates it (~26% at t 20.0, 100% at t 20.5), so it appears gradually during the entry turn, not as a pop. Fade-out [25.3, 25.9] unchanged. Gal2-4 unchanged.
   // rev(r51): dark mat behind each photo (see the rev(r51) note above).
   const matTex = makeCanvasTex(8, 8, (ctx, w, h) => { ctx.fillStyle = '#1A1210'; ctx.fillRect(0, 0, w, h); });
   GALLERY_FRAMES.forEach((gf, i) => {
@@ -4356,16 +4381,26 @@
     // rev(r64) item 2: the R63 window (fade z -13.5->-15.8) was too late
     // and too steep — the side drapes were still 88% opaque when they
     // already filled the view through the arch, and the alphaTest cut
-    // made the dissolve read as a flicker. The curtain now starts fading
-    // at z -8.0 (drape ~8.1u away, still a modest size through the arch)
-    // and is gone by z -12.0, well before the arch (z -15.2) and before
-    // the backdrop finishes fading — so the entry is one gradual reveal
-    // with no curtain left to pop. The window spans ~0.69s / 21 frames
-    // (max ~0.085 opacity per 1/30s frame, gentler than R63's 0.094).
-    // Position-based, so scrubbing back into R1 restores the curtain.
-    // (Caveat: the video pop could also be a screen-recorder frame-drop;
-    // the hard-plane crossing is gone by construction either way.)
-    const m2CurtainOp = 1 - smoothstep(-8.0, -12.0, pose.z);
+    // made the dissolve read as a flicker. R64 moved the window to
+    // z -8.0->-12.0, but that OVERCORRECTED: the curtain was already
+    // gone before the user ever saw it through the arch, so the entry
+    // read as a dark empty corridor ("tirai r2 ... belum kerender,
+    // padahal harusnya dari awal ada", phone 9 Des ~07:02).
+    // rev(r65) item 1: the window is now z -10.0->-15.0 — the curtain
+    // stays FULLY visible (0.88) through the approach (camera z -7.6
+    // at t 18.5 to z -10 at t ~19.3), then dissolves over ~0.75s /
+    // ~22 frames (max ~0.073 opacity per 1/30s frame — gentler than
+    // R63's 0.094 and R64's 0.084) and is gone by z -15.0 (t ~20.05),
+    // 1.0u before the curtain plane (z -16.1) and just before the wall
+    // (z -15.2, crossed t ~20.1) — so it never fills the view while
+    // semi-transparent and never pops at the crossing. (The first
+    // candidate, -12.0->-14.5, was REJECTED by the analytic curve: the
+    // camera peaks at ~6 u/s here, so that 2.5u window spanned only
+    // 0.40s / 12 frames at max 0.135/frame — steeper than R63. The
+    // window must be ~5u wide to stay gentle at this speed.)
+    // alphaTest stays 0 (pure alpha blend). Position-based, so
+    // scrubbing back into R1 restores the curtain.
+    const m2CurtainOp = 1 - smoothstep(-10.0, -15.0, pose.z);
     m2CurtainMesh.material.opacity = 0.88 * m2CurtainOp;
     m2CurtainMesh.visible = m2CurtainOp > 0.015;
     // rev(r26): FINALE ENTRANCE PORTAL parts like the R1->R2 portal so
