@@ -38,7 +38,7 @@ Temporary input area populated by CSV import or copy/paste.
 | invited_count | Yes | Maximum people represented by this invitation |
 | souvenir_quota | No | Maximum souvenir quantity; defaults to invited_count |
 | category | No | Family, friend, colleague, etc. |
-| external_ref | No | Admin-provided stable reference for safe re-import |
+| external_ref | Yes | Admin-provided unique reference for safe re-import |
 | validation_status | Output | VALID or REJECTED |
 | validation_error | Output | Validation warnings/errors |
 
