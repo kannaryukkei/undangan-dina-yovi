@@ -252,8 +252,8 @@ function reissueInvitationLink() {
     return;
   }
 
-  const siteUrl = String(getConfig_("SITE_URL") || "").trim().replace(/\\/+$/, "");
-  if (!/^https:\\/\\//i.test(siteUrl) || siteUrl.indexOf("your-site") >= 0) {
+  const siteUrl = String(getConfig_("SITE_URL") || "").trim().replace(/\/+$/, "");
+  if (!/^https:\/\//i.test(siteUrl) || siteUrl.indexOf("your-site") >= 0) {
     throw new Error("Set CONFIG.SITE_URL to the deployed HTTPS website URL before generating links.");
   }
 
@@ -268,9 +268,9 @@ function reissueInvitationLink() {
 
   const url = siteUrl + "/i/" + encodeURIComponent(token);
   const csv = [["recipient_name", "invitation_url", "token_version"], [invitation.recipient_name, url, newVersion]]
-    .map(function (row) { return row.map(csvCell_).join(","); }).join("\\r\\n");
+    .map(function (row) { return row.map(csvCell_).join(","); }).join("\r\n");
   const file = DriveApp.createFile("dina-zulfan-reissued-link-" + Date.now() + ".csv", csv, MimeType.CSV);
-  ui.alert("Invitation link reissued", "The previous URL is now invalid. A private CSV containing the new link was created:\\n\\n" + file.getUrl(), ui.ButtonSet.OK);
+  ui.alert("Invitation link reissued", "The previous URL is now invalid. A private CSV containing the new link was created:\n\n" + file.getUrl(), ui.ButtonSet.OK);
 }
 
 function createStationPairingCode() {
