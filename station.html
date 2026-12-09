@@ -19,6 +19,9 @@
     .station-label { font-size: 12px; font-weight: 700; letter-spacing: .18em; color: #725b3a; }
     .instructions { margin: 10px 0 0; color: #62564c; line-height: 1.5; }
     .expiry { margin-top: 14px; color: #725b3a; font-size: 13px; }
+    .manual-code { margin-top: 15px; padding-top: 12px; border-top: 1px solid #e3d9ca; }
+    .manual-code-label { color: #725b3a; font-size: 10px; letter-spacing: .16em; font-weight: 700; text-transform: uppercase; }
+    .manual-code-value { margin-top: 3px; color: #2a211c; font: 700 30px/1.1 ui-monospace, monospace; letter-spacing: .22em; }
     form { display: grid; gap: 12px; margin-top: 16px; }
     input, button { width: 100%; border-radius: 10px; padding: 14px 16px; font: inherit; }
     input { border: 1px solid #b9aa98; background: white; color: #241b17; text-align: center; letter-spacing: .12em; }
@@ -41,6 +44,10 @@
       <div id="qr"></div>
       <p class="instructions">Scan QR ini melalui undangan digital Dina & Zulfan.</p>
       <div class="expiry" id="expiry"></div>
+      <div class="manual-code">
+        <div class="manual-code-label">Kode manual jika kamera bermasalah</div>
+        <div class="manual-code-value" id="manual-code">------</div>
+      </div>
     </section>
 
     <section id="pairing">
