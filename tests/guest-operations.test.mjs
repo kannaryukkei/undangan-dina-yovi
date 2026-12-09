@@ -31,6 +31,8 @@ test("guest gateway rejects non-POST requests", async () => {
 });
 
 test("guest gateway rejects actions outside the public allowlist", async () => {
+  process.env.GAS_WEB_APP_URL = "https://script.google.com/macros/s/test/exec";
+  process.env.GUEST_GAS_GATEWAY_SECRET = "server-only-secret";
   let called = false;
   globalThis.fetch = async () => { called = true; throw new Error("must not be called"); };
   const response = await guestApi(jsonRequest("https://example.test/api/guest", "POST", {
@@ -42,6 +44,8 @@ test("guest gateway rejects actions outside the public allowlist", async () => {
 });
 
 test("guest gateway rejects oversized request bodies", async () => {
+  process.env.GAS_WEB_APP_URL = "https://script.google.com/macros/s/test/exec";
+  process.env.GUEST_GAS_GATEWAY_SECRET = "server-only-secret";
   const response = await guestApi(new Request("https://example.test/api/guest", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -180,5 +184,5 @@ test("Apps Script project files and guest integration modules exist", async () =
   assert.match(code, /function pairStationDevice_\(/);
   assert.match(runtime, /getUserMedia/);
   assert.match(runtime, /getApprovedGuestbook/);
-  assert.match(station, /issueStationChallenge/);
+  assert.match(station, /\/api\/station\\?station=/);
 });
