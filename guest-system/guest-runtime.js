@@ -229,13 +229,32 @@
     panel.classList.add("is-visible");
     const checkIn = byId("guest-open-checkin");
     const souvenir = byId("guest-open-souvenir");
+    const retry = byId("guest-retry-service");
     const checkedIn = Number(state.invitation.checkedInCount || 0) > 0;
     const remaining = Number(state.invitation.souvenirRemaining || 0);
-    checkIn.disabled = checkedIn || state.invitation.rsvpStatus === "DECLINED";
-    souvenir.disabled = !checkedIn || remaining <= 0;
+    if (checkIn) checkIn.disabled = checkedIn || state.invitation.rsvpStatus === "DECLINED";
+    if (souvenir) souvenir.disabled = !checkedIn || remaining <= 0;
+    if (retry) retry.hidden = true;
     const checkStatus = checkedIn ? "Check-in sudah tercatat." : "Belum check-in.";
     const souvenirStatus = remaining <= 0 ? "Jatah souvenir sudah habis." : remaining + " souvenir tersisa.";
     setPanelStatus(checkStatus + " " + souvenirStatus, false);
+  }
+
+  function showUnavailablePanel(error) {
+    const panel = byId("guest-operations-panel");
+    if (!panel) return;
+    panel.classList.add("is-visible");
+    const checkIn = byId("guest-open-checkin");
+    const souvenir = byId("guest-open-souvenir");
+    const retry = byId("guest-retry-service");
+    if (checkIn) checkIn.disabled = true;
+    if (souvenir) souvenir.disabled = true;
+    if (retry) retry.hidden = error && error.code === "INVALID_TOKEN";
+    setPanelStatus(
+      (error && error.message ? error.message : "Layanan tamu belum tersedia.") +
+      " Undangan tetap bisa dibuka. Coba sambungkan kembali sebelum menggunakan fitur tamu.",
+      true
+    );
   }
 
   async function resolveInvitation() {
@@ -272,7 +291,11 @@
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
-      if (!state.ready || state.busy) return;
+      if (!state.ready) {
+        setFormStatus(form, "Fitur RSVP dan buku tamu belum terhubung. Undangan tetap bisa dibuka; gunakan Coba Sambungkan Lagi.", true);
+        return;
+      }
+      if (state.busy) return;
 
       const values = formPayload(form);
       if (!values.scope || !values.message) return;
@@ -509,26 +532,25 @@
   attachInvitationForm("rsvp-form");
   attachInvitationForm("fb-rsvp-form");
 
-  if (envOpenButton) {
-    envOpenButton.addEventListener("click", (event) => {
-      if (!state.ready) {
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        setPanelStatus("Memverifikasi link undangan. Coba lagi sebentar.", true);
-      }
-    }, true);
-  }
+  const retryServiceButton = byId("guest-retry-service");
+  if (retryServiceButton) retryServiceButton.addEventListener("click", async () => {
+    retryServiceButton.disabled = true;
+    setPanelStatus("Mencoba menghubungkan layanan tamu...", false);
+    try {
+      await resolveInvitation();
+    } catch (error) {
+      showUnavailablePanel(error);
+    } finally {
+      retryServiceButton.disabled = false;
+    }
+  });
 
   (async () => {
     try {
-      if (envOpenButton) envOpenButton.disabled = true;
       await resolveInvitation();
-      if (envOpenButton) envOpenButton.disabled = false;
     } catch (error) {
       updateGuestName("Tamu Undangan");
-      setPanelStatus(error.message || "Link undangan tidak dapat diverifikasi.", true);
-      if (envOpenButton) envOpenButton.disabled = false;
+      showUnavailablePanel(error);
     }
   })();
 
