@@ -380,6 +380,8 @@ function checkIn_(body) {
   if (!requestKey) fail_("INVALID_INPUT", "Missing request identifier.");
 
   return withScriptLock_(function () {
+    assertEventWindow_("CHECKIN_START_ISO", "CHECKIN_END_ISO", "Check-in is not available right now.");
+    const currentChallenge = validateStationChallenge_(body.challenge, "CHECK_IN");
     const duplicateRequest = findTransactionByIdempotency_(requestKey);
     if (duplicateRequest) {
       if (duplicateRequest.invitation_id !== invitation.invitation_id || duplicateRequest.action !== "CHECK_IN") fail_("DUPLICATE_REQUEST", "This request identifier was already used.");
@@ -399,7 +401,7 @@ function checkIn_(body) {
       return String(t.invitation_id) === String(current.invitation_id) && String(t.action) === "CHECK_IN" && String(t.result) === "ACCEPTED";
     });
     if (accepted.length) fail_("ALREADY_CHECKED_IN", "This invitation has already checked in.");
-    const tx = appendTransaction_(current, "CHECK_IN", quantity, "CHECK_IN", challenge.challengeId, requestKey);
+    const tx = appendTransaction_(current, "CHECK_IN", quantity, "CHECK_IN", currentChallenge.challengeId, requestKey);
     updateInvitationCounters_(current.invitation_id);
     appendAudit_("GUEST", "CHECK_IN", "INVITATION", current.invitation_id, "SUCCESS", { quantity: quantity });
     return transactionResult_(tx, false);
@@ -417,6 +419,8 @@ function claimSouvenir_(body) {
   if (!requestKey) fail_("INVALID_INPUT", "Missing request identifier.");
 
   return withScriptLock_(function () {
+    assertEventWindow_("SOUVENIR_START_ISO", "SOUVENIR_END_ISO", "Souvenir collection is not available right now.");
+    const currentChallenge = validateStationChallenge_(body.challenge, "SOUVENIR");
     const duplicateRequest = findTransactionByIdempotency_(requestKey);
     if (duplicateRequest) {
       if (duplicateRequest.invitation_id !== invitation.invitation_id || duplicateRequest.action !== "SOUVENIR") fail_("DUPLICATE_REQUEST", "This request identifier was already used.");
@@ -433,7 +437,7 @@ function claimSouvenir_(body) {
     }).reduce(function (sum, t) { return sum + Number(t.quantity || 0); }, 0);
     const quota = Number(current.souvenir_quota || 0);
     if (claimed + quantity > quota) fail_("SOUVENIR_QUOTA_EXCEEDED", "The requested quantity exceeds the remaining souvenir allowance.");
-    const tx = appendTransaction_(current, "SOUVENIR", quantity, "SOUVENIR", challenge.challengeId, requestKey);
+    const tx = appendTransaction_(current, "SOUVENIR", quantity, "SOUVENIR", currentChallenge.challengeId, requestKey);
     updateInvitationCounters_(current.invitation_id);
     appendAudit_("GUEST", "CLAIM_SOUVENIR", "INVITATION", current.invitation_id, "SUCCESS", { quantity: quantity });
     return transactionResult_(tx, false);
@@ -561,7 +565,7 @@ function validateStationChallenge_(payload, expectedStation) {
     fail_("CHALLENGE_EXPIRED", "This station QR has expired. Scan the latest QR.");
   }
   const challenge = findObject_("QR_CHALLENGES", "challenge_id", parts[2]);
-  if (!challenge || String(challenge.station_id) !== expectedStation || String(challenge.nonce_hash) !== sha256Hex_(parts[5])) {
+  if (!challenge || String(challenge.station_id) !== expectedStation || String(challenge.status) !== "ACTIVE" || String(challenge.nonce_hash) !== sha256Hex_(parts[5])) {
     fail_("INVALID_CHALLENGE", "This station QR is not recognized.");
   }
   if (new Date(challenge.expires_at).getTime() < Date.now()) fail_("CHALLENGE_EXPIRED", "This station QR has expired. Scan the latest QR.");
