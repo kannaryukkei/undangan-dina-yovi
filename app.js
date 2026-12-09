@@ -1998,25 +1998,16 @@
   //     CORRECT v2 PNG (mount/bar offset 0.0px). Graceful fallback
   //     (R49 pattern): blank transparent first, real texture on load.
   const ornBlankTex = makeCanvasTex(2, 2, (ctx, w, h) => { ctx.clearRect(0, 0, w, h); });
-  const ornLightMeshes = [];
-  const ornLightTex = loadTex('assets/r2_orn_picture_light.webp', () => {
-    for (const m of ornLightMeshes) { m.material.map = ornLightTex; m.material.needsUpdate = true; }
-  });
-  // rev(r60) item 3: the R2 wall ornaments — FOUR motifs with roles (see
-  // the note above). Shadow texture (rev(r61) item 5a): one shared
-  // procedural canvas — a soft radial drop shadow ONLY (no plate, no
-  // edge, no fill). Sconce/crest/corner textures are
-  // loaded here in addition to the light (the finale loads its own copies
-  // below — THREE.Cache makes the second load instant, as the R58
-  // wall+finale double-load already proved). Blank-transparent first,
-  // real texture on load (R49 pattern). NO fade registration (permanent
-  // wall architecture — see the note above).
-  const ornSconceMeshesR2 = [], ornCrestMeshesR2 = [], ornCornerMeshesR2 = [];
+  // rev(r69): the R2 wall ornaments are now TWO motifs only — sconce +
+  // corner (see the rev(r69) note below). The picture light + rococo
+  // crest loaders are DELETED; the finale loads its own sconce/crest
+  // copies below — THREE.Cache makes the second load instant, as the
+  // R58 wall+finale double-load already proved. Blank-transparent
+  // first, real texture on load (R49 pattern). NO fade registration
+  // (permanent wall architecture — see the note above).
+  const ornSconceMeshesR2 = [], ornCornerMeshesR2 = [];
   const ornSconceTexR2 = loadTex('assets/r2_orn_sconce.webp', () => {
     for (const m of ornSconceMeshesR2) { m.material.map = ornSconceTexR2; m.material.needsUpdate = true; }
-  });
-  const ornCrestTexR2 = loadTex('assets/r2_orn_rococo_crest.webp', () => {
-    for (const m of ornCrestMeshesR2) { m.material.map = ornCrestTexR2; m.material.needsUpdate = true; }
   });
   const ornCornerTexR2 = loadTex('assets/r2_orn_panel_corner.webp', () => {
     for (const m of ornCornerMeshesR2) { m.material.map = ornCornerTexR2; m.material.needsUpdate = true; }
@@ -2036,36 +2027,38 @@
     ctx.fillStyle = sg;
     ctx.fillRect(0, 0, w, h);
   });
-  // rev(r68): "RITME PANEL" — the tall frame is KEPT (rev(r67) fixed the
-  // square-frame problem: 6.80 x 10.55u, y -3.525..+7.025, floor to
-  // ceiling), but its INTERIOR is rebuilt. The user verdict on the phone
-  // (9 Des ~09:12, paused 'JEDA', beat 'Surat Jl. Opak') was 'sedikit
-  // terlalu rame, jadi monoton juga': rev(r67)'s 120 ornaments were
-  // simply too dense — the sconces marched down the corridor as one
-  // colonnade — and the A/B/C variants were the same composition with
-  // different insets/shifts, so the wall still read as one repeating
-  // strip. Root cause, owned: monotony is about REPETITION, not
-  // density — adding density never fixes it; only genuinely different
-  // compositions do. So the three panel types now differ in WHICH
-  // motifs are present:
-  //   A 'Penuh' (8/panel): corners + light top + ONE sconce pair
-  //      (middle) + crest bottom — the full frame, as in rev(r67)
-  //      but one sconce pair instead of two;
-  //   B 'Ringan' (5/panel): corners + light top ONLY — the panel
-  //      breathes, the maroon wall shows between the frame's corners;
-  //   C 'Lilin' (9/panel): corners + TWO sconce pairs + crest bottom,
-  //      NO light — candle-led.
-  // Cycle A,B,C,A,B,C (same type on both walls at the same z, so
-  // left-right stay in sync). Total (8+5+9) x 2 panels each x 2 walls =
-  // 88 ornaments (was 120); sconces 24 total (was 48), avg 2/panel —
-  // the colonnade is gone. Positions follow rev(r67) (light y 6.55,
-  // sconce rows y 3.20 / 0.35, A single pair y 1.78 = midpoint of the
-  // two rows / frame centre, crest y -2.80, corners u +/-2.70
-  // y 6.30 / -2.80) — only presence changes. Gaps >= 0.8u, 0 overlap;
-  // the <=2.0u band rule from rev(r67) no longer applies — the empty
-  // bands inside B (and A's side columns) are the breathing room, by
-  // design. 4x L-corner in EVERY type (the corners wrap the segment —
-  // that was the rev(r67) correction and it stays). Panel centres
+  // rev(r69): sconce-only shadow — stronger cast (alpha 0.85, was 0.72)
+  // so the single enlarged sconce pops further off the wall. Corners
+  // keep the 0.72 shadow (their pop is unchanged from rev(r64)).
+  const ornShadowTexSconce = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const sg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.05, w * 0.5, h * 0.5, w * 0.48);
+    sg.addColorStop(0, 'rgba(8, 2, 2, 0.85)');
+    sg.addColorStop(1, 'rgba(8, 2, 2, 0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, w, h);
+  });
+  // rev(r69): "CORNER + LILIN" — simplification from the user verdict on
+  // the phone (9 Des ~13:11, paused 'JEDA', beat 'Surat Jl. Opak'):
+  // 'lilinnya cukup di tengah tiap segmen tembok aja, sedikit diperbesar
+  // dan dibuat lebih pop out biar makin 3D; headlight (picture light)
+  // dihapus semua; crown (crest) juga; cukup corner L sama lilin biar
+  // nggak norak; sisanya udah bagus'. So ALL picture lights (8) and ALL
+  // crests (8) are DELETED from the R2 WALL ornaments — the finale's own
+  // sconces + crest load their own copies below and are NOT touched.
+  // The A/B/C panel-type system from rev(r68) is GONE — every panel now
+  // has the SAME composition:
+  //   4x L-corner (tall frame kept from rev(r67): 6.80 x 10.55u,
+  //      y -3.525..+7.025, u +/-2.70, y 6.30 / -2.80, elbows to the
+  //      panel centre) +
+  //   1x sconce at the panel CENTRE (u 0, y 1.78 = frame midpoint, the
+  //      rev(r68) type-A single-pair height), ENLARGED 1.10x1.00 ->
+  //      1.35x1.22 (~1.23x) with a STRONGER pop (shadow 1.6x / alpha
+  //      0.85, offset down 0.22 + deep 0.14; glow 0.55 / 2.5x;
+  //      thickness edge 0.06 + 0.06 — see the builder below).
+  // Total 5/panel x 6 x 2 walls = 60 ornaments (48 corners + 12
+  // sconces, was 88). Gap sconce<->corner >= 0.8u (sconce dead centre,
+  // corners at the frame ends — geometrically safe). Panel centres
   // (unchanged): -17.34, -24.10, -30.86, -37.62, -44.38, -51.14.
   // Panels -57.90/-64.66 stay bare (finale). The gallery frames STAY
   // floating (x +/-3.55) — this design does NOT move the gallery onto
@@ -2079,29 +2072,10 @@
     const rotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     for (let pi = 0; pi < PANEL_Z.length; pi++) {
       const zc = PANEL_Z[pi];
-      // rev(r68): A/B/C TYPE cycle (A,B,C,A,B,C — same type on both
-      // walls at the same z, so left-right stay in sync). The types
-      // differ in WHICH motifs are present, not in inset/shift:
-      //   A 'Penuh' (8): light + crest + ONE sconce pair (middle);
-      //   B 'Ringan' (5): light ONLY (no crest, no sconces);
-      //   C 'Lilin' (9): crest + TWO sconce pairs (no light).
-      // Corners are in EVERY type — they wrap the segment.
-      const type = pi % 3; // 0 = A Penuh, 1 = B Ringan, 2 = C Lilin
-      const hasLight = type !== 2;
-      const hasCrest = type !== 1;
-      // A single pair at the frame centre (y 1.78 = midpoint of the
-      // rev(r67) sconce rows 3.20 / 0.35); C both rows; B none.
-      const sconceRows = type === 0 ? [1.78] : type === 2 ? [3.20, 0.35] : [];
-      // Top centre: picture light (A + B only — C is candle-led).
-      if (hasLight) WALL_ORNAMENTS.push({ tex: 'light', w: 2.40, h: 0.77, x, y: 6.55, z: zc, rotY, side: THREE.FrontSide });
-      // Bottom centre: crest (A + C only — B is corners + light only).
-      if (hasCrest) WALL_ORNAMENTS.push({ tex: 'crest', w: 2.00, h: 0.66, x, y: -2.80, z: zc, rotY, side: THREE.FrontSide });
-      // Sides: sconce rows per type (u +/-2.70, full frame for all types).
-      for (const u of [-2.70, 2.70]) {
-        for (const sy of sconceRows) {
-          WALL_ORNAMENTS.push({ tex: 'sconce', w: 1.10, h: 1.00, x, y: sy, z: zc + u, rotY, side: THREE.FrontSide, glow: true });
-        }
-      }
+      // rev(r69): ONE sconce, panel centre (u 0, y 1.78 = frame
+      // midpoint), ENLARGED 1.35 x 1.22 (was 1.10 x 1.00). No light,
+      // no crest — corner + lilin only, per the user verdict.
+      WALL_ORNAMENTS.push({ tex: 'sconce', w: 1.35, h: 1.22, x, y: 1.78, z: zc, rotY, side: THREE.FrontSide, glow: true });
       // Four L-corners: top pair (y 6.30, near the ceiling) + bottom pair
       // (y -2.80, near the floor). Elbow at the panel's outer corner,
       // arms inward — flipX/flipY rules unchanged from rev(r66).
@@ -2118,12 +2092,19 @@
     // THICKNESS EDGE (same cutout shape, offset down 0.04 + deep 0.04,
     // renderOrder 5) — the edge is the ornament's own silhouette, not a
     // backplate, so it reads as bevel/thickness, never as a box.
+    // rev(r69): the SCONCE pops harder (it is the only motif left besides
+    // the corners, and the user asked it to read more 3D): shadow 1.6x,
+    // alpha 0.85 (own texture, ornShadowTexSconce), offset down 0.22 +
+    // deep 0.14; glow 0.55 / 2.5x; thickness edge 0.06 + 0.06. Corners
+    // keep the rev(r64) values (1.45x / 0.72 / 0.16 + 0.10 / edge 0.04).
+    // Still no backplate — the pop stays silhouette-based.
     // alphaTest 0: the soft shadow must blend, not cut at a threshold.
+    const isSconce = o.tex === 'sconce';
     const mountX = o.x + Math.sign(o.x) * 0.02;
-    addPlane(m2Group, ornShadowTex, o.w * 1.45, o.h * 1.45, mountX, o.y - 0.16, o.z - 0.10, { rotY: o.rotY, side: o.side, transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 4 });
+    addPlane(m2Group, isSconce ? ornShadowTexSconce : ornShadowTex, o.w * (isSconce ? 1.6 : 1.45), o.h * (isSconce ? 1.6 : 1.45), mountX, o.y - (isSconce ? 0.22 : 0.16), o.z - (isSconce ? 0.14 : 0.10), { rotY: o.rotY, side: o.side, transparent: true, alphaTest: 0, depthWrite: false, renderOrder: 4 });
     // Sconce glow: soft additive halo behind the sconce face (a lamp must glow).
     if (o.glow) {
-      const g = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 2.2, o.w * 2.2), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 2.5, o.w * 2.5), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
       g.position.set(o.x, o.y, o.z); g.rotation.y = o.rotY; g.renderOrder = 5; m2Group.add(g);
     }
     // Thickness edge: the ornament's own cutout, dark bronze, offset a
@@ -2131,12 +2112,11 @@
     // motif (blank first, real on load — it is pushed into the same
     // per-type array, so the existing loadTex callback fills it too).
     const edgeX = o.x + Math.sign(o.x) * 0.01;
-    const edge = addPlane(m2Group, ornBlankTex, o.w * 1.01, o.h * 1.01, edgeX, o.y - 0.04, o.z - 0.04, { rotY: o.rotY, side: o.side, flipX: !!o.flipX, flipY: !!o.flipY, alphaTest: 0.10, depthWrite: true, renderOrder: 5, color: 0x1A0F08 });
+    const edgeOff = isSconce ? 0.06 : 0.04;
+    const edge = addPlane(m2Group, ornBlankTex, o.w * 1.01, o.h * 1.01, edgeX, o.y - edgeOff, o.z - edgeOff, { rotY: o.rotY, side: o.side, flipX: !!o.flipX, flipY: !!o.flipY, alphaTest: 0.10, depthWrite: true, renderOrder: 5, color: 0x1A0F08 });
     // The ornament itself (renderOrder 6, blank first, real texture on load).
     const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, side: o.side, flipX: !!o.flipX, flipY: !!o.flipY, alphaTest: 0.10, depthWrite: true, renderOrder: 6 });
-    if (o.tex === 'light') { ornLightMeshes.push(m); ornLightMeshes.push(edge); }
-    else if (o.tex === 'sconce') { ornSconceMeshesR2.push(m); ornSconceMeshesR2.push(edge); }
-    else if (o.tex === 'crest') { ornCrestMeshesR2.push(m); ornCrestMeshesR2.push(edge); }
+    if (isSconce) { ornSconceMeshesR2.push(m); ornSconceMeshesR2.push(edge); }
     else { ornCornerMeshesR2.push(m); ornCornerMeshesR2.push(edge); }
     return m;
   });
