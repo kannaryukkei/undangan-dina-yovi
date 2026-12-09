@@ -1,0 +1,762 @@
+/**
+ * Dina & Zulfan Guest Operations
+ * Google Apps Script backend, bound to the private event spreadsheet.
+ *
+ * Public calls are accepted only through the Netlify Function gateway.
+ * The gateway secret and HMAC signing secret live in Script Properties.
+ */
+
+const GO_SCHEMA = {
+  CONFIG: ["key", "value", "description", "updated_at"],
+  IMPORT_STAGING: ["recipient_name", "group_label", "invited_count", "souvenir_quota", "category", "external_ref", "validation_status", "validation_error"],
+  INVITATIONS: ["invitation_id", "external_ref", "token_hash", "token_version", "recipient_name", "group_label", "invited_count", "souvenir_quota", "rsvp_status", "attendance_scope", "rsvp_count", "checked_in_count", "souvenir_claimed_count", "category", "is_active", "created_at", "updated_at"],
+  TRANSACTIONS: ["transaction_id", "idempotency_key", "invitation_id", "action", "quantity", "station_id", "challenge_id", "result", "rejection_code", "created_at", "source"],
+  QR_CHALLENGES: ["challenge_id", "station_id", "issued_at", "expires_at", "nonce_hash", "status", "created_at"],
+  STATION_DEVICES: ["device_id", "station_id", "pairing_code_hash", "pairing_expires_at", "device_token_hash", "is_active", "paired_at", "last_seen_at", "revoked_at"],
+  GUESTBOOK: ["entry_id", "idempotency_key", "invitation_id", "display_name", "message", "moderation_status", "created_at", "moderated_at", "moderated_by"],
+  IMPORT_LOGS: ["batch_id", "source_name", "rows_seen", "rows_created", "rows_rejected", "rows_flagged", "created_at", "summary"],
+  AUDIT_LOG: ["audit_id", "actor", "action", "target_type", "target_id", "result", "metadata", "created_at"]
+};
+
+const GO_DEFAULT_CONFIG = [
+  ["TIMEZONE", "Asia/Jakarta", "Timezone used for guest-facing event times."],
+  ["SITE_URL", "", "Canonical invitation website URL, for example https://your-site.netlify.app."],
+  ["RSVP_CUTOFF_ISO", "", "Optional ISO 8601 cutoff for RSVP changes."],
+  ["CHECKIN_START_ISO", "", "Required ISO 8601 check-in opening time."],
+  ["CHECKIN_END_ISO", "", "Required ISO 8601 check-in closing time."],
+  ["SOUVENIR_START_ISO", "", "Required ISO 8601 souvenir collection opening time."],
+  ["SOUVENIR_END_ISO", "", "Required ISO 8601 souvenir collection closing time."],
+  ["CHALLENGE_TTL_SECONDS", "60", "Lifetime of a signed station QR challenge."],
+  ["REQUIRE_RSVP_FOR_CHECKIN", "FALSE", "If TRUE, only confirmed RSVPs can check in."],
+  ["GUESTBOOK_MAX_PER_HOUR", "3", "Maximum guestbook submissions per invitation per rolling hour."]
+];
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu("Guest Operations")
+    .addItem("1. Setup / verify database tabs", "setupGuestOperations")
+    .addSeparator()
+    .addItem("Validate import staging", "validateGuestImport")
+    .addItem("Import valid guests", "importValidGuests")
+    .addItem("Generate missing invitation links", "generateMissingInvitationLinks")
+    .addSeparator()
+    .addItem("Create station pairing code", "createStationPairingCode")
+    .addItem("Revoke station device", "revokeStationDevice")
+    .addToUi();
+}
+
+function setupGuestOperations() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error("Open the event Google Sheet before running setup.");
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty("SPREADSHEET_ID", ss.getId());
+
+  Object.keys(GO_SCHEMA).forEach(function (name) {
+    let sheet = ss.getSheetByName(name);
+    if (!sheet) sheet = ss.insertSheet(name);
+    const expected = GO_SCHEMA[name];
+    const lastCol = Math.max(sheet.getLastColumn(), expected.length);
+    const current = sheet.getLastRow() > 0
+      ? sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].slice(0, expected.length)
+      : [];
+    if (current.length === 0 || current.every(function (v) { return !v; })) {
+      sheet.getRange(1, 1, 1, expected.length).setValues([expected]);
+      sheet.setFrozenRows(1);
+      sheet.getRange(1, 1, 1, expected.length).setFontWeight("bold");
+    } else if (expected.some(function (header, i) { return current[i] !== header; })) {
+      throw new Error("Header mismatch in tab " + name + ". No existing data was overwritten.");
+    }
+  });
+
+  const config = ss.getSheetByName("CONFIG");
+  const existingKeys = new Set(readObjectsFromSheet_(config).map(function (r) { return String(r.key); }));
+  GO_DEFAULT_CONFIG.forEach(function (row) {
+    if (!existingKeys.has(row[0])) {
+      config.appendRow([row[0], row[1], row[2], nowIso_()]);
+    }
+  });
+
+  let gatewaySecret = props.getProperty("GATEWAY_SHARED_SECRET");
+  let createdSecret = false;
+  if (!gatewaySecret) {
+    gatewaySecret = randomToken_();
+    props.setProperty("GATEWAY_SHARED_SECRET", gatewaySecret);
+    createdSecret = true;
+  }
+  if (!props.getProperty("STATION_HMAC_SECRET")) {
+    props.setProperty("STATION_HMAC_SECRET", randomToken_() + randomToken_());
+  }
+
+  const message = createdSecret
+    ? "Database tabs are ready. Copy this gateway secret into Netlify as GUEST_GAS_GATEWAY_SECRET. It is shown only now:\n\n" + gatewaySecret + "\n\nDo not put it in frontend code or GitHub."
+    : "Database tabs are ready. Existing secrets were preserved. If the gateway secret is unavailable, rotate it before deployment.";
+  SpreadsheetApp.getUi().alert("Guest Operations setup", message, SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function validateGuestImport() {
+  const sheet = db_().getSheetByName("IMPORT_STAGING");
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) {
+    SpreadsheetApp.getActive().toast("No guest rows found in IMPORT_STAGING.");
+    return;
+  }
+  const headers = values[0].map(String);
+  const col = headerMap_(headers);
+  const existingRefs = new Set(readObjects_("INVITATIONS").map(function (r) { return String(r.external_ref || "").trim(); }).filter(Boolean));
+  const seen = new Set();
+  const output = [];
+  let valid = 0, rejected = 0, flagged = 0;
+
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    if (row.every(function (v) { return v === "" || v === null; })) {
+      output.push(["", ""]);
+      continue;
+    }
+    const name = String(row[col.recipient_name] || "").trim();
+    const invited = Number(row[col.invited_count]);
+    const quotaRaw = row[col.souvenir_quota];
+    const quota = quotaRaw === "" || quotaRaw === null ? invited : Number(quotaRaw);
+    const ref = String(row[col.external_ref] || "").trim();
+    const errors = [];
+    const warnings = [];
+    if (!name) errors.push("recipient_name is required");
+    if (!Number.isInteger(invited) || invited < 1) errors.push("invited_count must be an integer >= 1");
+    if (!Number.isInteger(quota) || quota < 0) errors.push("souvenir_quota must be an integer >= 0");
+    if (ref && (existingRefs.has(ref) || seen.has(ref))) errors.push("external_ref already exists");
+    if (!ref) warnings.push("external_ref is empty; future re-import matching will use manual review");
+    if (ref) seen.add(ref);
+    const status = errors.length ? "REJECTED" : "VALID";
+    if (status === "VALID") valid++; else rejected++;
+    if (warnings.length) flagged++;
+    output.push([status, errors.concat(warnings).join("; ")]);
+  }
+
+  const statusCol = col.validation_status + 1;
+  const errorCol = col.validation_error + 1;
+  if (statusCol < 1 || errorCol < 1) throw new Error("IMPORT_STAGING headers are incomplete. Run setup first.");
+  sheet.getRange(2, statusCol, output.length, 1).setValues(output.map(function (r) { return [r[0]]; }));
+  sheet.getRange(2, errorCol, output.length, 1).setValues(output.map(function (r) { return [r[1]]; }));
+  SpreadsheetApp.getActive().toast("Validation complete — valid: " + valid + ", rejected: " + rejected + ", flagged: " + flagged);
+}
+
+function importValidGuests() {
+  validateGuestImport();
+  const ss = db_();
+  const staging = readObjects_("IMPORT_STAGING");
+  const invitationsSheet = ss.getSheetByName("INVITATIONS");
+  const now = nowIso_();
+  let created = 0, rejected = 0, flagged = 0;
+
+  staging.forEach(function (r) {
+    if (!r.recipient_name && !r.invited_count) return;
+    if (String(r.validation_status) !== "VALID") {
+      rejected++;
+      if (String(r.validation_error || "").indexOf("external_ref is empty") >= 0) flagged++;
+      return;
+    }
+    const invited = Number(r.invited_count);
+    const quota = r.souvenir_quota === "" || r.souvenir_quota === null ? invited : Number(r.souvenir_quota);
+    appendObject_("INVITATIONS", {
+      invitation_id: uuid_(),
+      external_ref: String(r.external_ref || "").trim(),
+      token_hash: "",
+      token_version: 0,
+      recipient_name: safeSheetText_(r.recipient_name),
+      group_label: safeSheetText_(r.group_label || ""),
+      invited_count: invited,
+      souvenir_quota: quota,
+      rsvp_status: "PENDING",
+      attendance_scope: "NONE",
+      rsvp_count: 0,
+      checked_in_count: 0,
+      souvenir_claimed_count: 0,
+      category: safeSheetText_(r.category || ""),
+      is_active: true,
+      created_at: now,
+      updated_at: now
+    });
+    created++;
+  });
+
+  appendObject_("IMPORT_LOGS", {
+    batch_id: uuid_(),
+    source_name: "IMPORT_STAGING",
+    rows_seen: staging.length,
+    rows_created: created,
+    rows_rejected: rejected,
+    rows_flagged: flagged,
+    created_at: now,
+    summary: "Imported from IMPORT_STAGING."
+  });
+  SpreadsheetApp.getActive().toast("Imported " + created + " invitations. Rejected: " + rejected + ".");
+}
+
+function generateMissingInvitationLinks() {
+  const siteUrl = String(getConfig_("SITE_URL") || "").trim().replace(/\/+$/, "");
+  if (!/^https:\/\//i.test(siteUrl) || siteUrl.indexOf("your-site") >= 0) {
+    throw new Error("Set CONFIG.SITE_URL to the deployed HTTPS website URL before generating links.");
+  }
+  const rows = readObjects_("INVITATIONS");
+  const exported = [];
+  const now = nowIso_();
+
+  rows.forEach(function (r) {
+    if (!truthy_(r.is_active) || String(r.token_hash || "").trim()) return;
+    const token = randomToken_() + randomToken_();
+    updateObject_("INVITATIONS", r._row, {
+      token_hash: sha256Hex_(token),
+      token_version: Number(r.token_version || 0) + 1,
+      updated_at: now
+    });
+    exported.push([
+      r.recipient_name,
+      r.group_label,
+      r.invited_count,
+      r.souvenir_quota,
+      siteUrl + "/i/" + encodeURIComponent(token),
+      Number(r.token_version || 0) + 1
+    ]);
+  });
+
+  if (!exported.length) {
+    SpreadsheetApp.getActive().toast("No invitations are missing links.");
+    return;
+  }
+  const csvRows = [["recipient_name", "group_label", "invited_count", "souvenir_quota", "invitation_url", "token_version"]].concat(exported);
+  const csv = csvRows.map(function (row) { return row.map(csvCell_).join(","); }).join("\r\n");
+  const file = DriveApp.createFile("dina-zulfan-invitation-links-" + Date.now() + ".csv", csv, MimeType.CSV);
+  SpreadsheetApp.getUi().alert("Invitation links generated", "A one-time CSV export was created in your Google Drive:\n\n" + file.getUrl() + "\n\nRaw links are not stored in the database. Keep this export private.", SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function createStationPairingCode() {
+  const ui = SpreadsheetApp.getUi();
+  const stationPrompt = ui.prompt("Create station pairing code", "Enter CHECK_IN or SOUVENIR", ui.ButtonSet.OK_CANCEL);
+  if (stationPrompt.getSelectedButton() !== ui.Button.OK) return;
+  const station = String(stationPrompt.getResponseText() || "").trim().toUpperCase();
+  if (station !== "CHECK_IN" && station !== "SOUVENIR") {
+    ui.alert("Station must be CHECK_IN or SOUVENIR.");
+    return;
+  }
+  const code = randomToken_().slice(0, 12).toUpperCase();
+  const expires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  appendObject_("STATION_DEVICES", {
+    device_id: uuid_(),
+    station_id: station,
+    pairing_code_hash: sha256Hex_(code),
+    pairing_expires_at: expires,
+    device_token_hash: "",
+    is_active: false,
+    paired_at: "",
+    last_seen_at: "",
+    revoked_at: ""
+  });
+  ui.alert("Pairing code — " + station, "Enter this code on the controlled station display within 10 minutes. It will be shown only once:\n\n" + code, ui.ButtonSet.OK);
+}
+
+function revokeStationDevice() {
+  const ui = SpreadsheetApp.getUi();
+  const prompt = ui.prompt("Revoke station device", "Enter the device_id shown in STATION_DEVICES.", ui.ButtonSet.OK_CANCEL);
+  if (prompt.getSelectedButton() !== ui.Button.OK) return;
+  const id = String(prompt.getResponseText() || "").trim();
+  const device = findObject_("STATION_DEVICES", "device_id", id);
+  if (!device) {
+    ui.alert("Station device not found.");
+    return;
+  }
+  updateObject_("STATION_DEVICES", device._row, { is_active: false, revoked_at: nowIso_() });
+  ui.alert("Station device revoked.");
+}
+
+function doPost(e) {
+  try {
+    const raw = e && e.postData && e.postData.contents ? e.postData.contents : "{}";
+    const body = JSON.parse(raw);
+    const expected = PropertiesService.getScriptProperties().getProperty("GATEWAY_SHARED_SECRET");
+    if (!expected || !constantTimeEqual_(String(body.gatewaySecret || ""), expected)) {
+      return jsonOutput_({ ok: false, code: "UNAUTHORIZED_GATEWAY", message: "Request is not authorized.", data: null });
+    }
+    const action = String(body.action || "");
+    let data;
+    switch (action) {
+      case "resolveInvitation":
+        data = resolveInvitation_(body.token);
+        break;
+      case "submitRsvp":
+        data = submitRsvp_(body);
+        break;
+      case "checkIn":
+        data = checkIn_(body);
+        break;
+      case "claimSouvenir":
+        data = claimSouvenir_(body);
+        break;
+      case "submitGuestbook":
+        data = submitGuestbook_(body);
+        break;
+      case "pairStationDevice":
+        data = pairStationDevice_(body);
+        break;
+      case "issueStationChallenge":
+        data = issueStationChallenge_(body);
+        break;
+      default:
+        return jsonOutput_({ ok: false, code: "UNKNOWN_ACTION", message: "Unsupported operation.", data: null });
+    }
+    return jsonOutput_({ ok: true, code: "OK", message: "Request completed.", data: data });
+  } catch (err) {
+    console.error(err && err.stack ? err.stack : err);
+    return jsonOutput_({
+      ok: false,
+      code: err && err.code ? err.code : "SERVER_ERROR",
+      message: err && err.publicMessage ? err.publicMessage : "The request could not be completed.",
+      data: null
+    });
+  }
+}
+
+function doGet() {
+  return jsonOutput_({ ok: false, code: "METHOD_NOT_ALLOWED", message: "Use the API gateway.", data: null });
+}
+
+function resolveInvitation_(token) {
+  const invitation = findInvitationByToken_(token);
+  if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+  const claimed = Number(invitation.souvenir_claimed_count || 0);
+  const quota = Number(invitation.souvenir_quota || 0);
+  return {
+    invitation: {
+      recipientName: String(invitation.recipient_name || ""),
+      groupLabel: String(invitation.group_label || ""),
+      invitedCount: Number(invitation.invited_count || 1),
+      souvenirQuota: quota,
+      rsvpStatus: String(invitation.rsvp_status || "PENDING"),
+      attendanceScope: String(invitation.attendance_scope || "NONE"),
+      rsvpCount: Number(invitation.rsvp_count || 0),
+      checkedInCount: Number(invitation.checked_in_count || 0),
+      souvenirClaimedCount: claimed,
+      souvenirRemaining: Math.max(0, quota - claimed)
+    }
+  };
+}
+
+function submitRsvp_(body) {
+  const invitation = findInvitationByToken_(body.token);
+  if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+  const scope = String(body.attendanceScope || "");
+  const attending = Number(body.attendingCount);
+  if (["BOTH", "RECEPTION_ONLY", "NONE"].indexOf(scope) < 0) fail_("INVALID_INPUT", "Choose a valid attendance option.");
+  if (!Number.isInteger(attending) || attending < 0 || attending > Number(invitation.invited_count)) fail_("INVALID_INPUT", "The attendance count is outside the invitation allowance.");
+  if (scope === "NONE" && attending !== 0) fail_("INVALID_INPUT", "A declined RSVP must have zero attendees.");
+  if (scope !== "NONE" && attending < 1) fail_("INVALID_INPUT", "At least one attendee is required.");
+  const cutoff = getConfig_("RSVP_CUTOFF_ISO");
+  if (cutoff && Date.now() > new Date(cutoff).getTime()) fail_("RSVP_CLOSED", "The RSVP period has closed.");
+
+  return withScriptLock_(function () {
+    const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
+    if (!current || !truthy_(current.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+    updateObject_("INVITATIONS", current._row, {
+      rsvp_status: scope === "NONE" ? "DECLINED" : "CONFIRMED",
+      attendance_scope: scope,
+      rsvp_count: attending,
+      updated_at: nowIso_()
+    });
+    appendAudit_("GUEST", "SUBMIT_RSVP", "INVITATION", current.invitation_id, "SUCCESS", { scope: scope, attendingCount: attending });
+    return { rsvpStatus: scope === "NONE" ? "DECLINED" : "CONFIRMED", attendanceScope: scope, rsvpCount: attending };
+  });
+}
+
+function checkIn_(body) {
+  const invitation = findInvitationByToken_(body.token);
+  if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+  assertEventWindow_("CHECKIN_START_ISO", "CHECKIN_END_ISO", "Check-in is not available right now.");
+  const challenge = validateStationChallenge_(body.challenge, "CHECK_IN");
+  const quantity = Number(body.attendingCount);
+  if (!Number.isInteger(quantity) || quantity < 1) fail_("INVALID_INPUT", "Enter a valid number of attendees.");
+  const requestKey = String(body.idempotencyKey || "");
+  if (!requestKey) fail_("INVALID_INPUT", "Missing request identifier.");
+
+  return withScriptLock_(function () {
+    const duplicateRequest = findTransactionByIdempotency_(requestKey);
+    if (duplicateRequest) {
+      if (duplicateRequest.invitation_id !== invitation.invitation_id || duplicateRequest.action !== "CHECK_IN") fail_("DUPLICATE_REQUEST", "This request identifier was already used.");
+      return transactionResult_(duplicateRequest, true);
+    }
+    const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
+    if (!current || !truthy_(current.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+    if (String(current.rsvp_status) === "DECLINED") fail_("RSVP_REQUIRED", "This invitation was marked as unable to attend.");
+    const maxAllowed = Number(current.rsvp_status) === "CONFIRMED" && Number(current.rsvp_count) > 0
+      ? Number(current.rsvp_count)
+      : Number(current.invited_count);
+    if (quantity > maxAllowed) fail_("INVALID_INPUT", "The attendee count exceeds this invitation's allowance.");
+    if (String(getConfig_("REQUIRE_RSVP_FOR_CHECKIN")).toUpperCase() === "TRUE" && String(current.rsvp_status) !== "CONFIRMED") {
+      fail_("RSVP_REQUIRED", "Please complete your RSVP before checking in.");
+    }
+    const accepted = readObjects_("TRANSACTIONS").filter(function (t) {
+      return String(t.invitation_id) === String(current.invitation_id) && String(t.action) === "CHECK_IN" && String(t.result) === "ACCEPTED";
+    });
+    if (accepted.length) fail_("ALREADY_CHECKED_IN", "This invitation has already checked in.");
+    const tx = appendTransaction_(current, "CHECK_IN", quantity, "CHECK_IN", challenge.challengeId, requestKey);
+    updateInvitationCounters_(current.invitation_id);
+    appendAudit_("GUEST", "CHECK_IN", "INVITATION", current.invitation_id, "SUCCESS", { quantity: quantity });
+    return transactionResult_(tx, false);
+  });
+}
+
+function claimSouvenir_(body) {
+  const invitation = findInvitationByToken_(body.token);
+  if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+  assertEventWindow_("SOUVENIR_START_ISO", "SOUVENIR_END_ISO", "Souvenir collection is not available right now.");
+  const challenge = validateStationChallenge_(body.challenge, "SOUVENIR");
+  const quantity = Number(body.quantity);
+  if (!Number.isInteger(quantity) || quantity < 1) fail_("INVALID_INPUT", "Enter a valid souvenir quantity.");
+  const requestKey = String(body.idempotencyKey || "");
+  if (!requestKey) fail_("INVALID_INPUT", "Missing request identifier.");
+
+  return withScriptLock_(function () {
+    const duplicateRequest = findTransactionByIdempotency_(requestKey);
+    if (duplicateRequest) {
+      if (duplicateRequest.invitation_id !== invitation.invitation_id || duplicateRequest.action !== "SOUVENIR") fail_("DUPLICATE_REQUEST", "This request identifier was already used.");
+      return transactionResult_(duplicateRequest, true);
+    }
+    const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
+    if (!current || !truthy_(current.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+    const checkIns = readObjects_("TRANSACTIONS").filter(function (t) {
+      return String(t.invitation_id) === String(current.invitation_id) && String(t.action) === "CHECK_IN" && String(t.result) === "ACCEPTED";
+    });
+    if (!checkIns.length) fail_("CHECKIN_REQUIRED", "Check in before collecting your souvenir.");
+    const claimed = readObjects_("TRANSACTIONS").filter(function (t) {
+      return String(t.invitation_id) === String(current.invitation_id) && String(t.action) === "SOUVENIR" && String(t.result) === "ACCEPTED";
+    }).reduce(function (sum, t) { return sum + Number(t.quantity || 0); }, 0);
+    const quota = Number(current.souvenir_quota || 0);
+    if (claimed + quantity > quota) fail_("SOUVENIR_QUOTA_EXCEEDED", "The requested quantity exceeds the remaining souvenir allowance.");
+    const tx = appendTransaction_(current, "SOUVENIR", quantity, "SOUVENIR", challenge.challengeId, requestKey);
+    updateInvitationCounters_(current.invitation_id);
+    appendAudit_("GUEST", "CLAIM_SOUVENIR", "INVITATION", current.invitation_id, "SUCCESS", { quantity: quantity });
+    return transactionResult_(tx, false);
+  });
+}
+
+function submitGuestbook_(body) {
+  const invitation = findInvitationByToken_(body.token);
+  if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+  const message = String(body.message || "").trim();
+  const displayName = String(body.displayName || invitation.recipient_name || "").trim();
+  const requestKey = String(body.idempotencyKey || "");
+  if (message.length < 10 || message.length > 500) fail_("INVALID_INPUT", "The message must contain 10 to 500 characters.");
+  if (!displayName || displayName.length > 100) fail_("INVALID_INPUT", "Enter a valid display name.");
+  if (!requestKey) fail_("INVALID_INPUT", "Missing request identifier.");
+
+  return withScriptLock_(function () {
+    const duplicate = findObject_("GUESTBOOK", "idempotency_key", requestKey);
+    if (duplicate) {
+      if (String(duplicate.invitation_id) !== String(invitation.invitation_id)) fail_("DUPLICATE_REQUEST", "This request identifier was already used.");
+      return { entryId: duplicate.entry_id, moderationStatus: duplicate.moderation_status, duplicate: true };
+    }
+    const maxPerHour = Math.max(1, Number(getConfig_("GUESTBOOK_MAX_PER_HOUR") || 3));
+    const oneHourAgo = Date.now() - 60 * 60 * 1000;
+    const recent = readObjects_("GUESTBOOK").filter(function (entry) {
+      return String(entry.invitation_id) === String(invitation.invitation_id) && new Date(entry.created_at).getTime() > oneHourAgo;
+    });
+    if (recent.length >= maxPerHour) fail_("RATE_LIMITED", "Too many messages were submitted. Please try again later.");
+    const entryId = uuid_();
+    appendObject_("GUESTBOOK", {
+      entry_id: entryId,
+      idempotency_key: requestKey,
+      invitation_id: invitation.invitation_id,
+      display_name: safeSheetText_(displayName),
+      message: safeSheetText_(message),
+      moderation_status: "PENDING",
+      created_at: nowIso_(),
+      moderated_at: "",
+      moderated_by: ""
+    });
+    appendAudit_("GUEST", "SUBMIT_GUESTBOOK", "GUESTBOOK", entryId, "SUCCESS", {});
+    return { entryId: entryId, moderationStatus: "PENDING", duplicate: false };
+  });
+}
+
+function pairStationDevice_(body) {
+  const station = String(body.stationId || "").toUpperCase();
+  const pairingCode = String(body.pairingCode || "").trim().toUpperCase();
+  if (["CHECK_IN", "SOUVENIR"].indexOf(station) < 0 || !pairingCode) fail_("INVALID_INPUT", "Invalid station pairing details.");
+  return withScriptLock_(function () {
+    const device = findObject_("STATION_DEVICES", "pairing_code_hash", sha256Hex_(pairingCode));
+    if (!device || String(device.station_id) !== station || String(device.device_token_hash || "") || new Date(device.pairing_expires_at).getTime() < Date.now()) {
+      fail_("INVALID_PAIRING_CODE", "This pairing code is invalid, expired, or already used.");
+    }
+    const token = randomToken_() + randomToken_();
+    updateObject_("STATION_DEVICES", device._row, {
+      pairing_code_hash: "",
+      device_token_hash: sha256Hex_(token),
+      is_active: true,
+      paired_at: nowIso_(),
+      last_seen_at: nowIso_()
+    });
+    appendAudit_("ADMIN", "PAIR_STATION_DEVICE", "STATION_DEVICE", device.device_id, "SUCCESS", { station: station });
+    return { deviceId: device.device_id, stationId: station, deviceToken: token };
+  });
+}
+
+function issueStationChallenge_(body) {
+  const station = String(body.stationId || "").toUpperCase();
+  const deviceToken = String(body.deviceToken || "");
+  if (["CHECK_IN", "SOUVENIR"].indexOf(station) < 0 || !deviceToken) fail_("INVALID_INPUT", "Invalid station device.");
+  const device = findObject_("STATION_DEVICES", "device_token_hash", sha256Hex_(deviceToken));
+  if (!device || !truthy_(device.is_active) || String(device.station_id) !== station) fail_("INVALID_STATION_DEVICE", "This station device is not authorized.");
+
+  const ttl = Math.max(20, Math.min(180, Number(getConfig_("CHALLENGE_TTL_SECONDS") || 60)));
+  const issued = Date.now();
+  const expires = issued + ttl * 1000;
+  const id = uuid_();
+  const nonce = randomToken_().slice(0, 24);
+  const unsigned = ["DZ1", station, id, String(issued), String(expires), nonce].join("|");
+  const secret = PropertiesService.getScriptProperties().getProperty("STATION_HMAC_SECRET");
+  if (!secret) fail_("CONFIG_NOT_READY", "Station signing is not configured.");
+  const signature = hmacSha256Hex_(unsigned, secret);
+  const payload = unsigned + "|" + signature;
+
+  appendObject_("QR_CHALLENGES", {
+    challenge_id: id,
+    station_id: station,
+    issued_at: new Date(issued).toISOString(),
+    expires_at: new Date(expires).toISOString(),
+    nonce_hash: sha256Hex_(nonce),
+    status: "ACTIVE",
+    created_at: nowIso_()
+  });
+  updateObject_("STATION_DEVICES", device._row, { last_seen_at: nowIso_() });
+  return { stationId: station, challengeId: id, payload: payload, expiresAt: new Date(expires).toISOString() };
+}
+
+function validateStationChallenge_(payload, expectedStation) {
+  const parts = String(payload || "").split("|");
+  if (parts.length !== 7 || parts[0] !== "DZ1" || parts[1] !== expectedStation) fail_("WRONG_STATION", "Scan the QR at the correct station.");
+  const unsigned = parts.slice(0, 6).join("|");
+  const secret = PropertiesService.getScriptProperties().getProperty("STATION_HMAC_SECRET");
+  if (!secret || !constantTimeEqual_(hmacSha256Hex_(unsigned, secret), parts[6])) fail_("INVALID_CHALLENGE", "This station QR is not valid.");
+  const issued = Number(parts[3]);
+  const expires = Number(parts[4]);
+  if (!Number.isFinite(issued) || !Number.isFinite(expires) || Date.now() < issued - 30000 || Date.now() > expires) {
+    fail_("CHALLENGE_EXPIRED", "This station QR has expired. Scan the latest QR.");
+  }
+  const challenge = findObject_("QR_CHALLENGES", "challenge_id", parts[2]);
+  if (!challenge || String(challenge.station_id) !== expectedStation || String(challenge.nonce_hash) !== sha256Hex_(parts[5])) {
+    fail_("INVALID_CHALLENGE", "This station QR is not recognized.");
+  }
+  if (new Date(challenge.expires_at).getTime() < Date.now()) fail_("CHALLENGE_EXPIRED", "This station QR has expired. Scan the latest QR.");
+  return { challengeId: parts[2], stationId: expectedStation };
+}
+
+function appendTransaction_(invitation, action, quantity, station, challengeId, requestKey) {
+  const record = {
+    transaction_id: uuid_(),
+    idempotency_key: requestKey,
+    invitation_id: invitation.invitation_id,
+    action: action,
+    quantity: quantity,
+    station_id: station,
+    challenge_id: challengeId,
+    result: "ACCEPTED",
+    rejection_code: "",
+    created_at: nowIso_(),
+    source: "INVITATION_WEB"
+  };
+  appendObject_("TRANSACTIONS", record);
+  return record;
+}
+
+function transactionResult_(tx, duplicate) {
+  return {
+    transactionId: tx.transaction_id,
+    action: tx.action,
+    quantity: Number(tx.quantity),
+    stationId: tx.station_id,
+    createdAt: tx.created_at,
+    duplicate: Boolean(duplicate)
+  };
+}
+
+function updateInvitationCounters_(invitationId) {
+  const transactions = readObjects_("TRANSACTIONS").filter(function (t) {
+    return String(t.invitation_id) === String(invitationId) && String(t.result) === "ACCEPTED";
+  });
+  const checkin = transactions.filter(function (t) { return String(t.action) === "CHECK_IN"; })
+    .reduce(function (sum, t) { return sum + Number(t.quantity || 0); }, 0);
+  const souvenir = transactions.filter(function (t) { return String(t.action) === "SOUVENIR"; })
+    .reduce(function (sum, t) { return sum + Number(t.quantity || 0); }, 0);
+  const invitation = findObject_("INVITATIONS", "invitation_id", invitationId);
+  if (invitation) updateObject_("INVITATIONS", invitation._row, {
+    checked_in_count: checkin,
+    souvenir_claimed_count: souvenir,
+    updated_at: nowIso_()
+  });
+}
+
+function findTransactionByIdempotency_(key) {
+  return findObject_("TRANSACTIONS", "idempotency_key", key);
+}
+
+function findInvitationByToken_(token) {
+  if (!token) return null;
+  return findObject_("INVITATIONS", "token_hash", sha256Hex_(String(token)));
+}
+
+function assertEventWindow_(startKey, endKey, errorMessage) {
+  const start = getConfig_(startKey);
+  const end = getConfig_(endKey);
+  if (!start || !end) fail_("CONFIG_NOT_READY", "The event operation window has not been configured.");
+  const startTime = new Date(start).getTime();
+  const endTime = new Date(end).getTime();
+  const now = Date.now();
+  if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || startTime > endTime) fail_("CONFIG_NOT_READY", "The event operation window is invalid.");
+  if (now < startTime || now > endTime) fail_("EVENT_NOT_OPEN", errorMessage);
+}
+
+function appendAudit_(actor, action, targetType, targetId, result, metadata) {
+  appendObject_("AUDIT_LOG", {
+    audit_id: uuid_(),
+    actor: actor,
+    action: action,
+    target_type: targetType,
+    target_id: targetId,
+    result: result,
+    metadata: JSON.stringify(metadata || {}),
+    created_at: nowIso_()
+  });
+}
+
+function withScriptLock_(callback) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) fail_("TEMPORARILY_BUSY", "The system is busy. Please retry the same action.");
+  try {
+    return callback();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function readObjects_(sheetName) {
+  const sheet = db_().getSheetByName(sheetName);
+  if (!sheet) throw new Error("Missing database tab: " + sheetName);
+  return readObjectsFromSheet_(sheet);
+}
+
+function readObjectsFromSheet_(sheet) {
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const headers = values[0].map(String);
+  return values.slice(1).map(function (row, index) {
+    const record = { _row: index + 2 };
+    headers.forEach(function (header, col) { record[header] = row[col]; });
+    return record;
+  }).filter(function (record) {
+    return Object.keys(record).some(function (key) { return key !== "_row" && record[key] !== "" && record[key] !== null; });
+  });
+}
+
+function findObject_(sheetName, field, value) {
+  const target = String(value);
+  const sheet = db_().getSheetByName(sheetName);
+  const rows = readObjectsFromSheet_(sheet);
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][field] || "") === target) return rows[i];
+  }
+  return null;
+}
+
+function appendObject_(sheetName, object) {
+  const sheet = db_().getSheetByName(sheetName);
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
+  const row = headers.map(function (header) {
+    return Object.prototype.hasOwnProperty.call(object, header) ? object[header] : "";
+  });
+  sheet.appendRow(row);
+}
+
+function updateObject_(sheetName, rowNumber, updates) {
+  const sheet = db_().getSheetByName(sheetName);
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
+  Object.keys(updates).forEach(function (key) {
+    const col = headers.indexOf(key);
+    if (col >= 0) sheet.getRange(rowNumber, col + 1).setValue(updates[key]);
+  });
+}
+
+function headerMap_(headers) {
+  const out = {};
+  headers.forEach(function (h, i) { out[String(h)] = i; });
+  return out;
+}
+
+function db_() {
+  const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
+  if (!id) throw new Error("Run setupGuestOperations() from the bound spreadsheet first.");
+  return SpreadsheetApp.openById(id);
+}
+
+function getConfig_(key) {
+  const row = findObject_("CONFIG", "key", key);
+  return row ? row.value : "";
+}
+
+function nowIso_() {
+  return new Date().toISOString();
+}
+
+function uuid_() {
+  return Utilities.getUuid();
+}
+
+function randomToken_() {
+  return Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+}
+
+function sha256Hex_(value) {
+  return bytesToHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(value), Utilities.Charset.UTF_8));
+}
+
+function hmacSha256Hex_(value, secret) {
+  return bytesToHex_(Utilities.computeHmacSha256Signature(String(value), String(secret), Utilities.Charset.UTF_8));
+}
+
+function bytesToHex_(bytes) {
+  return bytes.map(function (b) {
+    const value = b < 0 ? b + 256 : b;
+    return (value < 16 ? "0" : "") + value.toString(16);
+  }).join("");
+}
+
+function constantTimeEqual_(a, b) {
+  a = String(a || "");
+  b = String(b || "");
+  if (a.length !== b.length) return false;
+  let result = 0;
+  for (let i = 0; i < a.length; i++) result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return result === 0;
+}
+
+function safeSheetText_(value) {
+  const text = String(value == null ? "" : value).trim();
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
+}
+
+function csvCell_(value) {
+  const text = String(value == null ? "" : value).replace(/"/g, '""');
+  return '"' + text + '"';
+}
+
+function truthy_(value) {
+  return value === true || String(value).toUpperCase() === "TRUE" || String(value) === "1";
+}
+
+function jsonOutput_(payload) {
+  return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function fail_(code, message) {
+  const error = new Error(message || code);
+  error.code = code;
+  error.publicMessage = message || "The request could not be completed.";
+  throw error;
+}
