@@ -161,6 +161,20 @@
     target.classList.toggle("guest-ops-error", Boolean(isError));
   }
 
+  function setFormStatus(form, message, isError) {
+    if (!form) return;
+    let target = document.getElementById("guest-status-" + form.id);
+    if (!target) {
+      target = document.createElement("p");
+      target.id = "guest-status-" + form.id;
+      target.className = "guest-form-status";
+      target.setAttribute("role", "status");
+      form.insertAdjacentElement("afterend", target);
+    }
+    target.textContent = message || "";
+    target.classList.toggle("guest-ops-error", Boolean(isError));
+  }
+
   function safeNode(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -263,6 +277,7 @@
       const values = formPayload(form);
       if (!values.scope || !values.message) return;
       state.busy = true;
+      setFormStatus(form, "Menyimpan konfirmasi dan ucapan...", false);
       const submitButton = form.querySelector('button[type="submit"]');
       if (submitButton) submitButton.disabled = true;
       const rsvpFingerprint = fingerprint([values.scope, values.attendingCount]);
@@ -288,10 +303,12 @@
         const wish = byId(form.id === "fb-rsvp-form" ? "fb-rsvp-wish" : "rsvp-wish");
         if (wish) wish.value = "";
         setPanelStatus("RSVP tersimpan. Ucapan terkirim dan menunggu moderasi.", false);
+        setFormStatus(form, "Konfirmasi kehadiran tersimpan. Ucapan masuk dan menunggu persetujuan.", false);
         if (window.showToast) window.showToast("RSVP & Ucapan Tersimpan");
         await resolveInvitation();
       } catch (error) {
         setPanelStatus(error.message, true);
+        setFormStatus(form, error.message, true);
         if (window.showToast) window.showToast(error.message);
       } finally {
         state.busy = false;
