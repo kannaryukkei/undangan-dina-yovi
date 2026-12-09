@@ -5,8 +5,7 @@ const ALLOWED_ACTIONS = new Set([
   "submitRsvp",
   "checkIn",
   "claimSouvenir",
-  "submitGuestbook",
-  "getApprovedGuestbook"
+  "submitGuestbook"
 ]);
 
 export default async (request) => {
