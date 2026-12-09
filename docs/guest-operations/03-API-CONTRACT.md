@@ -18,6 +18,7 @@ Status: proposed contract for implementation. Do not treat these routes as deplo
 
 - Errors use the same envelope with ok=false and a machine-readable code.
 - The browser must not retry a state-changing request with a new idempotency key if the result is uncertain. It should retry with the same key.
+- The Netlify gateway handles Apps Script ContentService redirects explicitly: POST to /exec with manual redirect handling, then GET the one-time script.googleusercontent.com Location URL. It never automatically follows the POST 302.
 
 ## Gateway endpoints
 
