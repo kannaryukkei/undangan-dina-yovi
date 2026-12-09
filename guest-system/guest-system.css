@@ -172,3 +172,10 @@
   .guest-operations-actions { grid-template-columns: 1fr; }
   .guest-scanner-dialog { padding: 14px; }
 }
+
+.guest-form-status {
+  min-height: 20px;
+  margin: 10px 0 0;
+  color: #725b3a;
+  font: 13px/1.45 system-ui, sans-serif;
+}
