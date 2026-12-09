@@ -256,6 +256,6 @@ test("Apps Script project files and guest integration modules exist", async () =
   assert.match(code, /function claimSouvenir_\(/);
   assert.match(code, /function pairStationDevice_\(/);
   assert.match(runtime, /getUserMedia/);
-  assert.match(runtime, /getApprovedGuestbook/);
+  assert.match(runtime, /renderGuestbook\(data\.guestbook \|\| \[\]\)/);
   assert.match(station, /\/api\/station\?station=/);
 });
