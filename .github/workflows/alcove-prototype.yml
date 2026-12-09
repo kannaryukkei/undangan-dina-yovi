@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - proof-intimate-alcove
+      - integrate/intimate-alcove-scene
     paths:
       - "prototypes/intimate-alcove/**"
       - ".github/workflows/alcove-prototype.yml"
