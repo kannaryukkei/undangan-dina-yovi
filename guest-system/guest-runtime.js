@@ -323,6 +323,31 @@
   const scannerStatus = byId("guest-scanner-status");
   const manualInput = byId("guest-scanner-manual-input");
   const manualButton = byId("guest-scanner-manual-submit");
+  const quantityControl = byId("guest-scanner-quantity-control");
+  const quantityLabel = byId("guest-scanner-quantity-label");
+  const quantitySelect = byId("guest-scanner-quantity");
+
+  function configureScannerQuantity(mode) {
+    if (!quantityControl || !quantitySelect || !state.invitation) return;
+    const invitation = state.invitation;
+    const max = mode === "CHECK_IN"
+      ? Math.max(1, Math.min(Number(invitation.rsvpStatus === "CONFIRMED" && invitation.rsvpCount > 0 ? invitation.rsvpCount : invitation.invitedCount || 1)))
+      : Math.max(0, Number(invitation.souvenirRemaining || 0));
+    quantitySelect.replaceChildren();
+    if (quantityLabel) quantityLabel.textContent = mode === "CHECK_IN" ? "Jumlah orang yang hadir" : "Jumlah souvenir yang diambil";
+    for (let value = 1; value <= max; value++) {
+      const option = document.createElement("option");
+      option.value = String(value);
+      option.textContent = value + (mode === "CHECK_IN" ? (value === 1 ? " orang" : " orang") : (value === 1 ? " buah" : " buah"));
+      quantitySelect.appendChild(option);
+    }
+    const preferred = mode === "CHECK_IN"
+      ? Number(invitation.rsvpCount || invitation.invitedCount || 1)
+      : 1;
+    quantitySelect.value = String(Math.max(1, Math.min(max || 1, preferred)));
+    quantityControl.hidden = max <= 1;
+    quantitySelect.disabled = max <= 0;
+  }
 
   function setScannerStatus(message, isError) {
     if (!scannerStatus) return;
@@ -348,6 +373,7 @@
     if (modal) modal.hidden = false;
     const title = byId("guest-scanner-title");
     if (title) title.textContent = mode === "CHECK_IN" ? "Scan Check-in" : "Scan Souvenir";
+    configureScannerQuantity(mode);
     setScannerStatus(mode === "CHECK_IN" ? "Arahkan kamera ke QR Check-in di lokasi acara." : "Arahkan kamera ke QR Souvenir di lokasi acara.", false);
     if (manualInput) manualInput.value = "";
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -426,7 +452,7 @@
         if (state.invitation.rsvpStatus === "DECLINED") throw new Error("Undangan ini tercatat berhalangan hadir.");
         await api("checkIn", {
           challenge: rawPayload,
-          attendingCount: Math.max(1, Number(state.invitation.rsvpCount || state.invitation.invitedCount || 1)),
+          attendingCount: Math.max(1, Number(quantitySelect && !quantityControl.hidden ? quantitySelect.value : state.invitation.rsvpCount || state.invitation.invitedCount || 1)),
           idempotencyKey: idem
         });
         setScannerStatus("Check-in berhasil dicatat.", false);
@@ -435,7 +461,7 @@
         if (Number(state.invitation.souvenirRemaining || 0) <= 0) throw new Error("Jatah souvenir undangan ini sudah habis.");
         await api("claimSouvenir", {
           challenge: rawPayload,
-          quantity: 1,
+          quantity: Math.max(1, Number(quantitySelect && !quantityControl.hidden ? quantitySelect.value : 1)),
           idempotencyKey: idem
         });
         setScannerStatus("Pengambilan 1 souvenir berhasil dicatat.", false);
