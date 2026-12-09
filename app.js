@@ -4541,6 +4541,15 @@
     renderer.render(scene, camera);
   }
 
+  // Opt-in browser QA hook; only present when the page is opened with ?qa=alcove.
+  if (new URLSearchParams(window.location.search).get('qa') === 'alcove') {
+    window.__ALCOVE_TEST__ = {
+      group: intimateAlcove,
+      plaque: intimateAlcovePlaque,
+      setTime(t) { simTime = t; renderFrame(performance.now(), 1 / 60); }
+    };
+  }
+
   function animate(nowMs) {
     requestAnimationFrame(animate);
     const dt = Math.min(0.14, (nowMs - lastMs) / 1000);
