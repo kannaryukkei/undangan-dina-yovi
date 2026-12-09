@@ -92,6 +92,7 @@ Append-only record for all state-changing guest operations.
 | quantity | Quantity accepted by the backend |
 | station_id | CHECK_IN or SOUVENIR station |
 | challenge_id | Validated venue challenge |
+| details_json | Minimal operation details, including RSVP attendance scope |
 | result | ACCEPTED, REJECTED, or other controlled result |
 | rejection_code | Machine-readable reason when rejected |
 | created_at | Server timestamp |
