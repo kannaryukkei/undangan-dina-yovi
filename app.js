@@ -4086,6 +4086,9 @@
     { key: 'sec-savedate', tStart: 40.9, tEnd: 46.9,  kicker: 'Ruang II · Paviliun Utama',    title: 'Save The Date', body: 'Sabtu, 14 Agustus 2027 · Menuju hari bahagia.', dark: true },
     { key: 'sec-resepsi', tStart: 46.9, tEnd: 52.4,  kicker: 'Ruang II · Sayap Resepsi',     title: 'OLA SPACE Surabaya', body: 'The GreenLake ClubHouse · 16.30–18.30 WIB.', dark: true },
     { key: 'sec-kasih', tStart: 52.4, tEnd: 57.9,  kicker: 'Ruang II · Tanda Kasih',       title: 'Bank Mandiri', body: '1410019016658 a.n. Fitria Surya Madina Nasution.', dark: true },
+    // The alcove is a short architectural interlude during the existing
+    // Kasih-to-finale transit; the finale timing and all prior story beats stay intact.
+    { key: 'sec-alcove', tStart: 58.0, tEnd: 63.9, kicker: 'Ruang II · Intimate Botanical Alcove', title: 'Ruang yang Menyatukan', body: 'Draperi espresso, ivory lembut, dan sentuhan botani mengantar menuju hari bahagia.', dark: true },
     // rev(r56) item 8: sec-closing (62.0-73.0, 'Terima Kasih') DELETED
     // with the closing station — the tour goes Kasih -> finale directly.
     { key: 'sec-finale', tStart: 64.0, tEnd: 68.7,  kicker: 'Finale · Langit Bintang',      title: 'Dina & Zulfan', body: 'Melangkah bersama menuju sakinah, mawaddah, dan rahmah.', dark: true } // rev(r61) item 6: was 57.9 — the bubble showed for ~5.4s of corridor transit before the portal (crossed ~63.3, dwell 64.5). Now it starts inside the finale, just as the finale card fades in [64.2, 65.2]. 57.9-64.0 shows no bubble (the transit).
