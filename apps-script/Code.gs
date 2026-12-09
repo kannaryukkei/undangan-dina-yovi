@@ -294,6 +294,9 @@ function doPost(e) {
       case "submitGuestbook":
         data = submitGuestbook_(body);
         break;
+      case "getApprovedGuestbook":
+        data = getApprovedGuestbook_(body);
+        break;
       case "pairStationDevice":
         data = pairStationDevice_(body);
         break;
@@ -385,7 +388,7 @@ function checkIn_(body) {
     const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
     if (!current || !truthy_(current.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
     if (String(current.rsvp_status) === "DECLINED") fail_("RSVP_REQUIRED", "This invitation was marked as unable to attend.");
-    const maxAllowed = Number(current.rsvp_status) === "CONFIRMED" && Number(current.rsvp_count) > 0
+    const maxAllowed = String(current.rsvp_status) === "CONFIRMED" && Number(current.rsvp_count) > 0
       ? Number(current.rsvp_count)
       : Number(current.invited_count);
     if (quantity > maxAllowed) fail_("INVALID_INPUT", "The attendee count exceeds this invitation's allowance.");
@@ -474,6 +477,23 @@ function submitGuestbook_(body) {
     appendAudit_("GUEST", "SUBMIT_GUESTBOOK", "GUESTBOOK", entryId, "SUCCESS", {});
     return { entryId: entryId, moderationStatus: "PENDING", duplicate: false };
   });
+}
+
+function getApprovedGuestbook_(body) {
+  const invitation = findInvitationByToken_(body.token);
+  if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
+  const entries = readObjects_("GUESTBOOK").filter(function (entry) {
+    return String(entry.moderation_status) === "APPROVED";
+  }).sort(function (a, b) {
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  }).slice(0, 10).map(function (entry) {
+    return {
+      displayName: String(entry.display_name || ""),
+      message: String(entry.message || ""),
+      createdAt: entry.created_at
+    };
+  });
+  return { entries: entries };
 }
 
 function pairStationDevice_(body) {
