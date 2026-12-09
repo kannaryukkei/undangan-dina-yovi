@@ -445,8 +445,10 @@
       if (!isManualCode && (parts.length !== 7 || parts[0] !== "DZ1" || parts[1] !== expected)) {
         throw Object.assign(new Error("QR tidak sesuai. Pastikan Anda memindai QR di lokasi yang benar."), { code: "WRONG_STATION" });
       }
-      const idemFingerprint = fingerprint([payload]);
       const idemAction = expected === "CHECK_IN" ? "CHECK_IN" : "SOUVENIR";
+      // Reuse the same pending key even if the station QR rotates after an
+      // uncertain network response. The key is cleared only after success.
+      const idemFingerprint = fingerprint([state.token, idemAction]);
       const idem = getIdempotencyKey(idemAction, idemFingerprint);
       if (expected === "CHECK_IN") {
         if (state.invitation.rsvpStatus === "DECLINED") throw new Error("Undangan ini tercatat berhalangan hadir.");
