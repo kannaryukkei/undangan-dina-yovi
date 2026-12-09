@@ -241,25 +241,36 @@ function generateMissingInvitationLinks() {
   if (!/^https:\/\//i.test(siteUrl) || siteUrl.indexOf("your-site") >= 0) {
     throw new Error("Set CONFIG.SITE_URL to the deployed HTTPS website URL before generating links.");
   }
-  const rows = readObjects_("INVITATIONS");
+
+  const sheet = db_().getSheetByName("INVITATIONS");
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow < 2) {
+    SpreadsheetApp.getActive().toast("No invitations found.");
+    return;
+  }
+
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  const col = headerMap_(headers);
+  const values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
   const exported = [];
   const now = nowIso_();
 
-  rows.forEach(function (r) {
-    if (!truthy_(r.is_active) || String(r.token_hash || "").trim()) return;
+  values.forEach(function (row) {
+    const invitationId = String(row[col.invitation_id] || "");
+    if (!invitationId || !truthy_(row[col.is_active]) || String(row[col.token_hash] || "").trim()) return;
     const token = randomToken_() + randomToken_();
-    updateObject_("INVITATIONS", r._row, {
-      token_hash: sha256Hex_(token),
-      token_version: Number(r.token_version || 0) + 1,
-      updated_at: now
-    });
+    const nextVersion = Number(row[col.token_version] || 0) + 1;
+    row[col.token_hash] = sha256Hex_(token);
+    row[col.token_version] = nextVersion;
+    row[col.updated_at] = now;
     exported.push([
-      r.recipient_name,
-      r.group_label,
-      r.invited_count,
-      r.souvenir_quota,
+      row[col.recipient_name],
+      row[col.group_label],
+      row[col.invited_count],
+      row[col.souvenir_quota],
       siteUrl + "/i/" + encodeURIComponent(token),
-      Number(r.token_version || 0) + 1
+      nextVersion
     ]);
   });
 
@@ -267,6 +278,10 @@ function generateMissingInvitationLinks() {
     SpreadsheetApp.getActive().toast("No invitations are missing links.");
     return;
   }
+
+  // Persist every generated hash/version in one batched Sheets write.
+  sheet.getRange(2, 1, values.length, lastCol).setValues(values);
+
   const csvRows = [["recipient_name", "group_label", "invited_count", "souvenir_quota", "invitation_url", "token_version"]].concat(exported);
   const csv = csvRows.map(function (row) { return row.map(csvCell_).join(","); }).join("\r\n");
   const file = DriveApp.createFile("dina-zulfan-invitation-links-" + Date.now() + ".csv", csv, MimeType.CSV);
@@ -789,13 +804,23 @@ function readObjectsFromSheet_(sheet) {
 }
 
 function findObject_(sheetName, field, value) {
-  const target = String(value);
   const sheet = db_().getSheetByName(sheetName);
-  const rows = readObjectsFromSheet_(sheet);
-  for (let i = 0; i < rows.length; i++) {
-    if (String(rows[i][field] || "") === target) return rows[i];
-  }
-  return null;
+  if (!sheet || sheet.getLastRow() < 2) return null;
+  const lastCol = sheet.getLastColumn();
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  const col = headers.indexOf(field);
+  if (col < 0) throw new Error("Field " + field + " does not exist in " + sheetName + ".");
+  const searchRange = sheet.getRange(2, col + 1, sheet.getLastRow() - 1, 1);
+  const match = searchRange.createTextFinder(String(value))
+    .matchEntireCell(true)
+    .matchCase(true)
+    .findNext();
+  if (!match) return null;
+  const rowNumber = match.getRow();
+  const values = sheet.getRange(rowNumber, 1, 1, lastCol).getValues()[0];
+  const record = { _row: rowNumber };
+  headers.forEach(function (header, index) { record[header] = values[index]; });
+  return record;
 }
 
 function appendObject_(sheetName, object) {
