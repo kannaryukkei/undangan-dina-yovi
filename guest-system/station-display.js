@@ -13,6 +13,7 @@
     pairButton: document.getElementById("pair-button"),
     qr: document.getElementById("qr"),
     expiry: document.getElementById("expiry"),
+    manualCode: document.getElementById("manual-code"),
     status: document.getElementById("status")
   };
 
@@ -109,6 +110,7 @@
       if (!window.QRCode) throw new Error("QR library gagal dimuat. Periksa koneksi internet perangkat display.");
       renderQr(data.payload);
       elements.expiry.textContent = "Kode berlaku sampai " + new Date(data.expiresAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      if (elements.manualCode) elements.manualCode.textContent = data.manualCode || "------";
       showDisplay();
       setStatus("QR aktif. Pastikan layar tetap menyala.");
     } catch (error) {
