@@ -70,6 +70,9 @@ Preferred operating setup:
 
 - One display device at the entrance showing the CHECK_IN QR.
 - One display device at the souvenir table showing the SOUVENIR QR.
+- Admin pairs each display once using a short-lived pairing code from the private spreadsheet.
+- The display receives a revocable bearer token, stored only on that controlled device.
+- The station challenge endpoint requires the paired device token; guests and anonymous callers cannot request a fresh challenge.
 - Each display loads its station page and refreshes the challenge automatically.
 - Initial challenge lifetime: 60 seconds, configurable.
 - The QR is a signed station/time challenge, not a guest identity.
@@ -96,8 +99,12 @@ If venue displays or internet fail, a static printed station QR can be used as a
 - Public API actions are allowlisted and narrowly scoped.
 - Admin import, token creation, export, configuration, and moderation functions are not exposed through the public guest API.
 
-### Station challenges
+### Station devices and challenges
 
+- Pair each venue display through a one-time admin-generated code.
+- Store only the hash of the device bearer token in STATION_DEVICES.
+- Require the active device token to fetch a station challenge.
+- Allow admins to revoke a device immediately.
 - Sign payloads using HMAC-SHA256.
 - Keep the HMAC key in Script Properties.
 - Validate station, signature, issue time, expiry, and event window on the backend.
@@ -131,7 +138,20 @@ If venue displays or internet fail, a static printed station QR can be used as a
 - Admins should use filter views rather than sorting raw database tabs.
 - Treat Sheets as a small-event data store, not a multi-tenant database.
 
-## 7. Failure and manual fallback
+## 7. Existing guestbook migration
+
+The current main branch has a guestbook/attendance form in the WebGL fallback (`#fb-rsvp-form`). Its current `app.js` implementation reads and writes WISHES_KEY in localStorage and renders guest-provided name/message values through innerHTML. This is browser-local, not a shared guestbook, and raw HTML insertion must not be retained.
+
+Migration rules:
+
+- Preserve the current form fields and Indonesian attendance labels.
+- Map “Hadir (Akad & Resepsi)” to BOTH, “Hadir (Resepsi)” to RECEPTION_ONLY, and “Berhalangan Hadir” to NONE.
+- Replace localStorage persistence with submitGuestbook/submitRsvp API calls.
+- Use the invitation token to associate the entry with the correct invitation; prefill the recipient name rather than trusting a free-form identity as proof.
+- Render messages with textContent or a proven escaping strategy, not raw innerHTML interpolation.
+- Provide the same guestbook action in the normal WebGL experience while retaining the static fallback form.
+
+## 8. Failure and manual fallback
 
 | Failure | User-facing fallback |
 |---|---|
@@ -145,7 +165,7 @@ If venue displays or internet fail, a static printed station QR can be used as a
 | Station display unavailable | Use the documented static fallback QR |
 | Souvenir mismatch | Authorized admin correction with audit record |
 
-## 8. Operational policy
+## 9. Operational policy
 
 - Keep at least one phone or laptop available for station display.
 - Test the exact venue Wi-Fi/mobile signal before the event.
