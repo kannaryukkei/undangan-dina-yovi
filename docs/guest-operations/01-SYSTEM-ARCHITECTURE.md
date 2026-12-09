@@ -32,7 +32,7 @@
       v
     Netlify Function -> GAS -> signed QR challenge
 
-The existing Three.js invitation remains the main guest interface. The guest system is a separate module loaded by the page and uses the invitation token from the URL. The current main branch already has `#env-guest-name` for recipient personalization. It also has `#fb-rsvp-form` and `#fb-wishes-list` inside `#webgl-fallback`; `app.js` currently persists those entries in localStorage. Preserve this interface and its attendance labels, but replace local-only persistence with the shared API. The normal WebGL experience needs an entry point to the same guestbook flow; do not create a second independent guestbook implementation.
+The existing Three.js invitation remains the main guest interface. The guest system is a separate module loaded by the page and uses the invitation token from the URL. The current main branch already has `#env-guest-name`, a primary `#rsvp-form` in the normal WebGL end-sheet, and a duplicate `#fb-rsvp-form` inside `#webgl-fallback`. Both currently persist to localStorage in `app.js`. Preserve both interfaces and their attendance labels, but replace local-only persistence with the shared API. Add the QR scanner and guest operations controls to the normal end-sheet; do not create a second independent guestbook implementation.
 
 ## 2. Components and responsibilities
 
