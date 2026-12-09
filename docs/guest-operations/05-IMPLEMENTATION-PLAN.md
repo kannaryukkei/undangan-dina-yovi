@@ -64,8 +64,9 @@ Deliverables:
 
 - Check-in validation and transaction log.
 - Souvenir claim validation and quota enforcement.
-- Idempotency handling.
-- LockService critical sections.
+- Idempotency handling, including retries after response loss.
+- Explicit ContentService 302 handling in the Netlify gateway.
+- LockService critical sections with invitation-scoped transaction reads.
 - Duplicate and over-quota responses.
 - Admin correction workflow with audit trail.
 
