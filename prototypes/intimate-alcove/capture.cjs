@@ -22,6 +22,12 @@ const path = require('node:path');
     assert.ok(response && response.ok(), name + ': prototype page did not load');
     await page.waitForFunction(() => window.__ALCOVE_READY__ === true, null, { timeout: 15000 });
     await page.waitForTimeout(1400);
+    assert.ok(await page.locator('#alcove-controls').count(), name + ': cinematic HUD missing');
+    await page.locator('#alcove-next').click();
+    await page.waitForFunction(() => document.getElementById('alcove-title').textContent === 'THE DRAPERY');
+    await page.locator('#alcove-prev').click();
+    await page.waitForFunction(() => document.getElementById('alcove-title').textContent === 'THE ALCOVE');
+    await page.waitForTimeout(900);
     const metrics = await page.evaluate(() => {
       const canvas = document.querySelector('canvas');
       const gl = canvas && (canvas.getContext('webgl2') || canvas.getContext('webgl'));
@@ -31,11 +37,14 @@ const path = require('node:path');
         height: canvas ? canvas.height : 0,
         webgl: !!gl,
         renderer: !!window.THREE,
+        experience: !!window.__ALCOVE__,
+        hud: !!document.getElementById('alcove-controls'),
         revision: window.THREE ? window.THREE.REVISION : null
       };
     });
     assert.ok(metrics.canvas && metrics.width > 0 && metrics.height > 0, name + ': canvas missing');
     assert.ok(metrics.webgl && metrics.renderer, name + ': WebGL / Three.js did not initialize');
+    assert.ok(metrics.experience && metrics.hud, name + ': interactive experience did not initialize');
     await page.screenshot({ path: path.join(out, name + '.png'), fullPage: true });
     await fs.promises.writeFile(path.join(out, name + '.json'), JSON.stringify({ viewport, metrics }, null, 2));
     await page.close();
