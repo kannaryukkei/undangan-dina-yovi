@@ -110,7 +110,7 @@ The station pages are display-only. They do not grant administrative access.
 6. GAS returns a structured JSON result.
 7. Netlify Function normalizes the result and returns it to the browser.
 
-Apps Script Content Service responses may redirect to a one-time script.googleusercontent.com URL. The server-side gateway must follow redirects. This is another reason not to make the browser depend directly on a cross-origin Apps Script response.
+Apps Script Content Service responses redirect to a one-time script.googleusercontent.com URL. The gateway must capture the initial 302 manually and GET that one-time URL; it must not automatically follow the POST redirect because Fetch can change the redirected request to GET against the /exec endpoint. A bounded retry applies only to transient 404s on the one-time response URL, never by replaying the original POST.
 
 ## 5. Admin model
 
