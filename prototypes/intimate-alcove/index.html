@@ -105,20 +105,17 @@
   });
 
   function mat(color, roughness, opts) {
-    return new THREE.MeshStandardMaterial(Object.assign({ color, roughness:roughness===undefined?.78:roughness }, opts||{}));
+    return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: roughness === undefined ? 0.78 : roughness }, opts||{}));
   }
   const espresso = new THREE.MeshStandardMaterial({ color:0x4b2e24, map:velvetMap, roughness:.72, side:THREE.DoubleSide });
   const olive = new THREE.MeshStandardMaterial({ color:0x66694d, map:oliveMap, roughness:.83, side:THREE.DoubleSide });
   const ivory = new THREE.MeshStandardMaterial({ color:0xf0e5d3, map:weave, roughness:.91, side:THREE.DoubleSide });
-  const laceMat = new THREE.MeshStandardMaterial({ color:0xf6ead7, roughness:.92, transparent:true, opacity:.94, side:THREE.DoubleSide, alphaTest:.04 });
   const darkWall = mat(0x2b1e18,.94);
   const floorMat = mat(0x8a7560,.88);
-  const gold = mat(0xb49a6d,.5,{metalness:.24});
   const green = mat(0x566849,.88);
   const greenLight = mat(0x788266,.86);
   const whitePetal = mat(0xf6f0e5,.62);
   const creamPetal = mat(0xe7dcc9,.72);
-  const plum = mat(0x552433,.56);
   const flowerCenter = mat(0xd2b16e,.55);
   const stoneMat = mat(0xb8a994,.92);
 
