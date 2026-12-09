@@ -77,6 +77,7 @@ Preferred operating setup:
 - Initial challenge lifetime: 60 seconds, configurable.
 - The QR is a signed station/time challenge, not a guest identity.
 - The same valid challenge can be scanned by many guests before expiry.
+- The station also displays a six-digit manual code with the same expiry. The embedded invitation scanner accepts either the QR payload or this code.
 
 If venue displays or internet fail, a static printed station QR can be used as an emergency fallback. The fallback must be treated as lower security because it can be photographed and shared. The system should record which mode was used.
 
