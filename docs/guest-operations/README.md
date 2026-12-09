@@ -23,7 +23,7 @@ The current repository already contains an RSVP/guestbook form in the normal Web
 
 ## Recommended architecture
 
-1. **Netlify** hosts the existing invitation website and a small set of serverless API gateway functions.
+1. **Netlify** hosts the invitation site for this feature because the guest API gateway and personalized-path rewrites require Netlify Functions and redirects. The current public GitHub Pages URL is not a compatible runtime for these features.
 2. **Google Apps Script (GAS)** contains business rules, token validation, QR challenge validation, and controlled spreadsheet operations.
 3. **Google Sheets** is the database and the initial admin workspace.
 4. The existing Three.js invitation remains the guest-facing experience. Guest features are added as isolated modules and must not be mixed into the 3D scene engine.
