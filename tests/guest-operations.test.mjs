@@ -184,5 +184,5 @@ test("Apps Script project files and guest integration modules exist", async () =
   assert.match(code, /function pairStationDevice_\(/);
   assert.match(runtime, /getUserMedia/);
   assert.match(runtime, /getApprovedGuestbook/);
-  assert.match(station, /\/api\/station\\?station=/);
+  assert.match(station, /\/api\/station\?station=/);
 });
