@@ -19,7 +19,11 @@ export default async (request) => {
   } else if (request.method === "POST") {
     let payload;
     try {
-      payload = await request.json();
+      const raw = await request.text();
+      if (raw.length > 2000) {
+        return json({ ok: false, code: "PAYLOAD_TOO_LARGE", message: "Request is too large.", data: null }, 413);
+      }
+      payload = JSON.parse(raw || "{}");
     } catch {
       return json({ ok: false, code: "INVALID_JSON", message: "Invalid request payload.", data: null }, 400);
     }
