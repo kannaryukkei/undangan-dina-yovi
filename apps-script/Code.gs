@@ -396,9 +396,6 @@ function doPost(e) {
       case "submitGuestbook":
         data = submitGuestbook_(body);
         break;
-      case "getApprovedGuestbook":
-        data = getApprovedGuestbook_(body);
-        break;
       case "pairStationDevice":
         data = pairStationDevice_(body);
         break;
@@ -627,12 +624,6 @@ function submitGuestbook_(body) {
     appendAudit_("GUEST", "SUBMIT_GUESTBOOK", "GUESTBOOK", entryId, "SUCCESS", {});
     return { entryId: entryId, moderationStatus: "PENDING", duplicate: false };
   });
-}
-
-function getApprovedGuestbook_(body) {
-  const invitation = findInvitationByToken_(body.token);
-  if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
-  return { entries: getApprovedGuestbookEntries_() };
 }
 
 function getApprovedGuestbookEntries_() {
