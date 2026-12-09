@@ -728,13 +728,15 @@
   // (rev(r63) item 3: was 1.5s — the dolly stretches to span the
   // longer letter phase, so the 3D room keeps moving under the letter
   // instead of going still) drives the camera (dolly in from z +2.5,
-  // ease-in-out) while the letter zooms (starting at +1800ms, after
-  // its 1.8s still hold) — no dead beat, no cut. The doors do NOT
+  // ease-in-out) while the letter zooms from the same start on the
+  // same curve (rev(r70) item 3: was starting at +1800ms, after a
+  // 1.8s still hold — the hold is deleted, zoom + dolly now span the
+  // same 2.5s in phase) — no dead beat, no cut. The doors do NOT
   // swing here anymore (rev(r63) item 1): they stay shut until the
   // bell. finishEnvelope snaps the end values; the tween also
   // completes on its own.
   function tweenLetterToDoor() {
-    const T0 = performance.now(), DUR = 2500; // rev(r63) item 3: was 1500 — the dolly now spans the longer 2.5s letter phase (1.8s still + 0.7s zoom).
+    const T0 = performance.now(), DUR = 2500; // rev(r63) item 3: was 1500 — the dolly spans the 2.5s letter phase, in phase with the frame zoom (rev(r70): same 2.5s, same easeInOutCubic).
     const step = now => {
       const p = Math.min(1, (now - T0) / DUR);
       const easeInOut = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
@@ -755,8 +757,10 @@
   // rev(r45): LETTER-FRAME PHASES — after the canvas opening, the
   // envelope canvas + backdrop fade and the DOM letter-frame (the same
   // rose/gold card with a transparent window) fades in, with the 3D
-  // door + bell room visible through the window; after a short hold
-  // the frame zooms in and fades, and the door appears.
+  // door + bell room visible through the window; the frame then zooms
+  // continuously (rev(r70): no more still hold — the whole 2.5s phase
+  // is one zoom, in phase with the dolly) and fades, and the door
+  // appears.
   function envCrossfadeToLetter() {
     if (appState !== 'ENVELOPE') return; // user skipped mid-animation
     // rev(r54): show the door UI behind the stage (the bell visible
@@ -764,11 +768,15 @@
     // appears (IDLE). NO header shrink anymore — the user wants the door
     // shown directly, no text shrinking/tweaking; the letter-frame top
     // band is clipped away (CSS), so the door shows whole through the
-    // window (rev(r60) item 1: the header is deleted). rev(r63) item 3:
-    // the hold is LENGTHENED again (0.8s -> 1.8s) — the user found the
-    // second letter's dwell STILL too short to read its content. The
-    // frame now sits fully visible for 1.8s before it zooms and fades
-    // into the door; the exit stays smooth (see finishEnvelope).
+    // window (rev(r60) item 1: the header is deleted). rev(r63) item 3
+    // history: the hold was LENGTHENED (0.8s -> 1.8s) because the second
+    // letter's dwell was thought too short — but rev(r64) proved the
+    // user reads the names on the CANVAS card, not this frame (the
+    // frame carries no text since r60), so the 1.8s hold was a dead
+    // beat, not reading time. rev(r70) item 3 DELETES the hold: the
+    // zoom starts with the crossfade and spans the whole 2.5s phase
+    // (CSS .show, 2.5s easeInOutCubic = the dolly's curve); the exit
+    // stays smooth (see finishEnvelope).
     if (doorUI) { doorUI.classList.remove('hidden'); doorUI.classList.add('env-letter-mode'); }
     if (envCanvas) envCanvas.classList.add('env-fading');
     if (envBg) envBg.classList.add('env-fading');
@@ -776,21 +784,24 @@
     // rev(r60) item 2: ONE continuous motion, no dead beat. The R59
     // speed-up still felt stiff: the letter sat fully visible for a
     // 0.5s crossfade+settle doing nothing, then zoomed, while the 3D
-    // room behind it never moved. Now the zoom starts mid-crossfade
-    // (+1800ms, rev(r63) item 3: after the letter's 1.8s still hold),
-    // and the tween (dolly only — the door stays shut until the bell,
-    // rev(r63) item 1) starts at once and spans the whole 2.5s
-    // phase — letter sits, then zooms, camera dollies in, all at once,
-    // in a single gesture.
+    // room behind it never moved. Now the zoom starts WITH the
+    // crossfade (rev(r70) item 3: was +1800ms after a 1.8s still hold —
+    // by then the dolly was ~91% done, so the door barely moved while
+    // the frame burst 1 -> 1.3 in 0.7s) and the tween (dolly only — the
+    // door stays shut until the bell, rev(r63) item 1) starts at once
+    // and spans the whole 2.5s phase on the SAME easeInOutCubic as the
+    // frame zoom (CSS .show, 2.5s) — letter zooms, camera dollies in,
+    // all at once, in a single gesture, in phase.
     // (rev(r59) item 5 history: crossfade was 0.6s -> 0.4s, settle
-    // 0.2s -> 0.1s, zoom 1.2s -> 0.7s — the settle is now deleted.)
+    // 0.2s -> 0.1s, zoom 1.2s -> 0.7s — the settle is now deleted;
+    // rev(r63) item 3 history: the 1.8s hold, deleted by rev(r70).)
     tweenLetterToDoor();
-    setTimeout(envZoomLetter, 1800); // rev(r63) item 3: was 800 (rev(r61) item 3) — the letter now sits fully visible for a 1.8s still hold before it zooms; the 2.5s tween spans the whole phase. Total letter phase 1.5s -> 2.5s (hold 1.8s + zoom 0.7s, finish 0.7s after zoom).
+    setTimeout(envZoomLetter, 2100); // rev(r70) item 3: was 1800 (rev(r63) item 3) — the zoom now runs the whole phase from .show; .zoom only fades the frame out in the last 0.4s (2100+400 = 2500 = dolly end). Total letter phase stays 2.5s.
   }
   function envZoomLetter() {
     if (appState !== 'ENVELOPE') return; // user skipped mid-animation
     if (envLetterFrame) envLetterFrame.classList.add('zoom');
-    setTimeout(finishEnvelope, 700); // rev(r59) item 5: zoom 1.2s -> 0.7s (CSS .zoom matches), then the door appears
+    setTimeout(finishEnvelope, 400); // rev(r70) item 3: was 700 — .zoom now only fades the frame out (0.4s); the zoom itself already ran the whole phase from .show. 2100+400 = 2500 = dolly end (rev(r59) item 5 history: zoom 1.2s -> 0.7s).
   }
   function playEnvCanvas() {
     const t0 = performance.now();
