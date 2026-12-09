@@ -1,0 +1,174 @@
+/* Guest Operations — isolated from the invitation's existing visual system. */
+.guest-operations-panel {
+  display: none;
+  margin: 14px 0 18px;
+  padding: 16px;
+  border: 1px solid rgba(194, 162, 101, .38);
+  border-radius: 14px;
+  background: rgba(58, 43, 30, .045);
+  color: #3A2B1E;
+}
+.guest-operations-panel.is-visible { display: block; }
+.guest-operations-kicker {
+  margin: 0 0 6px;
+  color: #8f7047;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.guest-operations-title {
+  margin: 0 0 7px;
+  font: 500 22px/1.15 "Cormorant Garamond", Georgia, serif;
+}
+.guest-operations-copy {
+  margin: 0 0 14px;
+  color: #6d5e4f;
+  font: 15px/1.45 "Cormorant Garamond", Georgia, serif;
+}
+.guest-operations-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.guest-operations-actions button {
+  min-height: 44px;
+  border: 1px solid #9d8053;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #3A2B1E;
+  color: #FAF6EE;
+  font: 600 14px/1.2 "Cormorant Garamond", Georgia, serif;
+  cursor: pointer;
+}
+.guest-operations-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.guest-operations-state {
+  min-height: 18px;
+  margin: 11px 0 0;
+  color: #735b3b;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.guest-count-control { margin: 10px 0; }
+.guest-count-control label {
+  display: block;
+  margin-bottom: 5px;
+  color: #725b3a;
+  font-size: 12px;
+}
+.guest-count-control select {
+  width: 100%;
+  border: 1px solid rgba(114, 91, 58, .45);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fffdf8;
+  color: #3A2B1E;
+}
+.guest-scanner-modal[hidden] { display: none !important; }
+.guest-scanner-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(20, 15, 12, .82);
+  backdrop-filter: blur(8px);
+}
+.guest-scanner-dialog {
+  width: min(100%, 460px);
+  max-height: min(90vh, 760px);
+  overflow: auto;
+  border: 1px solid rgba(216, 188, 137, .55);
+  border-radius: 18px;
+  padding: 18px;
+  background: #f8f4ec;
+  color: #30251d;
+  box-shadow: 0 24px 90px rgba(0,0,0,.4);
+}
+.guest-scanner-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.guest-scanner-title {
+  margin: 0;
+  font: 500 27px/1.1 "Cormorant Garamond", Georgia, serif;
+}
+.guest-scanner-close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #bda77e;
+  border-radius: 50%;
+  background: transparent;
+  color: #30251d;
+  font-size: 22px;
+  cursor: pointer;
+}
+.guest-scanner-copy {
+  margin: 8px 0 14px;
+  color: #6c5c4b;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+.guest-scanner-video-wrap {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #17120f;
+  aspect-ratio: 4 / 3;
+}
+.guest-scanner-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.guest-scanner-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.guest-scanner-actions button,
+.guest-scanner-manual button {
+  min-height: 42px;
+  border: 1px solid #8f7047;
+  border-radius: 8px;
+  padding: 10px;
+  background: #3A2B1E;
+  color: #fffaf1;
+  font: 600 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+.guest-scanner-actions button.secondary,
+.guest-scanner-manual button.secondary {
+  background: transparent;
+  color: #3A2B1E;
+}
+.guest-scanner-status {
+  min-height: 20px;
+  margin: 12px 0 0;
+  color: #725b3a;
+  font: 13px/1.45 system-ui, sans-serif;
+}
+.guest-scanner-manual {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 12px;
+}
+.guest-scanner-manual input {
+  min-width: 0;
+  border: 1px solid #c8b99f;
+  border-radius: 8px;
+  padding: 10px;
+  background: white;
+  color: #30251d;
+  font: 12px system-ui, sans-serif;
+}
+.guest-ops-error {
+  color: #8d3429 !important;
+}
+@media (max-width: 380px) {
+  .guest-operations-actions { grid-template-columns: 1fr; }
+  .guest-scanner-dialog { padding: 14px; }
+}
