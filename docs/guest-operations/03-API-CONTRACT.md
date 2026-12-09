@@ -190,6 +190,9 @@ The same unexpired station challenge can be used by multiple guests. It is not c
 | DUPLICATE_REQUEST | Request idempotency key was already processed |
 | RATE_LIMITED | Too many requests |
 | TEMPORARILY_BUSY | Lock could not be acquired in the allowed wait period |
+| RSVP_CONFLICT | RSVP quantity conflicts with an already recorded attendance count |
+| RSVP_CLOSED | RSVP cutoff has passed |
+| CHECKIN_REQUIRED | Check-in has not been recorded before souvenir collection |
 | UPSTREAM_UNAVAILABLE | Gateway could not reach GAS |
 | INVALID_INPUT | Payload failed validation |
 
