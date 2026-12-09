@@ -15,7 +15,8 @@ const GO_SCHEMA = {
   STATION_DEVICES: ["device_id", "station_id", "pairing_code_hash", "pairing_expires_at", "device_token_hash", "is_active", "paired_at", "last_seen_at", "revoked_at"],
   GUESTBOOK: ["entry_id", "idempotency_key", "invitation_id", "display_name", "message", "moderation_status", "created_at", "moderated_at", "moderated_by"],
   IMPORT_LOGS: ["batch_id", "source_name", "rows_seen", "rows_created", "rows_rejected", "rows_flagged", "created_at", "summary"],
-  AUDIT_LOG: ["audit_id", "actor", "action", "target_type", "target_id", "result", "metadata", "created_at"]
+  AUDIT_LOG: ["audit_id", "actor", "action", "target_type", "target_id", "result", "metadata", "created_at"],
+  DASHBOARD: ["metric", "value", "notes"]
 };
 
 const GO_DEFAULT_CONFIG = [
@@ -35,6 +36,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu("Guest Operations")
     .addItem("1. Setup / verify database tabs", "setupGuestOperations")
+    .addItem("Refresh dashboard", "refreshGuestDashboard")
     .addSeparator()
     .addItem("Validate import staging", "validateGuestImport")
     .addItem("Import valid guests", "importValidGuests")
@@ -76,6 +78,7 @@ function setupGuestOperations() {
       config.appendRow([row[0], row[1], row[2], nowIso_()]);
     }
   });
+  refreshGuestDashboard();
 
   let gatewaySecret = props.getProperty("GATEWAY_SHARED_SECRET");
   let createdSecret = false;
@@ -92,6 +95,35 @@ function setupGuestOperations() {
     ? "Database tabs are ready. Copy this gateway secret into Netlify as GUEST_GAS_GATEWAY_SECRET. It is shown only now:\n\n" + gatewaySecret + "\n\nDo not put it in frontend code or GitHub."
     : "Database tabs are ready. Existing secrets were preserved. If the gateway secret is unavailable, rotate it before deployment.";
   SpreadsheetApp.getUi().alert("Guest Operations setup", message, SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+
+function refreshGuestDashboard() {
+  const sheet = db_().getSheetByName("DASHBOARD");
+  const rows = [
+    ["Total invitation units", "=COUNTA(INVITATIONS!A2:A)", "One row can represent one person or one household."],
+    ["Active invitations", '=COUNTIF(INVITATIONS!O2:O, TRUE)', "Invitations currently enabled."],
+    ["People invited", "=SUM(INVITATIONS!G2:G)", "Total maximum guest allowance."],
+    ["Confirmed RSVPs", '=COUNTIF(INVITATIONS!I2:I, "CONFIRMED")', "Invitation units with confirmed attendance."],
+    ["Declined RSVPs", '=COUNTIF(INVITATIONS!I2:I, "DECLINED")', "Invitation units marked unable to attend."],
+    ["Expected attendees", "=SUM(INVITATIONS!K2:K)", "Total people currently confirmed."],
+    ["Checked-in invitations", '=COUNTIF(INVITATIONS!L2:L, ">0")', "Invitation units with a recorded check-in."],
+    ["Checked-in attendees", "=SUM(INVITATIONS!L2:L)", "Total people recorded at check-in."],
+    ["Souvenir quota", "=SUM(INVITATIONS!H2:H)", "Maximum souvenir allocation."],
+    ["Souvenirs claimed", "=SUM(INVITATIONS!M2:M)", "Recorded souvenir claims."],
+    ["Souvenirs remaining", "=MAX(0, SUM(INVITATIONS!H2:H)-SUM(INVITATIONS!M2:M))", "Remaining entitlement, not a physical inventory count."],
+    ["Guestbook pending", '=COUNTIF(GUESTBOOK!F2:F, "PENDING")', "Messages awaiting moderation."],
+    ["Guestbook approved", '=COUNTIF(GUESTBOOK!F2:F, "APPROVED")', "Messages allowed to display publicly."],
+    ["Guestbook hidden", '=COUNTIF(GUESTBOOK!F2:F, "HIDDEN")', "Messages hidden by an administrator."]
+  ];
+  sheet.clearContents();
+  sheet.getRange(1, 1, 1, 3).setValues([GO_SCHEMA.DASHBOARD]);
+  sheet.getRange(2, 1, rows.length, 3).setValues(rows);
+  sheet.setFrozenRows(1);
+  sheet.getRange(1, 1, 1, 3).setFontWeight("bold").setBackground("#3A2B1E").setFontColor("#FFFFFF");
+  sheet.getRange(2, 2, rows.length, 1).setNumberFormat("#,##0");
+  sheet.autoResizeColumns(1, 3);
+  SpreadsheetApp.getActive().toast("Dashboard refreshed.");
 }
 
 function validateGuestImport() {
