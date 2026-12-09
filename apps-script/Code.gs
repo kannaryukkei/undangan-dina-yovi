@@ -525,6 +525,7 @@ function checkIn_(body) {
       if (String(duplicateRequest.invitation_id) !== String(invitation.invitation_id) ||
           String(duplicateRequest.action) !== "CHECK_IN" ||
           Number(duplicateRequest.quantity) !== quantity) fail_("DUPLICATE_REQUEST", "This request identifier was already used with different data.");
+      updateInvitationCounters_(invitation.invitation_id);
       return transactionResult_(duplicateRequest, true);
     }
     assertEventWindow_("CHECKIN_START_ISO", "CHECKIN_END_ISO", "Check-in is not available right now.");
@@ -564,6 +565,7 @@ function claimSouvenir_(body) {
       if (String(duplicateRequest.invitation_id) !== String(invitation.invitation_id) ||
           String(duplicateRequest.action) !== "SOUVENIR" ||
           Number(duplicateRequest.quantity) !== quantity) fail_("DUPLICATE_REQUEST", "This request identifier was already used with different data.");
+      updateInvitationCounters_(invitation.invitation_id);
       return transactionResult_(duplicateRequest, true);
     }
     assertEventWindow_("SOUVENIR_START_ISO", "SOUVENIR_END_ISO", "Souvenir collection is not available right now.");
