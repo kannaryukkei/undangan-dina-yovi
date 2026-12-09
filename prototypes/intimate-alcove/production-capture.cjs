@@ -18,7 +18,7 @@ const path = require('node:path');
    await page.waitForTimeout(1200);
    const metrics=await page.evaluate(()=>{
     const canvas=document.getElementById('gl-canvas'),g=window.__ALCOVE_TEST__.group;
-    const rect=canvas.getBoundingClientRect(),p=window.__ALCOVE_TEST__.plaque.getWorldPosition(new THREE.Vector3()).project(window.__cameraForTest||new THREE.PerspectiveCamera());
+    const rect=canvas.getBoundingClientRect();
     return {canvas:!!canvas,width:canvas.width,height:canvas.height,alcoveVisible:g.visible,plaqueExists:!!window.__ALCOVE_TEST__.plaque,opacity:window.__ALCOVE_TEST__.plaque.material.opacity,bodyWidth:rect.width,bodyHeight:rect.height};
    });
    assert.ok(metrics.canvas&&metrics.width>0&&metrics.height>0,name+': WebGL canvas missing');
