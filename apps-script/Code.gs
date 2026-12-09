@@ -156,11 +156,11 @@ function validateGuestImport() {
     const ref = String(row[col.external_ref] || "").trim();
     const errors = [];
     const warnings = [];
+    if (!ref) errors.push("external_ref is required for safe re-import");
     if (!name) errors.push("recipient_name is required");
     if (!Number.isInteger(invited) || invited < 1) errors.push("invited_count must be an integer >= 1");
     if (!Number.isInteger(quota) || quota < 0) errors.push("souvenir_quota must be an integer >= 0");
     if (ref && (existingRefs.has(ref) || seen.has(ref))) errors.push("external_ref already exists");
-    if (!ref) warnings.push("external_ref is empty; future re-import matching will use manual review");
     if (ref) seen.add(ref);
     const status = errors.length ? "REJECTED" : "VALID";
     if (status === "VALID") valid++; else rejected++;
