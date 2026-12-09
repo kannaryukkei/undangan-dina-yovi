@@ -11,7 +11,7 @@ const GO_SCHEMA = {
   IMPORT_STAGING: ["recipient_name", "group_label", "invited_count", "souvenir_quota", "category", "external_ref", "validation_status", "validation_error"],
   INVITATIONS: ["invitation_id", "external_ref", "token_hash", "token_version", "recipient_name", "group_label", "invited_count", "souvenir_quota", "rsvp_status", "attendance_scope", "rsvp_count", "checked_in_count", "souvenir_claimed_count", "category", "is_active", "created_at", "updated_at"],
   TRANSACTIONS: ["transaction_id", "idempotency_key", "invitation_id", "action", "quantity", "station_id", "challenge_id", "result", "rejection_code", "created_at", "source"],
-  QR_CHALLENGES: ["challenge_id", "station_id", "issued_at", "expires_at", "nonce_hash", "status", "created_at"],
+  QR_CHALLENGES: ["challenge_id", "station_id", "issued_at", "expires_at", "nonce_hash", "manual_code_hash", "status", "created_at"],
   STATION_DEVICES: ["device_id", "station_id", "pairing_code_hash", "pairing_expires_at", "device_token_hash", "is_active", "paired_at", "last_seen_at", "revoked_at"],
   GUESTBOOK: ["entry_id", "idempotency_key", "invitation_id", "display_name", "message", "moderation_status", "created_at", "moderated_at", "moderated_by"],
   IMPORT_LOGS: ["batch_id", "source_name", "rows_seen", "rows_created", "rows_rejected", "rows_flagged", "created_at", "summary"],
@@ -597,6 +597,7 @@ function issueStationChallenge_(body) {
   const expires = issued + ttl * 1000;
   const id = uuid_();
   const nonce = randomToken_().slice(0, 24);
+  const manualCode = String((parseInt(randomToken_().slice(0, 8), 16) % 900000) + 100000);
   const unsigned = ["DZ1", station, id, String(issued), String(expires), nonce].join("|");
   const secret = PropertiesService.getScriptProperties().getProperty("STATION_HMAC_SECRET");
   if (!secret) fail_("CONFIG_NOT_READY", "Station signing is not configured.");
@@ -609,15 +610,28 @@ function issueStationChallenge_(body) {
     issued_at: new Date(issued).toISOString(),
     expires_at: new Date(expires).toISOString(),
     nonce_hash: sha256Hex_(nonce),
+    manual_code_hash: sha256Hex_(manualCode),
     status: "ACTIVE",
     created_at: nowIso_()
   });
   updateObject_("STATION_DEVICES", device._row, { last_seen_at: nowIso_() });
-  return { stationId: station, challengeId: id, payload: payload, expiresAt: new Date(expires).toISOString() };
+  return { stationId: station, challengeId: id, payload: payload, manualCode: manualCode, expiresAt: new Date(expires).toISOString() };
 }
 
 function validateStationChallenge_(payload, expectedStation) {
-  const parts = String(payload || "").split("|");
+  const raw = String(payload || "").trim();
+  if (/^\\d{6}$/.test(raw)) {
+    const manualHash = sha256Hex_(raw);
+    const matches = readObjects_("QR_CHALLENGES").filter(function (row) {
+      return String(row.station_id) === expectedStation &&
+        String(row.manual_code_hash || "") === manualHash &&
+        String(row.status) === "ACTIVE" &&
+        new Date(row.expires_at).getTime() >= Date.now();
+    });
+    if (!matches.length) fail_("INVALID_CHALLENGE", "The manual station code is invalid or expired.");
+    return { challengeId: matches[0].challenge_id, stationId: expectedStation };
+  }
+  const parts = raw.split("|");
   if (parts.length !== 7 || parts[0] !== "DZ1" || parts[1] !== expectedStation) fail_("WRONG_STATION", "Scan the QR at the correct station.");
   const unsigned = parts.slice(0, 6).join("|");
   const secret = PropertiesService.getScriptProperties().getProperty("STATION_HMAC_SECRET");
