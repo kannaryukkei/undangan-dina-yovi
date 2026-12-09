@@ -106,6 +106,7 @@
       });
       const data = await parseResponse(response);
       if (!data.payload) throw new Error("No station QR payload was returned.");
+      if (!window.QRCode) throw new Error("QR library gagal dimuat. Periksa koneksi internet perangkat display.");
       renderQr(data.payload);
       elements.expiry.textContent = "Kode berlaku sampai " + new Date(data.expiresAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       showDisplay();
