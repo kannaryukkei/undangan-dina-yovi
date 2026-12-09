@@ -1730,6 +1730,11 @@
   // =========================================================================
   const m2Group = new THREE.Group();
   scene.add(m2Group);
+  // The intimate botanical alcove occupies the final R2 transit bay. Its
+  // geometry is isolated in a reusable factory; the existing R2 camera spline
+  // already looks through this bay on the way to the finale.
+  const intimateAlcove = window.createIntimateAlcove(THREE, m2Group);
+  const intimateAlcovePlaque = intimateAlcove.userData.plaque;
 
   // Heavy Draped Velvet Entrance Archway Curtain
   // rev(r12): fog:false -- same entrance washout as the parting curtains
@@ -3283,7 +3288,7 @@
     if (appState !== 'PLAYING' && appState !== 'PAUSED') { canvas.style.cursor = 'default'; return; }
     setPointer(e.clientX, e.clientY);
     raycaster.setFromCamera(pointerNDC, camera);
-    const hits = raycaster.intersectObjects([btnMaps3D.mesh, btnCopy3D.mesh]);
+    const hits = raycaster.intersectObjects([btnMaps3D.mesh, btnCopy3D.mesh, intimateAlcovePlaque]);
     canvas.style.cursor = hits.length ? 'pointer' : 'default';
   });
   // =========================================================================
@@ -3697,6 +3702,10 @@
       }
       if (hitObj === btnCopy3D.mesh) {
         handleCopyRek(endCopyBtn);
+        return;
+      }
+      if (hitObj === intimateAlcovePlaque) {
+        showToast('Dina & Zulfan · 14 Agustus 2027');
         return;
       }
     }
@@ -4333,6 +4342,13 @@
     const doorsClosed = doorOpen < 0.02 && pose.z > 12.2;
     m1Group.visible = !doorsClosed && pose.z > -16.8;
     m2Group.visible = !doorsClosed;
+    // The alcove reveals during the existing Kasih-to-finale camera transit,
+    // then yields cleanly to the finale wall. Opacity is time-driven so
+    // scrubbing backwards/forwards restores the same reveal deterministically.
+    const alcoveOpacity = smoothstep(57.8, 59.0, simTime) * (1 - smoothstep(63.3, 64.4, simTime));
+    intimateAlcove.visible = alcoveOpacity > 0.01;
+    intimateAlcove.userData.setOpacity(alcoveOpacity);
+    intimateAlcove.userData.update(wc, prefersReducedMotion);
 
     scene.background.copy(temp.bg);
     scene.fog.color.copy(temp.fog);
