@@ -1,0 +1,51 @@
+name: Alcove visual proof
+
+on:
+  push:
+    branches:
+      - proof-intimate-alcove
+    paths:
+      - "prototypes/intimate-alcove/**"
+      - ".github/workflows/alcove-prototype.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout isolated prototype
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Serve prototype
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/alcove-http.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/prototypes/intimate-alcove/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/alcove-http.log
+          exit 1
+      - name: Capture real Three.js renders
+        run: node prototypes/intimate-alcove/capture.cjs
+      - name: Upload visual proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: intimate-alcove-rendered-screenshots
+          path: |
+            prototypes/intimate-alcove/screenshots/*.png
+            prototypes/intimate-alcove/screenshots/*.json
+          if-no-files-found: error
+          retention-days: 14
