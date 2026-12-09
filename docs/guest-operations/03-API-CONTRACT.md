@@ -37,9 +37,13 @@ Supported actions:
 
 No generic spreadsheet query, update, delete, import, admin-login, or configuration action is exposed through this endpoint.
 
+### POST /.netlify/functions/station-api?action=pair
+
+Pairs a venue display device using a short-lived, one-time pairing code created by an admin in the private spreadsheet. On success, the endpoint returns a random device bearer token once. The display stores that token locally; GAS stores only its hash in STATION_DEVICES.
+
 ### GET /.netlify/functions/station-api?station=CHECK_IN
 
-Returns a current signed challenge for the station display page. Allowed station values are CHECK_IN and SOUVENIR.
+Requires the paired display device bearer token in the Authorization header. Returns a current signed challenge for that device's assigned station only. Allowed station values are CHECK_IN and SOUVENIR. Anonymous requests must not receive a station challenge.
 
 The station display page refreshes the challenge before it expires. The QR payload is generated from the returned signed challenge.
 
@@ -60,6 +64,7 @@ Returns only fields needed by the guest interface:
         "invitedCount": 2,
         "souvenirQuota": 2,
         "rsvpStatus": "PENDING",
+        "attendanceScope": "NONE",
         "rsvpCount": null
       }
     }
@@ -71,17 +76,18 @@ Never return token hashes, raw internal IDs, spreadsheet row numbers, other gues
     {
       "action": "submitRsvp",
       "token": "<opaque-invitation-token>",
-      "status": "ATTENDING",
+      "attendanceScope": "BOTH",
       "attendingCount": 2,
       "idempotencyKey": "<client-generated-uuid>"
     }
 
 Rules:
 
-- status must be ATTENDING or DECLINED.
+- attendanceScope must be BOTH, RECEPTION_ONLY, or NONE.
 - attendingCount must be an integer between zero and invitedCount.
-- ATTENDING requires attendingCount greater than zero.
-- DECLINED requires attendingCount equal to zero.
+- BOTH and RECEPTION_ONLY require attendingCount greater than zero.
+- NONE requires attendingCount equal to zero.
+- The current fallback form's labels map as follows: “Hadir (Akad & Resepsi)” → BOTH; “Hadir (Resepsi)” → RECEPTION_ONLY; “Berhalangan Hadir” → NONE.
 - A valid invitation can update its RSVP until the configured cutoff.
 - Updates are audited.
 
@@ -141,6 +147,12 @@ Rules:
 - Plain text only; HTML is escaped before display.
 - Apply per-invitation rate limits.
 - New entries start as PENDING unless moderation is explicitly disabled.
+
+## Station device pairing
+
+The spreadsheet-bound admin menu creates a short-lived one-time pairing code for a selected station. The display page exchanges this code through the gateway. GAS validates and consumes it, creates a random device token, stores only its hash in STATION_DEVICES, and returns the raw token once. The browser stores the token only on the controlled venue display device. Admins can revoke the device.
+
+The station challenge GET operation requires this device token. This prevents a guest browser or arbitrary public caller from asking the API to mint a fresh venue QR remotely.
 
 ## Venue challenge payload
 
