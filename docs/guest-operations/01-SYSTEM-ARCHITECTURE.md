@@ -1,6 +1,20 @@
 # 01 — System Architecture
 
-## 1. Runtime topology
+## 1. Hosting constraint and migration path
+
+The currently published invitation URL is a GitHub Pages project site. GitHub Pages serves static files; it does not execute Netlify Functions or the Netlify redirects declared in `netlify.toml`. Therefore, the guest operations system cannot be enabled by merging this branch into a GitHub Pages-only deployment.
+
+The safe rollout is:
+
+1. Connect the repository to a new Netlify site and deploy this feature branch as a preview.
+2. Configure `GAS_WEB_APP_URL` and `GUEST_GAS_GATEWAY_SECRET` only in Netlify environment variables.
+3. Test the personalized `/i/{token}` route, station routes, and all functions on the Netlify preview hostname.
+4. Set CONFIG.SITE_URL to the final Netlify URL (or approved custom domain), then generate invitation links.
+5. Keep the existing GitHub Pages URL available during validation. Do not switch a custom domain or replace the live URL until the Netlify prototype has passed acceptance checks.
+
+The `<base href="/">` added to the page assumes a root-hosted deployment. It is correct for a Netlify site root/custom domain, but is not compatible with the current GitHub Pages project subpath (`/undangan-dina-yovi/`). Do not try to run this branch unchanged at the GitHub Pages URL.
+
+## 2. Runtime topology
 
     Guest mobile browser
       |
