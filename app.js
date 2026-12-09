@@ -4546,7 +4546,7 @@
     window.__ALCOVE_TEST__ = {
       group: intimateAlcove,
       plaque: intimateAlcovePlaque,
-      setTime(t) { simTime = t; renderFrame(performance.now(), 1 / 60); }
+      setTime(t) { appState = 'PLAYING'; simTime = t; renderFrame(performance.now(), 1 / 60); }
     };
   }
 
