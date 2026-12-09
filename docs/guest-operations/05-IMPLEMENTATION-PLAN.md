@@ -35,7 +35,11 @@ Deliverables:
 
 - /i/{token} route fallback.
 - Token resolution through the gateway.
-- Recipient name personalization in the existing invitation.
+- Recipient name personalization through the existing `#env-guest-name` hook.
+- Rewire the existing `#fb-rsvp-form` rather than creating a duplicate fallback form.
+- Preserve its current attendance options and map them to BOTH, RECEPTION_ONLY, or NONE.
+- Replace localStorage-only guestbook persistence and unsafe message interpolation with backend persistence and safe text rendering.
+- Add an entry point to the same guestbook flow in the normal WebGL experience.
 - RSVP and attending-count flow.
 - Clear invalid/revoked/disabled link states.
 
@@ -46,7 +50,8 @@ Exit condition: multiple sample tokens render different invitee names while all 
 Deliverables:
 
 - CHECK_IN and SOUVENIR station display pages.
-- Signed, rotating station challenges.
+- Admin one-time pairing and revocable station-device tokens.
+- Signed, rotating station challenges; only paired displays can fetch them.
 - Mobile camera scanner module.
 - Manual-code fallback.
 - Scanner start/stop lifecycle and permission/error states.
@@ -71,6 +76,7 @@ Exit condition: duplicate check-in is rejected and souvenir claims cannot exceed
 Deliverables:
 
 - Guestbook submission tied to invitation identity.
+- Migrate the existing fallback guestbook UI; do not duplicate it.
 - Plain-text validation and length/rate limits.
 - Pending/approved/hidden moderation.
 - Admin review and export.
