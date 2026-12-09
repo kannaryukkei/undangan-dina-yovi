@@ -539,8 +539,8 @@ function checkIn_(body) {
     if (String(getConfig_("REQUIRE_RSVP_FOR_CHECKIN")).toUpperCase() === "TRUE" && String(current.rsvp_status) !== "CONFIRMED") {
       fail_("RSVP_REQUIRED", "Please complete your RSVP before checking in.");
     }
-    const accepted = readObjects_("TRANSACTIONS").filter(function (t) {
-      return String(t.invitation_id) === String(current.invitation_id) && String(t.action) === "CHECK_IN" && String(t.result) === "ACCEPTED";
+    const accepted = readObjectsBy_("TRANSACTIONS", "invitation_id", current.invitation_id).filter(function (t) {
+      return String(t.action) === "CHECK_IN" && String(t.result) === "ACCEPTED";
     });
     if (accepted.length) fail_("ALREADY_CHECKED_IN", "This invitation has already checked in.");
     const tx = appendTransaction_(current, "CHECK_IN", quantity, "CHECK_IN", currentChallenge.challengeId, requestKey);
@@ -570,12 +570,13 @@ function claimSouvenir_(body) {
     const currentChallenge = validateStationChallenge_(body.challenge, "SOUVENIR");
     const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
     if (!current || !truthy_(current.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
-    const checkIns = readObjects_("TRANSACTIONS").filter(function (t) {
-      return String(t.invitation_id) === String(current.invitation_id) && String(t.action) === "CHECK_IN" && String(t.result) === "ACCEPTED";
+    const invitationTransactions = readObjectsBy_("TRANSACTIONS", "invitation_id", current.invitation_id);
+    const checkIns = invitationTransactions.filter(function (t) {
+      return String(t.action) === "CHECK_IN" && String(t.result) === "ACCEPTED";
     });
     if (!checkIns.length) fail_("CHECKIN_REQUIRED", "Check in before collecting your souvenir.");
-    const claimed = readObjects_("TRANSACTIONS").filter(function (t) {
-      return String(t.invitation_id) === String(current.invitation_id) && String(t.action) === "SOUVENIR" && String(t.result) === "ACCEPTED";
+    const claimed = invitationTransactions.filter(function (t) {
+      return String(t.action) === "SOUVENIR" && String(t.result) === "ACCEPTED";
     }).reduce(function (sum, t) { return sum + Number(t.quantity || 0); }, 0);
     const quota = Number(current.souvenir_quota || 0);
     if (claimed + quantity > quota) fail_("SOUVENIR_QUOTA_EXCEEDED", "The requested quantity exceeds the remaining souvenir allowance.");
@@ -604,8 +605,8 @@ function submitGuestbook_(body) {
     }
     const maxPerHour = Math.max(1, Number(getConfig_("GUESTBOOK_MAX_PER_HOUR") || 3));
     const oneHourAgo = Date.now() - 60 * 60 * 1000;
-    const recent = readObjects_("GUESTBOOK").filter(function (entry) {
-      return String(entry.invitation_id) === String(invitation.invitation_id) && new Date(entry.created_at).getTime() > oneHourAgo;
+    const recent = readObjectsBy_("GUESTBOOK", "invitation_id", invitation.invitation_id).filter(function (entry) {
+      return new Date(entry.created_at).getTime() > oneHourAgo;
     });
     if (recent.length >= maxPerHour) fail_("RATE_LIMITED", "Too many messages were submitted. Please try again later.");
     const entryId = uuid_();
@@ -759,8 +760,8 @@ function transactionResult_(tx, duplicate) {
 }
 
 function updateInvitationCounters_(invitationId) {
-  const transactions = readObjects_("TRANSACTIONS").filter(function (t) {
-    return String(t.invitation_id) === String(invitationId) && String(t.result) === "ACCEPTED";
+  const transactions = readObjectsBy_("TRANSACTIONS", "invitation_id", invitationId).filter(function (t) {
+    return String(t.result) === "ACCEPTED";
   });
   const checkin = transactions.filter(function (t) { return String(t.action) === "CHECK_IN"; })
     .reduce(function (sum, t) { return sum + Number(t.quantity || 0); }, 0);
@@ -836,6 +837,27 @@ function readObjectsFromSheet_(sheet) {
   });
 }
 
+function readObjectsBy_(sheetName, field, value) {
+  const sheet = db_().getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const lastCol = sheet.getLastColumn();
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  const col = headers.indexOf(field);
+  if (col < 0) throw new Error("Field " + field + " does not exist in " + sheetName + ".");
+  const matches = sheet.getRange(2, col + 1, sheet.getLastRow() - 1, 1)
+    .createTextFinder(String(value))
+    .matchEntireCell(true)
+    .matchCase(true)
+    .findAll();
+  return matches.map(function (match) {
+    const rowNumber = match.getRow();
+    const values = sheet.getRange(rowNumber, 1, 1, lastCol).getValues()[0];
+    const record = { _row: rowNumber };
+    headers.forEach(function (header, index) { record[header] = values[index]; });
+    return record;
+  });
+}
+
 function findObject_(sheetName, field, value) {
   const sheet = db_().getSheetByName(sheetName);
   if (!sheet || sheet.getLastRow() < 2) return null;
@@ -867,11 +889,14 @@ function appendObject_(sheetName, object) {
 
 function updateObject_(sheetName, rowNumber, updates) {
   const sheet = db_().getSheetByName(sheetName);
-  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
+  const lastCol = sheet.getLastColumn();
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  const row = sheet.getRange(rowNumber, 1, 1, lastCol).getValues()[0];
   Object.keys(updates).forEach(function (key) {
     const col = headers.indexOf(key);
-    if (col >= 0) sheet.getRange(rowNumber, col + 1).setValue(updates[key]);
+    if (col >= 0) row[col] = updates[key];
   });
+  sheet.getRange(rowNumber, 1, 1, lastCol).setValues([row]);
 }
 
 function headerMap_(headers) {
