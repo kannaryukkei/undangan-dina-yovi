@@ -39,6 +39,7 @@ function onOpen() {
     .addItem("Validate import staging", "validateGuestImport")
     .addItem("Import valid guests", "importValidGuests")
     .addItem("Generate missing invitation links", "generateMissingInvitationLinks")
+    .addItem("Reissue one invitation link", "reissueInvitationLink")
     .addSeparator()
     .addItem("Create station pairing code", "createStationPairingCode")
     .addItem("Revoke station device", "revokeStationDevice")
@@ -101,6 +102,9 @@ function validateGuestImport() {
     return;
   }
   const headers = values[0].map(String);
+  const requiredHeaders = ["recipient_name", "invited_count", "souvenir_quota", "group_label", "category", "external_ref", "validation_status", "validation_error"];
+  const missingHeaders = requiredHeaders.filter(function (header) { return headers.indexOf(header) < 0; });
+  if (missingHeaders.length) throw new Error("IMPORT_STAGING is missing columns: " + missingHeaders.join(", "));
   const col = headerMap_(headers);
   const existingRefs = new Set(readObjects_("INVITATIONS").map(function (r) { return String(r.external_ref || "").trim(); }).filter(Boolean));
   const seen = new Set();
@@ -145,8 +149,10 @@ function importValidGuests() {
   const ss = db_();
   const staging = readObjects_("IMPORT_STAGING");
   const invitationsSheet = ss.getSheetByName("INVITATIONS");
+  const headers = invitationsSheet.getRange(1, 1, 1, invitationsSheet.getLastColumn()).getValues()[0].map(String);
   const now = nowIso_();
-  let created = 0, rejected = 0, flagged = 0;
+  const newRecords = [];
+  let rejected = 0, flagged = 0;
 
   staging.forEach(function (r) {
     if (!r.recipient_name && !r.invited_count) return;
@@ -157,7 +163,7 @@ function importValidGuests() {
     }
     const invited = Number(r.invited_count);
     const quota = r.souvenir_quota === "" || r.souvenir_quota === null ? invited : Number(r.souvenir_quota);
-    appendObject_("INVITATIONS", {
+    const record = {
       invitation_id: uuid_(),
       external_ref: String(r.external_ref || "").trim(),
       token_hash: "",
@@ -175,21 +181,27 @@ function importValidGuests() {
       is_active: true,
       created_at: now,
       updated_at: now
-    });
-    created++;
+    };
+    newRecords.push(headers.map(function (header) {
+      return Object.prototype.hasOwnProperty.call(record, header) ? record[header] : "";
+    }));
   });
+
+  if (newRecords.length) {
+    invitationsSheet.getRange(invitationsSheet.getLastRow() + 1, 1, newRecords.length, headers.length).setValues(newRecords);
+  }
 
   appendObject_("IMPORT_LOGS", {
     batch_id: uuid_(),
     source_name: "IMPORT_STAGING",
     rows_seen: staging.length,
-    rows_created: created,
+    rows_created: newRecords.length,
     rows_rejected: rejected,
     rows_flagged: flagged,
     created_at: now,
     summary: "Imported from IMPORT_STAGING."
   });
-  SpreadsheetApp.getActive().toast("Imported " + created + " invitations. Rejected: " + rejected + ".");
+  SpreadsheetApp.getActive().toast("Imported " + newRecords.length + " invitations. Rejected: " + rejected + ".");
 }
 
 function generateMissingInvitationLinks() {
@@ -227,6 +239,38 @@ function generateMissingInvitationLinks() {
   const csv = csvRows.map(function (row) { return row.map(csvCell_).join(","); }).join("\r\n");
   const file = DriveApp.createFile("dina-zulfan-invitation-links-" + Date.now() + ".csv", csv, MimeType.CSV);
   SpreadsheetApp.getUi().alert("Invitation links generated", "A one-time CSV export was created in your Google Drive:\n\n" + file.getUrl() + "\n\nRaw links are not stored in the database. Keep this export private.", SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function reissueInvitationLink() {
+  const ui = SpreadsheetApp.getUi();
+  const prompt = ui.prompt("Reissue invitation link", "Enter the invitation_id from INVITATIONS. The previous link will stop working.", ui.ButtonSet.OK_CANCEL);
+  if (prompt.getSelectedButton() !== ui.Button.OK) return;
+  const invitationId = String(prompt.getResponseText() || "").trim();
+  const invitation = findObject_("INVITATIONS", "invitation_id", invitationId);
+  if (!invitation || !truthy_(invitation.is_active)) {
+    ui.alert("Active invitation not found.");
+    return;
+  }
+
+  const siteUrl = String(getConfig_("SITE_URL") || "").trim().replace(/\\/+$/, "");
+  if (!/^https:\\/\\//i.test(siteUrl) || siteUrl.indexOf("your-site") >= 0) {
+    throw new Error("Set CONFIG.SITE_URL to the deployed HTTPS website URL before generating links.");
+  }
+
+  const token = randomToken_() + randomToken_();
+  const newVersion = Number(invitation.token_version || 0) + 1;
+  updateObject_("INVITATIONS", invitation._row, {
+    token_hash: sha256Hex_(token),
+    token_version: newVersion,
+    updated_at: nowIso_()
+  });
+  appendAudit_("ADMIN", "REISSUE_INVITATION_LINK", "INVITATION", invitationId, "SUCCESS", { tokenVersion: newVersion });
+
+  const url = siteUrl + "/i/" + encodeURIComponent(token);
+  const csv = [["recipient_name", "invitation_url", "token_version"], [invitation.recipient_name, url, newVersion]]
+    .map(function (row) { return row.map(csvCell_).join(","); }).join("\\r\\n");
+  const file = DriveApp.createFile("dina-zulfan-reissued-link-" + Date.now() + ".csv", csv, MimeType.CSV);
+  ui.alert("Invitation link reissued", "The previous URL is now invalid. A private CSV containing the new link was created:\\n\\n" + file.getUrl(), ui.ButtonSet.OK);
 }
 
 function createStationPairingCode() {
@@ -467,7 +511,7 @@ function submitGuestbook_(body) {
   const invitation = findInvitationByToken_(body.token);
   if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
   const message = String(body.message || "").trim();
-  const displayName = String(body.displayName || invitation.recipient_name || "").trim();
+  const displayName = String(invitation.recipient_name || "").trim();
   const requestKey = String(body.idempotencyKey || "");
   if (message.length < 10 || message.length > 500) fail_("INVALID_INPUT", "The message must contain 10 to 500 characters.");
   if (!displayName || displayName.length > 100) fail_("INVALID_INPUT", "Enter a valid display name.");
