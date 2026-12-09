@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import guestApi from "../netlify/functions/guest-api.mjs";
 import stationApi from "../netlify/functions/station-api.mjs";
+import { postGasJson } from "../netlify/functions/_shared/gas-client.mjs";
 
 const originalFetch = globalThis.fetch;
 const originalGasUrl = process.env.GAS_WEB_APP_URL;
@@ -23,6 +24,49 @@ function jsonRequest(url, method, payload, headers = {}) {
     body: payload === undefined ? undefined : JSON.stringify(payload)
   });
 }
+
+test("Apps Script ContentService 302 is followed with GET, not a replayed POST", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, method: options.method, redirect: options.redirect });
+    if (calls.length === 1) {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: "https://script.googleusercontent.com/macros/echo?key=one-time" }
+      });
+    }
+    return new Response(JSON.stringify({ ok: true, code: "OK", data: { persisted: true } }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  const result = await postGasJson("https://script.google.com/macros/s/test/exec", { action: "checkIn" });
+  assert.deepEqual(result, { ok: true, code: "OK", data: { persisted: true } });
+  assert.deepEqual(calls.map((call) => call.method), ["POST", "GET"]);
+  assert.equal(calls[0].redirect, "manual");
+  assert.equal(calls[1].url, "https://script.googleusercontent.com/macros/echo?key=one-time");
+});
+
+test("ContentService one-time URL 404 is retried without replaying the original POST", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, method: options.method });
+    if (calls.length === 1) {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: "https://script.googleusercontent.com/macros/echo?key=one-time" }
+      });
+    }
+    if (calls.length === 2) return new Response("not ready", { status: 404 });
+    return new Response(JSON.stringify({ ok: true, code: "OK", data: { idempotent: true } }), { status: 200 });
+  };
+
+  const result = await postGasJson("https://script.google.com/macros/s/test/exec", { action: "submitRsvp" });
+  assert.equal(result.data.idempotent, true);
+  assert.deepEqual(calls.map((call) => call.method), ["POST", "GET", "GET"]);
+  assert.equal(calls[1].url, calls[2].url);
+});
 
 test("guest gateway rejects non-POST requests", async () => {
   const response = await guestApi(new Request("https://example.test/api/guest", { method: "GET" }));
@@ -74,7 +118,7 @@ test("guest gateway injects the server secret and forwards only allowed operatio
   assert.equal(response.status, 200);
   assert.equal(captured.url, process.env.GAS_WEB_APP_URL);
   assert.equal(captured.options.method, "POST");
-  assert.equal(captured.options.redirect, "follow");
+  assert.equal(captured.options.redirect, "manual");
   assert.equal(captured.body.gatewaySecret, "server-only-secret");
   assert.equal(captured.body.token, "opaque-token");
   assert.equal((await response.json()).data.invitation.recipientName, "Ahmad");
