@@ -260,7 +260,7 @@
                 <option value="Berhalangan Hadir">Maaf, Berhalangan Hadir</option>
               </select>
               <textarea class="rsvp-textarea" id="rsvp-wish" placeholder="Tulis doa &amp; ucapan untuk Dina &amp; Zulfan..." required></textarea>
-              <p class="rsvp-note">Ucapan tersimpan lokal di perangkat ini; gunakan tombol Kirim WA untuk mengirim langsung ke Dina &amp; Zulfan.</p>
+              <p class="rsvp-note">Ucapan akan dikirim ke buku tamu digital; gunakan tombol Kirim WA untuk mengirim langsung ke Dina &amp; Zulfan.</p>
               <div style="display:flex; gap:8px; margin-top:2px;">
                 <button type="submit" class="btn-editorial btn-sm" style="flex:1; padding:9px 12px;">Kirim Ucapan</button>
                 <button type="button" class="btn-editorial ghost btn-sm" id="btn-wa-rsvp" style="padding:9px 12px;">Kirim WA</button>
@@ -346,13 +346,17 @@
           <video id="guest-scanner-video" class="guest-scanner-video" playsinline muted></video>
         </div>
         <canvas id="guest-scanner-canvas" hidden></canvas>
+        <div id="guest-scanner-quantity-control" class="guest-count-control" hidden>
+          <label id="guest-scanner-quantity-label" for="guest-scanner-quantity">Jumlah orang</label>
+          <select id="guest-scanner-quantity"></select>
+        </div>
         <div class="guest-scanner-actions">
           <button type="button" id="guest-scanner-start">Mulai Kamera</button>
           <button type="button" id="guest-scanner-stop" class="secondary">Matikan Kamera</button>
         </div>
         <p id="guest-scanner-status" class="guest-scanner-status" role="status"></p>
         <div class="guest-scanner-manual">
-          <input id="guest-scanner-manual-input" type="text" autocomplete="off" placeholder="Kode QR manual" aria-label="Kode QR manual" />
+          <input id="guest-scanner-manual-input" type="text" autocomplete="off" placeholder="Masukkan 6 digit kode manual" aria-label="Kode manual 6 digit" />
           <button type="button" id="guest-scanner-manual-submit">Kirim</button>
         </div>
       </section>
