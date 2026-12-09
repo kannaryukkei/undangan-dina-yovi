@@ -253,6 +253,7 @@ test("Apps Script project files and guest integration modules exist", async () =
   assert.equal(manifest.timeZone, "Asia/Jakarta");
   assert.match(code, /function setupGuestOperations\(/);
   assert.match(code, /function checkIn_\(/);
+  assert.match(code, /external_ref is required for safe re-import/);
   assert.match(code, /function claimSouvenir_\(/);
   assert.match(code, /function pairStationDevice_\(/);
   assert.match(runtime, /getUserMedia/);
