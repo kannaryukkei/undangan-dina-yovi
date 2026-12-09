@@ -1,3 +1,5 @@
+import { postGasJson } from "./_shared/gas-client.mjs";
+
 const ALLOWED_ACTIONS = new Set([
   "resolveInvitation",
   "submitRsvp",
@@ -35,20 +37,7 @@ export default async (request) => {
 
   const forwarded = { ...body, gatewaySecret };
   try {
-    // Node fetch follows the Content Service redirect to script.googleusercontent.com.
-    const upstream = await fetch(gasUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(forwarded),
-      redirect: "follow"
-    });
-    const text = await upstream.text();
-    let result;
-    try {
-      result = JSON.parse(text);
-    } catch {
-      return json({ ok: false, code: "UPSTREAM_INVALID_RESPONSE", message: "Guest service returned an invalid response.", data: null }, 502);
-    }
+    const result = await postGasJson(gasUrl, forwarded);
     return json(result, result.ok ? 200 : 400);
   } catch {
     return json({ ok: false, code: "UPSTREAM_UNAVAILABLE", message: "Guest service is temporarily unavailable.", data: null }, 502);
