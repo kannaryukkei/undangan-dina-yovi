@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211914">
+<title>Invitation Alcove — 3D Proof</title>
+<style>
+  :root { color-scheme:dark; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#211914; }
+  body { font-family:Georgia,serif; }
+  #stage { position:fixed; inset:0; }
+  canvas { display:block; width:100%; height:100%; }
+  .caption {
+    position:fixed; left:18px; bottom:15px; z-index:2;
+    color:rgba(244,231,210,.56); font:10px/1.4 system-ui,sans-serif;
+    letter-spacing:.18em; text-transform:uppercase; pointer-events:none;
+  }
+  #error {
+    display:none; position:fixed; inset:0; place-items:center; padding:24px;
+    color:#f5e9d7; background:#211914; text-align:center;
+    font:14px/1.6 system-ui,sans-serif;
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="caption">Dina &amp; Zulfan · Invitation Alcove · 3D study</div>
+<div id="error">WebGL tidak tersedia pada browser ini. Coba buka di browser desktop yang mendukung WebGL.</div>
+<script src="../../three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const host = document.getElementById('stage');
+  const fail = () => { document.getElementById('error').style.display = 'grid'; };
+  if (!window.THREE || !THREE.WebGLRenderer) { fail(); return; }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x211914);
+  scene.fog = new THREE.Fog(0x211914, 14, 27);
+
+  const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false, powerPreference:'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  host.appendChild(renderer.domElement);
+
+  const camera = new THREE.PerspectiveCamera(37, window.innerWidth / window.innerHeight, 0.1, 80);
+  camera.position.set(0, 3.05, 11.9);
+  camera.lookAt(0, 2.55, -1.25);
+
+  const hemi = new THREE.HemisphereLight(0xffe9cc, 0x21150f, 1.45);
+  scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffdfb3, 2.4);
+  key.position.set(-3.8, 8.5, 5.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -7; key.shadow.camera.right = 7;
+  key.shadow.camera.top = 8; key.shadow.camera.bottom = -5;
+  key.shadow.bias = -0.0004;
+  scene.add(key);
+  const fill = new THREE.PointLight(0xffc987, 20, 13, 2);
+  fill.position.set(0, 4.2, 1.6);
+  scene.add(fill);
+  const rim = new THREE.DirectionalLight(0x71805c, 0.72);
+  rim.position.set(5, 4, -4);
+  scene.add(rim);
+
+  function canvasTexture(draw, size) {
+    const s = size || 512;
+    const c = document.createElement('canvas'); c.width = s; c.height = s;
+    const ctx = c.getContext('2d'); draw(ctx, s);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    return t;
+  }
+  const weave = canvasTexture((ctx,s) => {
+    ctx.fillStyle = '#eee3d0'; ctx.fillRect(0,0,s,s);
+    for (let y=0; y<s; y+=4) {
+      ctx.strokeStyle = y%8===0 ? 'rgba(115,91,67,.07)' : 'rgba(255,255,255,.13)';
+      ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(0,y+.5); ctx.lineTo(s,y+.5); ctx.stroke();
+    }
+    for (let x=0; x<s; x+=4) {
+      ctx.strokeStyle = x%8===0 ? 'rgba(115,91,67,.055)' : 'rgba(255,255,255,.1)';
+      ctx.beginPath(); ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,s); ctx.stroke();
+    }
+  });
+  const velvetMap = canvasTexture((ctx,s) => {
+    ctx.fillStyle='#4a2e24'; ctx.fillRect(0,0,s,s);
+    for(let y=0;y<s;y+=3){
+      ctx.fillStyle=y%6===0?'rgba(15,7,5,.12)':'rgba(255,222,180,.035)';
+      ctx.fillRect(0,y,s,1);
+    }
+  });
+  const oliveMap = canvasTexture((ctx,s) => {
+    ctx.fillStyle='#62664a'; ctx.fillRect(0,0,s,s);
+    for(let y=0;y<s;y+=4){ctx.fillStyle='rgba(242,225,180,.045)';ctx.fillRect(0,y,s,1);}
+  });
+
+  function mat(color, roughness, opts) {
+    return new THREE.MeshStandardMaterial(Object.assign({ color, roughness:roughness===undefined?.78:roughness }, opts||{}));
+  }
+  const espresso = new THREE.MeshStandardMaterial({ color:0x4b2e24, map:velvetMap, roughness:.72, side:THREE.DoubleSide });
+  const olive = new THREE.MeshStandardMaterial({ color:0x66694d, map:oliveMap, roughness:.83, side:THREE.DoubleSide });
+  const ivory = new THREE.MeshStandardMaterial({ color:0xf0e5d3, map:weave, roughness:.91, side:THREE.DoubleSide });
+  const laceMat = new THREE.MeshStandardMaterial({ color:0xf6ead7, roughness:.92, transparent:true, opacity:.94, side:THREE.DoubleSide, alphaTest:.04 });
+  const darkWall = mat(0x2b1e18,.94);
+  const floorMat = mat(0x8a7560,.88);
+  const gold = mat(0xb49a6d,.5,{metalness:.24});
+  const green = mat(0x566849,.88);
+  const greenLight = mat(0x788266,.86);
+  const whitePetal = mat(0xf6f0e5,.62);
+  const creamPetal = mat(0xe7dcc9,.72);
+  const plum = mat(0x552433,.56);
+  const flowerCenter = mat(0xd2b16e,.55);
+  const stoneMat = mat(0xb8a994,.92);
+
+  function box(w,h,d,material,x,y,z, cast) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+    m.position.set(x,y,z); m.castShadow=!!cast; m.receiveShadow=true; scene.add(m); return m;
+  }
+  // A restrained, shallow room shell: the installation—not architecture—does the storytelling.
+  box(12,7.4,.34,darkWall,0,3.5,-3.35,false);
+  box(.32,7.4,6.8,darkWall,-5.9,3.5,-.1,false);
+  box(.32,7.4,6.8,darkWall,5.9,3.5,-.1,false);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(15,12), floorMat);
+  floor.rotation.x=-Math.PI/2; floor.position.set(0,-.035,-.2); floor.receiveShadow=true; scene.add(floor);
+  // Very quiet stone joints; no marble gloss or palace architecture.
+  const floorLineMat = new THREE.LineBasicMaterial({ color:0x5f4d3e, transparent:true, opacity:.2 });
+  for(let z=-4;z<5;z+=1.7){
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-6,.008,z),new THREE.Vector3(6,.008,z)]),floorLineMat);
+    scene.add(line);
+  }
+
+  // Parametric cloth creates real folds in 3D; no reference image is used as a backdrop.
+  function clothMesh(fn, material, segU, segV, cast) {
+    const positions=[], uvs=[], indices=[];
+    for(let j=0;j<=segV;j++){
+      const v=j/segV;
+      for(let i=0;i<=segU;i++){
+        const u=i/segU, p=fn(u,v);
+        positions.push(p.x,p.y,p.z); uvs.push(u*2,v*2);
+      }
+    }
+    for(let j=0;j<segV;j++) for(let i=0;i<segU;i++){
+      const a=j*(segU+1)+i, b=a+1, c=a+segU+1, d=c+1;
+      indices.push(a,c,b,b,c,d);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    g.setIndex(indices); g.computeVertexNormals();
+    const m=new THREE.Mesh(g,material); m.castShadow=!!cast; m.receiveShadow=true; scene.add(m); return m;
+  }
+  function makeSideCurtain(side, material, width, height, xStart, zBase) {
+    const tieX = side * (Math.abs(xStart) + width*.43);
+    return clothMesh((u,v)=>{
+      const pinch=Math.exp(-Math.pow((v-.49)/.115,2))*.54;
+      const raw=xStart + u*width;
+      const x=raw*(1-pinch)+(tieX+(u-.5)*width*.18)*pinch
+        + Math.sin(u*Math.PI*18+v*1.7)*(.035+.055*pinch);
+      const y=.10+v*height;
+      const z=zBase+.12*Math.cos(u*Math.PI*18)+.055*Math.sin(v*5+u*10)+.1*pinch*Math.cos(u*22);
+      return new THREE.Vector3(x,y,z);
+    },material,56,48,true);
+  }
+  makeSideCurtain(-1,olive,1.7,5.45,-4.45,-1.95);
+  makeSideCurtain(1,olive,1.7,5.45,2.75,-1.95);
+  makeSideCurtain(-1,espresso,2.05,5.3,-4.05,-1.72);
+  makeSideCurtain(1,espresso,2.05,5.3,2.0,-1.72);
+
+  // Layered, soft overhead swags—slightly irregular rather than a rigid arch.
+  function swag(material, x0, x1, yTop, sag, z, phase) {
+    clothMesh((u,v)=>{
+      const x=x0+(x1-x0)*u;
+      const base=yTop-sag*Math.sin(Math.PI*u)+.07*Math.sin(u*Math.PI*5+phase);
+      const folds=.06*Math.cos(u*Math.PI*20+phase);
+      const y=base-v*(.38+.12*Math.sin(Math.PI*u));
+      const zz=z-.14*Math.cos(u*Math.PI*18+phase)+v*.38+.035*Math.sin(u*26+v*4);
+      return new THREE.Vector3(x+folds,y,zz);
+    },material,72,15,true);
+  }
+  swag(olive,-2.55,2.55,5.95,.58,-1.8,.2);
+  swag(espresso,-2.8,2.8,5.82,.87,-1.36,1.1);
+  swag(espresso,-2.15,2.15,5.72,.53,-1.1,2.2);
+
+  // Soft central ivory textile backdrop, with gentle vertical gathers.
+  clothMesh((u,v)=>{
+    const x=-1.76+u*3.52 + Math.sin(u*Math.PI*18)*.045;
+    const y=.36+v*5.17;
+    const z=-2.18+.10*Math.cos(u*Math.PI*18)+.025*Math.sin(v*5+u*9);
+    return new THREE.Vector3(x,y,z);
+  },ivory,60,42,true);
+
+  // Lace texture: a transparent embroidered pattern, applied only at the edges.
+  const laceTexture=canvasTexture((ctx,s)=>{
+    ctx.clearRect(0,0,s,s);
+    ctx.strokeStyle='rgba(255,245,226,.95)'; ctx.fillStyle='rgba(255,245,226,.25)';
+    ctx.lineWidth=3;
+    for(let y=12;y<s;y+=42) for(let x=12;x<s;x+=42){
+      ctx.beginPath(); ctx.arc(x,y,12,0,Math.PI*2); ctx.stroke();
+      for(let k=0;k<6;k++){
+        const a=k*Math.PI/3;
+        ctx.beginPath(); ctx.ellipse(x+Math.cos(a)*13,y+Math.sin(a)*13,8,4,a,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+    }
+    for(let x=0;x<s;x+=14){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+5,s);ctx.strokeStyle='rgba(255,245,226,.14)';ctx.lineWidth=1;ctx.stroke();}
+  },512);
+  const laceEdgeMaterial=new THREE.MeshStandardMaterial({ color:0xfff0dc, map:laceTexture, transparent:true, opacity:.75, alphaTest:.06, side:THREE.DoubleSide, depthWrite:false, roughness:1 });
+  const laceLeft=new THREE.Mesh(new THREE.PlaneGeometry(.58,4.45),laceEdgeMaterial);
+  laceLeft.position.set(-1.72,2.72,-1.96); scene.add(laceLeft);
+  const laceRight=laceLeft.clone(); laceRight.position.x=1.72; scene.add(laceRight);
+
+  // The invitation textile is scalloped at the hem; its copy is a separate, restrained card layer.
+  function scallopedShape(w, top, bottom, scallops) {
+    const s=new THREE.Shape(); s.moveTo(-w/2,top); s.lineTo(w/2,top); s.lineTo(w/2,bottom+.12);
+    const step=w/scallops;
+    for(let i=scallops;i>0;i--){
+      const x1=-w/2+i*step, xm=x1-step/2, x2=x1-step;
+      s.quadraticCurveTo(xm,bottom-.17,x2,bottom+.12);
+    }
+    s.lineTo(-w/2,top); return s;
+  }
+  const plaqueShape=scallopedShape(2.45,4.72,1.36,12);
+  const plaqueGeo=new THREE.ShapeGeometry(plaqueShape,8);
+  const plaqueMat=new THREE.MeshStandardMaterial({ color:0xf2e7d4, map:weave, roughness:.9, side:THREE.DoubleSide });
+  const plaque=new THREE.Mesh(plaqueGeo,plaqueMat);
+  plaque.position.set(0,0,-1.77); plaque.castShadow=true; plaque.receiveShadow=true; scene.add(plaque);
+
+  // Fine embroidered scallop edge and tiny floral lace motifs around the textile plaque.
+  const laceThread=mat(0xf5ead8,.94);
+  for(let i=0;i<=24;i++){
+    const x=-1.21+i*(2.42/24);
+    const y=1.38+.12*Math.sin(Math.PI*i/24*12);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.047,.009,5,12),laceThread);
+    ring.position.set(x,y,-1.735); scene.add(ring);
+  }
+  for(let side=-1;side<=1;side+=2){
+    for(let j=0;j<11;j++){
+      const y=1.65+j*.275;
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.034,.008,5,10),laceThread);
+      ring.position.set(side*1.19,y,-1.735); ring.rotation.y=Math.PI/2; scene.add(ring);
+    }
+  }
+
+  // Type is a canvas texture, not AI-baked copy in a generated environment image.
+  const signTexture=canvasTexture((ctx,s)=>{
+    ctx.fillStyle='#eee3d0';ctx.fillRect(0,0,s,s);
+    for(let y=0;y<s;y+=5){ctx.strokeStyle='rgba(115,91,67,.055)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(s,y);ctx.stroke();}
+    ctx.textAlign='center';ctx.fillStyle='#887257';
+    ctx.font='22px Georgia,serif';ctx.letterSpacing='4px';ctx.fillText('THE WEDDING OF',s/2,118);
+    ctx.fillStyle='#614436';ctx.font='italic 68px Georgia,serif';ctx.fillText('Dina & Zulfan',s/2,222);
+    ctx.strokeStyle='rgba(150,123,86,.65)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(130,265);ctx.lineTo(s-130,265);ctx.stroke();
+    ctx.fillStyle='#7a654d';ctx.font='25px Georgia,serif';ctx.fillText('D  ·  Z',s/2,320);
+  },512);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.27,1.72),new THREE.MeshStandardMaterial({ map:signTexture, roughness:1, side:THREE.DoubleSide }));
+  sign.position.set(0,3.05,-1.705); scene.add(sign);
+
+  // A handful of low, irregular leaves and blossoms; the focal textile stays readable.
+  const sphereGeo=new THREE.SphereGeometry(1,14,10);
+  function leaf(parent,x,y,z,scale,rotation,material){
+    const m=new THREE.Mesh(sphereGeo,material||green);
+    m.position.set(x,y,z);m.scale.set(scale*.48,scale,scale*.16);m.rotation.z=rotation;
+    m.castShadow=true; parent.add(m); return m;
+  }
+  function tube(parent,points,radius,material){
+    const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
+    const m=new THREE.Mesh(new THREE.TubeGeometry(curve,20,radius,6,false),material);
+    m.castShadow=true; parent.add(m); return m;
+  }
+  function daisy(parent,x,y,z,size,petalMat){
+    const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);
+    for(let i=0;i<7;i++){
+      const a=i*Math.PI*2/7;
+      const p=new THREE.Mesh(sphereGeo,petalMat||whitePetal);
+      p.position.set(Math.cos(a)*size*.42,Math.sin(a)*size*.42,0);
+      p.scale.set(size*.34,size*.19,size*.12);p.rotation.z=a;
+      p.castShadow=true;g.add(p);
+    }
+    const c=new THREE.Mesh(new THREE.SphereGeometry(size*.14,10,8),flowerCenter);
+    c.position.z=.035;g.add(c); return g;
+  }
+  function calla(parent,x,y,z,size,rotation){
+    const shape=new THREE.Shape();
+    shape.moveTo(0,-.33*size);
+    shape.bezierCurveTo(-.28*size,-.16*size,-.24*size,.22*size,0,.39*size);
+    shape.bezierCurveTo(.26*size,.2*size,.28*size,-.15*size,0,-.33*size);
+    const geo=new THREE.ShapeGeometry(shape,16);
+    const petal=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x582536,roughness:.62,side:THREE.DoubleSide}));
+    petal.position.set(x,y,z);petal.rotation.z=rotation;petal.scale.set(.86,1.15,.75);parent.add(petal);
+    const spadix=new THREE.Mesh(new THREE.CylinderGeometry(.018*size,.026*size,.25*size,8),flowerCenter);
+    spadix.position.set(x+.025*size,y+.025*size,z+.035);spadix.rotation.z=rotation;parent.add(spadix);
+  }
+  function botanicalCluster(side, fuller) {
+    const g=new THREE.Group();scene.add(g);
+    const sx=side<0?-1:1;
+    g.position.set(sx*(fuller?1.95:2.0),0,-.55);
+    // Organic stem paths fan upward and outward from a compact base.
+    const stems=[
+      [[0,.08,0],[sx*.12,.55,.02],[sx*.28,1.05,-.02],[sx*.38,1.5,-.04]],
+      [[sx*.08,.08,.02],[sx*.36,.42,.02],[sx*.56,.88,-.01],[sx*.64,1.22,-.03]],
+      [[-sx*.05,.08,.01],[-sx*.26,.45,.02],[-sx*.42,.82,0],[-sx*.58,1.12,-.02]],
+      [[sx*.02,.08,.03],[sx*.04,.58,.04],[sx*.02,1.12,.02],[sx*.05,1.62,0]]
+    ];
+    stems.forEach((pts,i)=>tube(g,pts,.012,green));
+    for(let i=0;i<15;i++){
+      const t=i/14;
+      const px=sx*(Math.sin(i*2.4)*(.18+t*.30));
+      const py=.16+t*1.28;
+      leaf(g,px,py,.02+Math.cos(i*1.7)*.07,.24+(i%3)*.07,(i%2?1:-1)*(0.55+(i%4)*.22),i%4===0?greenLight:green);
+    }
+    daisy(g,sx*.30,1.45,-.02,.24,whitePetal);
+    daisy(g,sx*.58,1.05,-.06,.20,creamPetal);
+    daisy(g,-sx*.42,.94,-.03,.21,whitePetal);
+    daisy(g,sx*.04,1.76,-.08,.19,whitePetal);
+    calla(g,-sx*.10,1.26,-.02,.7,sx*.18);
+    if(fuller) calla(g,sx*.72,.76,-.05,.58,-sx*.2);
+    // Pale grounded forms make the flowers feel arranged, not floating.
+    const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.34,1),stoneMat);
+    stone.position.set(-sx*.24,.22,-.08);stone.scale.set(1.45,.58,.78);stone.rotation.y=.6;stone.castShadow=true;g.add(stone);
+    return g;
+  }
+  botanicalCluster(-1,true);
+  botanicalCluster(1,false);
+
+  // Small warm practicals are low at the edges, never competing with the sign.
+  function candle(x,z) {
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.32,18),mat(0xbda98e,.7));
+    base.position.set(x,.16,z);base.castShadow=true;scene.add(base);
+    const flame=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshBasicMaterial({color:0xffd28b}));
+    flame.scale.set(.62,1.8,.62);flame.position.set(x,.38,z);scene.add(flame);
+    const light=new THREE.PointLight(0xffbd73,5,3,2);light.position.set(x,.46,z);scene.add(light);
+  }
+  candle(-2.5,-.2); candle(2.55,-.25);
+
+  // Subtle plinth shadow behind the installation; no stage or altar.
+  const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(5.6,.52),new THREE.MeshBasicMaterial({color:0x17100d,transparent:true,opacity:.22}));
+  shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.set(0,.006,-1.45);scene.add(shadowPlane);
+
+  function resize(){
+    const w=window.innerWidth,h=window.innerHeight;
+    camera.aspect=w/h;
+    camera.fov=w/h<.62?39:36;
+    camera.position.set(0,3.05,11.9);
+    camera.lookAt(0,2.55,-1.25);
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+    renderer.setSize(w,h);
+  }
+  window.addEventListener('resize',resize);
+  resize();
+
+  const clock=new THREE.Clock();
+  function frame(){
+    const t=clock.getElapsedTime();
+    fill.intensity=19.5+Math.sin(t*.65)*.55;
+    renderer.render(scene,camera);
+    requestAnimationFrame(frame);
+  }
+  frame();
+  window.__ALCOVE_READY__=true;
+})();
+</script>
+</body>
+</html>
