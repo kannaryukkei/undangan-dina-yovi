@@ -19,6 +19,7 @@
     canvas: null,
     context: null,
     scanInFlight: false,
+    lastScanAt: 0,
     pendingKeys: new Map()
   };
 
@@ -140,9 +141,12 @@
       const status = byId(statusId);
       if (status) {
         status.value = scopeToStatus(state.invitation.attendanceScope) || status.value;
-        status.addEventListener("change", () => {
-          control.select.disabled = statusToScope(status.value) === "NONE";
-        });
+        if (status.dataset.guestCountHandler !== "1") {
+          status.addEventListener("change", () => {
+            control.select.disabled = statusToScope(status.value) === "NONE";
+          });
+          status.dataset.guestCountHandler = "1";
+        }
         control.select.disabled = statusToScope(status.value) === "NONE";
       }
     });
@@ -259,23 +263,25 @@
       state.busy = true;
       const submitButton = form.querySelector('button[type="submit"]');
       if (submitButton) submitButton.disabled = true;
-      const submissionFingerprint = fingerprint([values.scope, values.attendingCount, values.message]);
+      const rsvpFingerprint = fingerprint([values.scope, values.attendingCount]);
+      const wishFingerprint = fingerprint([values.message]);
+      let rsvpKey = "";
+      let wishKey = "";
       try {
-        const rsvpKey = getIdempotencyKey("RSVP", fingerprint([values.scope, values.attendingCount]));
+        rsvpKey = getIdempotencyKey("RSVP", rsvpFingerprint);
         await api("submitRsvp", {
           attendanceScope: values.scope,
           attendingCount: values.attendingCount,
           idempotencyKey: rsvpKey
         });
-        clearIdempotencyKey("RSVP", fingerprint([values.scope, values.attendingCount]));
-
-        const wishKey = getIdempotencyKey("GUESTBOOK", fingerprint([values.message]));
+        wishKey = getIdempotencyKey("GUESTBOOK", wishFingerprint);
         await api("submitGuestbook", {
           displayName: state.invitation.recipientName,
           message: values.message,
           idempotencyKey: wishKey
         });
-        clearIdempotencyKey("GUESTBOOK", fingerprint([values.message]));
+        clearIdempotencyKey("RSVP", rsvpFingerprint);
+        clearIdempotencyKey("GUESTBOOK", wishFingerprint);
 
         const wish = byId(form.id === "fb-rsvp-form" ? "fb-rsvp-wish" : "rsvp-wish");
         if (wish) wish.value = "";
@@ -321,6 +327,8 @@
   async function openScanner(mode) {
     state.scanMode = mode;
     if (modal) modal.hidden = false;
+    const title = byId("guest-scanner-title");
+    if (title) title.textContent = mode === "CHECK_IN" ? "Scan Check-in" : "Scan Souvenir";
     setScannerStatus(mode === "CHECK_IN" ? "Arahkan kamera ke QR Check-in di lokasi acara." : "Arahkan kamera ke QR Souvenir di lokasi acara.", false);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setScannerStatus("Browser tidak mendukung akses kamera. Gunakan kode manual di bawah.", true);
@@ -352,8 +360,17 @@
       state.raf = requestAnimationFrame(scanFrame);
       return;
     }
-    const width = video.videoWidth;
-    const height = video.videoHeight;
+    const now = Date.now();
+    if (now - state.lastScanAt < 110) {
+      state.raf = requestAnimationFrame(scanFrame);
+      return;
+    }
+    state.lastScanAt = now;
+    const sourceWidth = video.videoWidth;
+    const sourceHeight = video.videoHeight;
+    const scale = sourceWidth > 720 ? 720 / sourceWidth : 1;
+    const width = Math.max(1, Math.round(sourceWidth * scale));
+    const height = Math.max(1, Math.round(sourceHeight * scale));
     if (width && height) {
       canvas.width = width;
       canvas.height = height;
@@ -417,6 +434,14 @@
 
   if (byId("guest-open-checkin")) byId("guest-open-checkin").addEventListener("click", () => openScanner("CHECK_IN"));
   if (byId("guest-open-souvenir")) byId("guest-open-souvenir").addEventListener("click", () => openScanner("SOUVENIR"));
+  if (byId("guest-scanner-start")) byId("guest-scanner-start").addEventListener("click", () => {
+    if (state.scanMode) openScanner(state.scanMode);
+    else setScannerStatus("Pilih Check-in atau Souvenir terlebih dahulu.", true);
+  });
+  if (byId("guest-scanner-stop")) byId("guest-scanner-stop").addEventListener("click", () => {
+    stopCamera();
+    setScannerStatus("Kamera dimatikan.", false);
+  });
   if (byId("guest-scanner-close")) byId("guest-scanner-close").addEventListener("click", closeScanner);
   if (modal) modal.addEventListener("click", (event) => { if (event.target === modal) closeScanner(); });
   if (manualButton) manualButton.addEventListener("click", () => {
