@@ -38,6 +38,7 @@ const scenes=[
 {title:'THE INVITATION',caption:'Nama dan tanggal menjadi pusat dari keseluruhan komposisi.',p:[0,3.0,4.7],look:[0,3.05,-2.0],fov:34}
 ];
 let active=0,drag=null,manualUntil=0,detailOpen=false,autoAt=performance.now()+6500;
+let currentAim=new THREE.Vector3(0,2.55,-1.25);
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const title=document.getElementById('alcove-title'),caption=document.getElementById('alcove-caption'),dots=document.getElementById('alcove-dots');
 scenes.forEach((s,i)=>{const d=document.createElement('i');if(!i)d.className='active';dots.appendChild(d)});
@@ -46,11 +47,11 @@ document.getElementById('alcove-prev').addEventListener('click',()=>select(activ
 document.getElementById('alcove-next').addEventListener('click',()=>select(active+1));
 document.getElementById('alcove-close').addEventListener('click',()=>{detailOpen=false;document.getElementById('alcove-detail').hidden=true});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.pointerType==='touch'){drag={x:e.clientX,y:e.clientY,dx:0,dy:0};renderer.domElement.setPointerCapture?.(e.pointerId);manualUntil=performance.now()+12000}});
-renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;drag.dx+=(e.clientX-drag.x);drag.dy+=(e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY});
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.pointerType==='touch'){drag={x:e.clientX,y:e.clientY,dx:0,dy:0,moved:0};renderer.domElement.setPointerCapture?.(e.pointerId);manualUntil=performance.now()+12000}});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;drag.dx+=(e.clientX-drag.x);drag.dy+=(e.clientY-drag.y);drag.moved+=Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY});
 renderer.domElement.addEventListener('pointerup',e=>{
  if(!drag)return;
- const moved=Math.abs(drag.dx)+Math.abs(drag.dy);
+ const moved=drag.moved;
  if(moved<12){const r=renderer.domElement.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);if(ray.intersectObject(sign).length){detailOpen=true;document.getElementById('alcove-detail').hidden=false}}
  drag=null;
 });
@@ -67,7 +68,7 @@ function frame(now){
  camera.position.lerp(target,1-Math.pow(.001,dt));
  const currentLook=new THREE.Vector3();camera.getWorldDirection(currentLook);
  const aim=look.clone().add(new THREE.Vector3(yaw*1.1,pitch*.7,0));
- camera.lookAt(aim);
+ currentAim.lerp(aim,1-Math.pow(.001,dt));camera.lookAt(currentAim);
  camera.fov+=(s.fov-camera.fov)*Math.min(1,dt*2.2);camera.updateProjectionMatrix();
  requestAnimationFrame(frame);
 }
