@@ -34,6 +34,7 @@ Supported actions:
 | checkIn | Record check-in quantity using a valid venue challenge | Yes |
 | claimSouvenir | Record souvenir quantity using a valid venue challenge | Yes |
 | submitGuestbook | Submit a guestbook message | Yes |
+| getApprovedGuestbook | Read the latest approved guestbook entries | Yes |
 
 No generic spreadsheet query, update, delete, import, admin-login, or configuration action is exposed through this endpoint.
 
@@ -129,6 +130,15 @@ Rules:
 - Current claimed quantity plus requested quantity must not exceed souvenirQuota.
 - Repeated claims are allowed only while quota remains.
 - Duplicate idempotency keys return the original outcome.
+
+### getApprovedGuestbook
+
+    {
+      "action": "getApprovedGuestbook",
+      "token": "<opaque-invitation-token>"
+    }
+
+Returns up to ten approved public messages. Each entry contains displayName, message, and createdAt. Only approved entries are returned.
 
 ### submitGuestbook
 
