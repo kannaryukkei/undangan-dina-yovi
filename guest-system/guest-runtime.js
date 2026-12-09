@@ -434,7 +434,7 @@
         if (Number(state.invitation.checkedInCount || 0) <= 0) throw new Error("Lakukan check-in terlebih dahulu.");
         if (Number(state.invitation.souvenirRemaining || 0) <= 0) throw new Error("Jatah souvenir undangan ini sudah habis.");
         await api("claimSouvenir", {
-          challenge: payload,
+          challenge: rawPayload,
           quantity: 1,
           idempotencyKey: idem
         });
