@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <base href="/" />
   <title>The Wedding of Dina &amp; Zulfan — 14 Agustus 2027 · Surabaya</title>
   <meta name="description" content="Undangan Pernikahan Fitria Surya Madina Nasution (Dina) &amp; Muhammad Zulfan Farisy (Zulfan) · Sabtu, 14 Agustus 2027 · OLA SPACE, The GreenLake ClubHouse, Surabaya." />
   <meta property="og:type" content="website" />
@@ -20,6 +21,7 @@
        The noscript link below carries the same URL. -->
   <noscript><link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="/guest-system/guest-system.css" />
 </head>
 <body>
 <div class="sr-only" aria-label="Ringkasan lengkap undangan pernikahan Dina dan Zulfan">
@@ -194,6 +196,16 @@
             Konfirmasi Kehadiran
             <span class="end-rsvp-chev" aria-hidden="true">›</span>
           </button>
+          <section id="guest-operations-panel" class="guest-operations-panel" aria-label="Check-in dan pengambilan souvenir">
+            <p class="guest-operations-kicker">Guest Access</p>
+            <h3 class="guest-operations-title">Akses Kehadiran &amp; Tanda Kasih</h3>
+            <p class="guest-operations-copy">Gunakan kamera dari undangan ini untuk memindai QR di lokasi acara. Pastikan Anda berada di area check-in atau meja souvenir yang sesuai.</p>
+            <div class="guest-operations-actions">
+              <button type="button" id="guest-open-checkin">Scan Check-in</button>
+              <button type="button" id="guest-open-souvenir">Ambil Souvenir</button>
+            </div>
+            <p id="guest-ops-status" class="guest-operations-state" role="status"></p>
+          </section>
           <button type="button" class="end-details-toggle" id="btn-details" aria-expanded="true" aria-controls="end-detail">
             Lihat Detail Acara
             <svg class="end-details-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5 L12 15.5 L18 9.5" /></svg>
@@ -323,10 +335,34 @@
       </div>
     </section>
 
+    <div id="guest-scanner-modal" class="guest-scanner-modal" hidden>
+      <section class="guest-scanner-dialog" role="dialog" aria-modal="true" aria-labelledby="guest-scanner-title">
+        <div class="guest-scanner-head">
+          <h2 id="guest-scanner-title" class="guest-scanner-title">Pindai QR Lokasi</h2>
+          <button type="button" id="guest-scanner-close" class="guest-scanner-close" aria-label="Tutup scanner">×</button>
+        </div>
+        <p class="guest-scanner-copy">Izinkan akses kamera, lalu arahkan ke QR yang ditampilkan di lokasi acara.</p>
+        <div class="guest-scanner-video-wrap">
+          <video id="guest-scanner-video" class="guest-scanner-video" playsinline muted></video>
+        </div>
+        <canvas id="guest-scanner-canvas" hidden></canvas>
+        <div class="guest-scanner-actions">
+          <button type="button" id="guest-scanner-start">Mulai Kamera</button>
+          <button type="button" id="guest-scanner-stop" class="secondary">Matikan Kamera</button>
+        </div>
+        <p id="guest-scanner-status" class="guest-scanner-status" role="status"></p>
+        <div class="guest-scanner-manual">
+          <input id="guest-scanner-manual-input" type="text" autocomplete="off" placeholder="Kode QR manual" aria-label="Kode QR manual" />
+          <button type="button" id="guest-scanner-manual-submit">Kirim</button>
+        </div>
+      </section>
+    </div>
     <div id="state-toast"></div>
   </div>
 
   <script defer src="./three.min.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script defer src="/guest-system/guest-runtime.js"></script>
 </body>
 </html>
