@@ -147,7 +147,7 @@ A station challenge contains:
 - random nonce;
 - HMAC signature.
 
-The signing secret stays in Apps Script Script Properties. The QR payload is not a guest identity; it is a short-lived proof that the browser scanned a valid station challenge.
+The signing secret stays in Apps Script Script Properties. The QR payload is not a guest identity; it is a short-lived proof that the browser scanned a valid station challenge. The station display also shows a six-digit manual fallback code with the same expiry; only its hash is stored server-side.
 
 A static printed station QR can be used only as a documented fallback. It is easier to operate but can be photographed and shared, so it cannot offer the same replay resistance. The paired display device token is stored only on the controlled display device and is revocable; never place it in the guest invitation frontend or public source code.
 
