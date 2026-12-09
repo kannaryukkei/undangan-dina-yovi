@@ -114,7 +114,10 @@ If venue displays or internet fail, a static printed station QR can be used as a
 
 ### Transactions
 
-- Use client-generated idempotency keys.
+- Use client-generated idempotency keys that survive retries even when the venue QR rotates.
+- Resolve a repeated key before checking current challenge expiry, so a response-lost retry can retrieve an accepted result.
+- Reject a key reused with a conflicting action, invitation, or quantity.
+- Reconcile invitation counters from that invitation's accepted transaction rows after a repeated request.
 - Reject duplicate check-ins per invitation unit.
 - Cap souvenir claims at the stored quota.
 - Use LockService around only the critical validation/write section.
