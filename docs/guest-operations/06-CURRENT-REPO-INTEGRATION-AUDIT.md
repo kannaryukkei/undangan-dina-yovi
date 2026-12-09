@@ -31,7 +31,16 @@ This is the integration point for the recipient name. The guest-system module sh
 
 ## Existing RSVP and guestbook implementation
 
-The current static fallback section contains:
+The normal WebGL end-sheet already contains the primary form:
+
+- #rsvp-form
+- #rsvp-name
+- #rsvp-status
+- #rsvp-wish
+- #wishes-list
+- #wishes-pager
+
+It also has a separate fallback copy inside #webgl-fallback:
 
 - #fb-rsvp-form
 - #fb-rsvp-name
@@ -39,13 +48,13 @@ The current static fallback section contains:
 - #fb-rsvp-wish
 - #fb-wishes-list
 
-Its attendance options are:
+Both forms use the same attendance options:
 
 - Hadir (Akad & Resepsi)
 - Hadir (Resepsi)
 - Berhalangan Hadir
 
-The form is inside #webgl-fallback. app.js only reveals that section through activateStaticFallback(), when the WebGL experience cannot run. Therefore, the guestbook currently is not a general entry point in the normal Three.js path.
+The primary form is inside the normal end-sheet and is reachable through the existing “Konfirmasi Kehadiran” CTA. The fallback copy is inside #webgl-fallback and is revealed only when WebGL cannot run. Both are wired to localStorage today.
 
 ## Current persistence limitations
 
@@ -54,19 +63,18 @@ The current app.js implementation:
 - reads guestbook entries from localStorage key dina_zulfan_wishes_v1;
 - writes new entries back to that same browser's localStorage;
 - derives a local owner ID from localStorage;
-- renders up to ten entries from the local device.
+- renders the primary end-sheet list with escaped HTML;
+- renders the fallback list with direct innerHTML interpolation of guest-provided name, status, and message.
 
-This is not a shared guestbook. Different guests use different browser storage, so their entries are not visible to one another or to the event admin.
-
-The current renderer interpolates guest-supplied name, status, and message values into innerHTML. When messages become centrally shared, rendering must use textContent or another safe escaping strategy. Do not carry this pattern into the new backend integration.
+This is not a shared guestbook. Different guests use different browser storage, so their entries are not visible to one another or to the event admin. The fallback's unsafe interpolation must not be reused. Both renderers must be replaced with safe rendering from the shared backend.
 
 ## Integration requirements derived from this audit
 
 1. Preserve all existing invitation content, scene sequencing, camera keyframes, and interactions.
 2. Use #env-guest-name for the personal recipient name.
-3. Rewire the existing fallback form to the shared API; do not create a second fallback form.
+3. Rewire the existing primary #rsvp-form and fallback #fb-rsvp-form to the shared API.
 4. Preserve the current attendance choices and map them to BOTH, RECEPTION_ONLY, and NONE.
-5. Add an equivalent Guestbook entry point to the normal Three.js experience. It should reuse the same backend operation and data model as the fallback form.
+5. Add the embedded QR scanner and check-in/souvenir actions to the normal end-sheet; keep all operations linked to the same invitation identity.
 6. Replace localStorage as the source of truth for RSVP and guestbook records. Local storage may be used only for non-sensitive UI state or retry continuity.
 7. Render guest-submitted text safely; never interpolate it directly into innerHTML.
 8. Keep all guest-system modules separate from the Three.js scene engine. The guest integration must not require rewriting the existing tour state machine.
