@@ -32,7 +32,7 @@
       v
     Netlify Function -> GAS -> signed QR challenge
 
-The existing Three.js invitation remains the main guest interface. The guest system is a separate module loaded by the page and uses the invitation token from the URL.
+The existing Three.js invitation remains the main guest interface. The guest system is a separate module loaded by the page and uses the invitation token from the URL. The current main branch already has `#env-guest-name` for recipient personalization. It also has `#fb-rsvp-form` and `#fb-wishes-list` inside `#webgl-fallback`; `app.js` currently persists those entries in localStorage. Preserve this interface and its attendance labels, but replace local-only persistence with the shared API. The normal WebGL experience needs an entry point to the same guestbook flow; do not create a second independent guestbook implementation.
 
 ## 2. Components and responsibilities
 
@@ -135,7 +135,7 @@ There are two logical station actions:
 - CHECK_IN
 - SOUVENIR
 
-Preferred mode: each station has a display device that shows a QR challenge refreshed on a short interval. The guest scans that challenge from the scanner embedded in their personal invitation.
+Preferred mode: each station has a paired display device that shows a QR challenge refreshed on a short interval. Pairing is performed by an admin from the private spreadsheet; the display device receives a revocable device token once. Only a paired device can request fresh challenges. The guest scans the visible challenge from the scanner embedded in their personal invitation. The guest-facing API cannot issue or retrieve station challenges.
 
 A station challenge contains:
 
@@ -149,7 +149,7 @@ A station challenge contains:
 
 The signing secret stays in Apps Script Script Properties. The QR payload is not a guest identity; it is a short-lived proof that the browser scanned a valid station challenge.
 
-A static printed station QR can be used only as a documented fallback. It is easier to operate but can be photographed and shared, so it cannot offer the same replay resistance.
+A static printed station QR can be used only as a documented fallback. It is easier to operate but can be photographed and shared, so it cannot offer the same replay resistance. The paired display device token is stored only on the controlled display device and is revocable; never place it in the guest invitation frontend or public source code.
 
 ## 7. Browser camera requirements
 
