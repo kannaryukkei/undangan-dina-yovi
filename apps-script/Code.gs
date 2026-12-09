@@ -10,7 +10,7 @@ const GO_SCHEMA = {
   CONFIG: ["key", "value", "description", "updated_at"],
   IMPORT_STAGING: ["recipient_name", "group_label", "invited_count", "souvenir_quota", "category", "external_ref", "validation_status", "validation_error"],
   INVITATIONS: ["invitation_id", "external_ref", "token_hash", "token_version", "recipient_name", "group_label", "invited_count", "souvenir_quota", "rsvp_status", "attendance_scope", "rsvp_count", "checked_in_count", "souvenir_claimed_count", "category", "is_active", "created_at", "updated_at"],
-  TRANSACTIONS: ["transaction_id", "idempotency_key", "invitation_id", "action", "quantity", "station_id", "challenge_id", "result", "rejection_code", "created_at", "source"],
+  TRANSACTIONS: ["transaction_id", "idempotency_key", "invitation_id", "action", "quantity", "station_id", "challenge_id", "details_json", "result", "rejection_code", "created_at", "source"],
   QR_CHALLENGES: ["challenge_id", "station_id", "issued_at", "expires_at", "nonce_hash", "manual_code_hash", "status", "created_at"],
   STATION_DEVICES: ["device_id", "station_id", "pairing_code_hash", "pairing_expires_at", "device_token_hash", "is_active", "paired_at", "last_seen_at", "revoked_at"],
   GUESTBOOK: ["entry_id", "idempotency_key", "invitation_id", "display_name", "message", "moderation_status", "created_at", "moderated_at", "moderated_by"],
@@ -449,8 +449,24 @@ function submitRsvp_(body) {
   return withScriptLock_(function () {
     const duplicateRequest = findTransactionByIdempotency_(requestKey);
     if (duplicateRequest) {
-      if (String(duplicateRequest.invitation_id) !== String(invitation.invitation_id) || String(duplicateRequest.action) !== "RSVP") {
-        fail_("DUPLICATE_REQUEST", "This request identifier was already used.");
+      if (String(duplicateRequest.invitation_id) !== String(invitation.invitation_id) ||
+          String(duplicateRequest.action) !== "RSVP" ||
+          Number(duplicateRequest.quantity) !== attending) {
+        fail_("DUPLICATE_REQUEST", "This request identifier was already used with different data.");
+      }
+      let savedDetails = {};
+      try { savedDetails = JSON.parse(String(duplicateRequest.details_json || "{}")); } catch (_) {}
+      if (String(savedDetails.attendanceScope || "") !== scope) {
+        fail_("DUPLICATE_REQUEST", "This request identifier was already used with different data.");
+      }
+      const existing = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
+      if (existing && truthy_(existing.is_active)) {
+        updateObject_("INVITATIONS", existing._row, {
+          rsvp_status: scope === "NONE" ? "DECLINED" : "CONFIRMED",
+          attendance_scope: scope,
+          rsvp_count: attending,
+          updated_at: nowIso_()
+        });
       }
       return transactionResult_(duplicateRequest, true);
     }
@@ -463,7 +479,7 @@ function submitRsvp_(body) {
       fail_("RSVP_CONFLICT", "The RSVP quantity cannot be lower than the number already checked in. Please contact the event team.");
     }
 
-    const tx = appendTransaction_(current, "RSVP", attending, "RSVP", "", requestKey);
+    const tx = appendTransaction_(current, "RSVP", attending, "RSVP", "", requestKey, { attendanceScope: scope });
     updateObject_("INVITATIONS", current._row, {
       rsvp_status: scope === "NONE" ? "DECLINED" : "CONFIRMED",
       attendance_scope: scope,
@@ -495,7 +511,9 @@ function checkIn_(body) {
     const currentChallenge = validateStationChallenge_(body.challenge, "CHECK_IN");
     const duplicateRequest = findTransactionByIdempotency_(requestKey);
     if (duplicateRequest) {
-      if (duplicateRequest.invitation_id !== invitation.invitation_id || duplicateRequest.action !== "CHECK_IN") fail_("DUPLICATE_REQUEST", "This request identifier was already used.");
+      if (String(duplicateRequest.invitation_id) !== String(invitation.invitation_id) ||
+          String(duplicateRequest.action) !== "CHECK_IN" ||
+          Number(duplicateRequest.quantity) !== quantity) fail_("DUPLICATE_REQUEST", "This request identifier was already used with different data.");
       return transactionResult_(duplicateRequest, true);
     }
     const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
@@ -533,7 +551,9 @@ function claimSouvenir_(body) {
     const currentChallenge = validateStationChallenge_(body.challenge, "SOUVENIR");
     const duplicateRequest = findTransactionByIdempotency_(requestKey);
     if (duplicateRequest) {
-      if (duplicateRequest.invitation_id !== invitation.invitation_id || duplicateRequest.action !== "SOUVENIR") fail_("DUPLICATE_REQUEST", "This request identifier was already used.");
+      if (String(duplicateRequest.invitation_id) !== String(invitation.invitation_id) ||
+          String(duplicateRequest.action) !== "SOUVENIR" ||
+          Number(duplicateRequest.quantity) !== quantity) fail_("DUPLICATE_REQUEST", "This request identifier was already used with different data.");
       return transactionResult_(duplicateRequest, true);
     }
     const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
@@ -696,7 +716,7 @@ function validateStationChallenge_(payload, expectedStation) {
   return { challengeId: parts[2], stationId: expectedStation };
 }
 
-function appendTransaction_(invitation, action, quantity, station, challengeId, requestKey) {
+function appendTransaction_(invitation, action, quantity, station, challengeId, requestKey, details) {
   const record = {
     transaction_id: uuid_(),
     idempotency_key: requestKey,
@@ -705,6 +725,7 @@ function appendTransaction_(invitation, action, quantity, station, challengeId, 
     quantity: quantity,
     station_id: station,
     challenge_id: challengeId,
+    details_json: JSON.stringify(details || {}),
     result: "ACCEPTED",
     rejection_code: "",
     created_at: nowIso_(),
