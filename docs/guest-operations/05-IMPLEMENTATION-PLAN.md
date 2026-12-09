@@ -36,10 +36,10 @@ Deliverables:
 - /i/{token} route fallback.
 - Token resolution through the gateway.
 - Recipient name personalization through the existing `#env-guest-name` hook.
-- Rewire the existing `#fb-rsvp-form` rather than creating a duplicate fallback form.
-- Preserve its current attendance options and map them to BOTH, RECEPTION_ONLY, or NONE.
-- Replace localStorage-only guestbook persistence and unsafe message interpolation with backend persistence and safe text rendering.
-- Add an entry point to the same guestbook flow in the normal WebGL experience.
+- Rewire both existing forms: `#rsvp-form` in the normal WebGL end-sheet and `#fb-rsvp-form` in the static fallback.
+- Preserve their current attendance options and map them to BOTH, RECEPTION_ONLY, or NONE.
+- Replace localStorage-only persistence with backend persistence and safe text rendering for both paths.
+- Add the QR scanner and check-in/souvenir actions to the normal end-sheet.
 - RSVP and attending-count flow.
 - Clear invalid/revoked/disabled link states.
 
