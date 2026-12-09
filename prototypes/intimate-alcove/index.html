@@ -160,7 +160,7 @@
     const m=new THREE.Mesh(g,material); m.castShadow=!!cast; m.receiveShadow=true; scene.add(m); return m;
   }
   function makeSideCurtain(side, material, width, height, xStart, zBase) {
-    const tieX = side * (Math.abs(xStart) + width*.43);
+    const tieX = side < 0 ? xStart + width*.72 : xStart + width*.28;
     return clothMesh((u,v)=>{
       const pinch=Math.exp(-Math.pow((v-.49)/.115,2))*.54;
       const raw=xStart + u*width;
@@ -171,10 +171,10 @@
       return new THREE.Vector3(x,y,z);
     },material,56,48,true);
   }
-  makeSideCurtain(-1,olive,1.7,5.45,-4.45,-1.95);
-  makeSideCurtain(1,olive,1.7,5.45,2.75,-1.95);
-  makeSideCurtain(-1,espresso,2.05,5.3,-4.05,-1.72);
-  makeSideCurtain(1,espresso,2.05,5.3,2.0,-1.72);
+  makeSideCurtain(-1,olive,1.3,5.45,-3.3,-1.95);
+  makeSideCurtain(1,olive,1.3,5.45,2.0,-1.95);
+  makeSideCurtain(-1,espresso,1.55,5.3,-3.05,-1.72);
+  makeSideCurtain(1,espresso,1.55,5.3,1.5,-1.72);
 
   // Layered, soft overhead swags—slightly irregular rather than a rigid arch.
   function swag(material, x0, x1, yTop, sag, z, phase) {
@@ -187,13 +187,13 @@
       return new THREE.Vector3(x+folds,y,zz);
     },material,72,15,true);
   }
-  swag(olive,-2.55,2.55,5.95,.58,-1.8,.2);
-  swag(espresso,-2.8,2.8,5.82,.87,-1.36,1.1);
-  swag(espresso,-2.15,2.15,5.72,.53,-1.1,2.2);
+  swag(olive,-2.15,2.15,5.95,.58,-1.8,.2);
+  swag(espresso,-2.3,2.3,5.82,.87,-1.36,1.1);
+  swag(espresso,-1.85,1.85,5.72,.53,-1.1,2.2);
 
   // Soft central ivory textile backdrop, with gentle vertical gathers.
   clothMesh((u,v)=>{
-    const x=-1.76+u*3.52 + Math.sin(u*Math.PI*18)*.045;
+    const x=-1.42+u*2.84 + Math.sin(u*Math.PI*18)*.04;
     const y=.36+v*5.17;
     const z=-2.18+.10*Math.cos(u*Math.PI*18)+.025*Math.sin(v*5+u*9);
     return new THREE.Vector3(x,y,z);
@@ -215,9 +215,9 @@
     for(let x=0;x<s;x+=14){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+5,s);ctx.strokeStyle='rgba(255,245,226,.14)';ctx.lineWidth=1;ctx.stroke();}
   },512);
   const laceEdgeMaterial=new THREE.MeshStandardMaterial({ color:0xfff0dc, map:laceTexture, transparent:true, opacity:.75, alphaTest:.06, side:THREE.DoubleSide, depthWrite:false, roughness:1 });
-  const laceLeft=new THREE.Mesh(new THREE.PlaneGeometry(.58,4.45),laceEdgeMaterial);
-  laceLeft.position.set(-1.72,2.72,-1.96); scene.add(laceLeft);
-  const laceRight=laceLeft.clone(); laceRight.position.x=1.72; scene.add(laceRight);
+  const laceLeft=new THREE.Mesh(new THREE.PlaneGeometry(.42,4.45),laceEdgeMaterial);
+  laceLeft.position.set(-1.44,2.72,-1.96); scene.add(laceLeft);
+  const laceRight=laceLeft.clone(); laceRight.position.x=1.44; scene.add(laceRight);
 
   // The invitation textile is scalloped at the hem; its copy is a separate, restrained card layer.
   function scallopedShape(w, top, bottom, scallops) {
@@ -229,7 +229,7 @@
     }
     s.lineTo(-w/2,top); return s;
   }
-  const plaqueShape=scallopedShape(2.45,4.72,1.36,12);
+  const plaqueShape=scallopedShape(2.25,4.72,1.36,12);
   const plaqueGeo=new THREE.ShapeGeometry(plaqueShape,8);
   const plaqueMat=new THREE.MeshStandardMaterial({ color:0xf2e7d4, map:weave, roughness:.9, side:THREE.DoubleSide });
   const plaque=new THREE.Mesh(plaqueGeo,plaqueMat);
@@ -238,7 +238,7 @@
   // Fine embroidered scallop edge and tiny floral lace motifs around the textile plaque.
   const laceThread=mat(0xf5ead8,.94);
   for(let i=0;i<=24;i++){
-    const x=-1.21+i*(2.42/24);
+    const x=-1.11+i*(2.22/24);
     const y=1.38+.12*Math.sin(Math.PI*i/24*12);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.047,.009,5,12),laceThread);
     ring.position.set(x,y,-1.735); scene.add(ring);
@@ -247,7 +247,7 @@
     for(let j=0;j<11;j++){
       const y=1.65+j*.275;
       const ring=new THREE.Mesh(new THREE.TorusGeometry(.034,.008,5,10),laceThread);
-      ring.position.set(side*1.19,y,-1.735); ring.rotation.y=Math.PI/2; scene.add(ring);
+      ring.position.set(side*1.10,y,-1.735); ring.rotation.y=Math.PI/2; scene.add(ring);
     }
   }
 
@@ -261,7 +261,7 @@
     ctx.strokeStyle='rgba(150,123,86,.65)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(130,265);ctx.lineTo(s-130,265);ctx.stroke();
     ctx.fillStyle='#7a654d';ctx.font='25px Georgia,serif';ctx.fillText('D  ·  Z',s/2,320);
   },512);
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.27,1.72),new THREE.MeshStandardMaterial({ map:signTexture, roughness:1, side:THREE.DoubleSide }));
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.05,1.72),new THREE.MeshStandardMaterial({ map:signTexture, roughness:1, side:THREE.DoubleSide }));
   sign.position.set(0,3.05,-1.705); scene.add(sign);
 
   // A handful of low, irregular leaves and blossoms; the focal textile stays readable.
@@ -302,7 +302,7 @@
   function botanicalCluster(side, fuller) {
     const g=new THREE.Group();scene.add(g);
     const sx=side<0?-1:1;
-    g.position.set(sx*(fuller?1.95:2.0),0,-.55);
+    g.position.set(sx*(fuller?1.63:1.67),0,-.55);
     // Organic stem paths fan upward and outward from a compact base.
     const stems=[
       [[0,.08,0],[sx*.12,.55,.02],[sx*.28,1.05,-.02],[sx*.38,1.5,-.04]],
@@ -339,16 +339,16 @@
     flame.scale.set(.62,1.8,.62);flame.position.set(x,.38,z);scene.add(flame);
     const light=new THREE.PointLight(0xffbd73,5,3,2);light.position.set(x,.46,z);scene.add(light);
   }
-  candle(-2.5,-.2); candle(2.55,-.25);
+  candle(-2.02,-.2); candle(2.02,-.25);
 
   // Subtle plinth shadow behind the installation; no stage or altar.
-  const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(5.6,.52),new THREE.MeshBasicMaterial({color:0x17100d,transparent:true,opacity:.22}));
+  const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.52),new THREE.MeshBasicMaterial({color:0x17100d,transparent:true,opacity:.22}));
   shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.set(0,.006,-1.45);scene.add(shadowPlane);
 
   function resize(){
     const w=window.innerWidth,h=window.innerHeight;
     camera.aspect=w/h;
-    camera.fov=w/h<.62?39:36;
+    camera.fov=w/h<.62?42:31;
     camera.position.set(0,3.05,11.9);
     camera.lookAt(0,2.55,-1.25);
     camera.updateProjectionMatrix();
