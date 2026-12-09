@@ -23,7 +23,7 @@ Example:
     Budi,1,1,Friend,BUDI-001
     Keluarga Hasan,4,4,Family,HASAN-001
 
-Do not silently merge rows with identical names. external_ref is the preferred stable key for re-importing.
+Do not silently merge rows with identical names. external_ref is required as the stable unique key for safe re-importing.
 
 ## 2. Personalized invitation
 
