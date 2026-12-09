@@ -332,6 +332,7 @@
     const title = byId("guest-scanner-title");
     if (title) title.textContent = mode === "CHECK_IN" ? "Scan Check-in" : "Scan Souvenir";
     setScannerStatus(mode === "CHECK_IN" ? "Arahkan kamera ke QR Check-in di lokasi acara." : "Arahkan kamera ke QR Souvenir di lokasi acara.", false);
+    if (manualInput) manualInput.value = "";
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setScannerStatus("Browser tidak mendukung akses kamera. Gunakan kode manual di bawah.", true);
       return;
