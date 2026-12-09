@@ -1,0 +1,174 @@
+# 03 — API Contract
+
+Status: proposed contract for implementation. Do not treat these routes as deployed until implementation exists.
+
+## Conventions
+
+- Browser requests go to the same-origin Netlify Function, never directly to GAS.
+- All state-changing requests use POST with JSON.
+- All timestamps returned by the API are ISO 8601 UTC.
+- The API returns a stable envelope:
+
+    {
+      "ok": true,
+      "code": "OK",
+      "message": "Request completed.",
+      "data": {}
+    }
+
+- Errors use the same envelope with ok=false and a machine-readable code.
+- The browser must not retry a state-changing request with a new idempotency key if the result is uncertain. It should retry with the same key.
+
+## Gateway endpoints
+
+### POST /.netlify/functions/guest-api
+
+The function accepts an allowlisted action in the JSON body and forwards the constrained request to GAS.
+
+Supported actions:
+
+| Action | Purpose | Requires invitation token |
+|---|---|---|
+| resolveInvitation | Resolve and return safe display data | Yes |
+| submitRsvp | Save RSVP and attending count | Yes |
+| checkIn | Record check-in quantity using a valid venue challenge | Yes |
+| claimSouvenir | Record souvenir quantity using a valid venue challenge | Yes |
+| submitGuestbook | Submit a guestbook message | Yes |
+
+No generic spreadsheet query, update, delete, import, admin-login, or configuration action is exposed through this endpoint.
+
+### GET /.netlify/functions/station-api?station=CHECK_IN
+
+Returns a current signed challenge for the station display page. Allowed station values are CHECK_IN and SOUVENIR.
+
+The station display page refreshes the challenge before it expires. The QR payload is generated from the returned signed challenge.
+
+## Request contracts
+
+### resolveInvitation
+
+    {
+      "action": "resolveInvitation",
+      "token": "<opaque-invitation-token>"
+    }
+
+Returns only fields needed by the guest interface:
+
+    {
+      "invitation": {
+        "recipientName": "Ahmad",
+        "invitedCount": 2,
+        "souvenirQuota": 2,
+        "rsvpStatus": "PENDING",
+        "rsvpCount": null
+      }
+    }
+
+Never return token hashes, raw internal IDs, spreadsheet row numbers, other guests, admin settings, or logs.
+
+### submitRsvp
+
+    {
+      "action": "submitRsvp",
+      "token": "<opaque-invitation-token>",
+      "status": "ATTENDING",
+      "attendingCount": 2,
+      "idempotencyKey": "<client-generated-uuid>"
+    }
+
+Rules:
+
+- status must be ATTENDING or DECLINED.
+- attendingCount must be an integer between zero and invitedCount.
+- ATTENDING requires attendingCount greater than zero.
+- DECLINED requires attendingCount equal to zero.
+- A valid invitation can update its RSVP until the configured cutoff.
+- Updates are audited.
+
+### checkIn
+
+    {
+      "action": "checkIn",
+      "token": "<opaque-invitation-token>",
+      "challenge": "<signed-station-challenge>",
+      "attendingCount": 2,
+      "idempotencyKey": "<client-generated-uuid>"
+    }
+
+Rules:
+
+- Challenge must be valid, unexpired, and for CHECK_IN.
+- Request must fall within the event's check-in window.
+- Invitation must be active.
+- attendingCount must be an integer from one through the allowed guest count and must not exceed the RSVP count when RSVP is available.
+- Only one accepted check-in is allowed per invitation unit in the first version.
+- Duplicate idempotency keys return the original outcome and do not append another accepted transaction.
+
+### claimSouvenir
+
+    {
+      "action": "claimSouvenir",
+      "token": "<opaque-invitation-token>",
+      "challenge": "<signed-station-challenge>",
+      "quantity": 1,
+      "idempotencyKey": "<client-generated-uuid>"
+    }
+
+Rules:
+
+- Challenge must be valid, unexpired, and for SOUVENIR.
+- Request must fall within the configured collection window.
+- Invitation must be active.
+- quantity must be an integer greater than zero.
+- Current claimed quantity plus requested quantity must not exceed souvenirQuota.
+- Repeated claims are allowed only while quota remains.
+- Duplicate idempotency keys return the original outcome.
+
+### submitGuestbook
+
+    {
+      "action": "submitGuestbook",
+      "token": "<opaque-invitation-token>",
+      "displayName": "Ahmad",
+      "message": "Semoga menjadi keluarga yang sakinah...",
+      "idempotencyKey": "<client-generated-uuid>"
+    }
+
+Rules:
+
+- Invitation token must be valid and active.
+- Message length is bounded (initial target: 10–500 characters).
+- Plain text only; HTML is escaped before display.
+- Apply per-invitation rate limits.
+- New entries start as PENDING unless moderation is explicitly disabled.
+
+## Venue challenge payload
+
+Conceptual payload:
+
+    DZ1|CHECK_IN|challenge-id|issued-at|expires-at|nonce|signature
+
+The signature is an HMAC generated server-side. The signing key never leaves Apps Script Script Properties.
+
+The same unexpired station challenge can be used by multiple guests. It is not consumed globally after the first scan. Duplicate prevention is enforced per invitation/action and idempotency key.
+
+## Error codes
+
+| Code | Meaning |
+|---|---|
+| INVALID_TOKEN | Invitation token not recognized or revoked |
+| INVITATION_DISABLED | Invitation is inactive |
+| INVALID_CHALLENGE | Signature or payload is invalid |
+| CHALLENGE_EXPIRED | Station QR has expired |
+| WRONG_STATION | Check-in flow scanned souvenir QR or vice versa |
+| EVENT_NOT_OPEN | Operation is outside the allowed time window |
+| RSVP_REQUIRED | RSVP is required but not complete |
+| ALREADY_CHECKED_IN | Invitation already has an accepted check-in |
+| SOUVENIR_QUOTA_EXCEEDED | Requested amount exceeds remaining quota |
+| DUPLICATE_REQUEST | Request idempotency key was already processed |
+| RATE_LIMITED | Too many requests |
+| TEMPORARILY_BUSY | Lock could not be acquired in the allowed wait period |
+| UPSTREAM_UNAVAILABLE | Gateway could not reach GAS |
+| INVALID_INPUT | Payload failed validation |
+
+Error messages must be understandable to guests. Technical details belong in server logs, not guest-facing messages.
