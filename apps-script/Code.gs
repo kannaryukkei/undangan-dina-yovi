@@ -279,12 +279,19 @@ function generateMissingInvitationLinks() {
     return;
   }
 
-  // Persist every generated hash/version in one batched Sheets write.
-  sheet.getRange(2, 1, values.length, lastCol).setValues(values);
-
   const csvRows = [["recipient_name", "group_label", "invited_count", "souvenir_quota", "invitation_url", "token_version"]].concat(exported);
   const csv = csvRows.map(function (row) { return row.map(csvCell_).join(","); }).join("\r\n");
   const file = DriveApp.createFile("dina-zulfan-invitation-links-" + Date.now() + ".csv", csv, MimeType.CSV);
+
+  // Create the one-time raw-link export before persisting hashes. If the
+  // spreadsheet write fails, trash the export so no token is orphaned.
+  try {
+    sheet.getRange(2, 1, values.length, lastCol).setValues(values);
+  } catch (error) {
+    file.setTrashed(true);
+    throw error;
+  }
+
   SpreadsheetApp.getUi().alert("Invitation links generated", "A one-time CSV export was created in your Google Drive:\n\n" + file.getUrl() + "\n\nRaw links are not stored in the database. Keep this export private.", SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
@@ -306,17 +313,21 @@ function reissueInvitationLink() {
 
   const token = randomToken_() + randomToken_();
   const newVersion = Number(invitation.token_version || 0) + 1;
-  updateObject_("INVITATIONS", invitation._row, {
-    token_hash: sha256Hex_(token),
-    token_version: newVersion,
-    updated_at: nowIso_()
-  });
-  appendAudit_("ADMIN", "REISSUE_INVITATION_LINK", "INVITATION", invitationId, "SUCCESS", { tokenVersion: newVersion });
-
   const url = siteUrl + "/i/" + encodeURIComponent(token);
   const csv = [["recipient_name", "invitation_url", "token_version"], [invitation.recipient_name, url, newVersion]]
     .map(function (row) { return row.map(csvCell_).join(","); }).join("\r\n");
   const file = DriveApp.createFile("dina-zulfan-reissued-link-" + Date.now() + ".csv", csv, MimeType.CSV);
+  try {
+    updateObject_("INVITATIONS", invitation._row, {
+      token_hash: sha256Hex_(token),
+      token_version: newVersion,
+      updated_at: nowIso_()
+    });
+  } catch (error) {
+    file.setTrashed(true);
+    throw error;
+  }
+  appendAudit_("ADMIN", "REISSUE_INVITATION_LINK", "INVITATION", invitationId, "SUCCESS", { tokenVersion: newVersion });
   ui.alert("Invitation link reissued", "The previous URL is now invalid. A private CSV containing the new link was created:\n\n" + file.getUrl(), ui.ButtonSet.OK);
 }
 
@@ -460,7 +471,10 @@ function submitRsvp_(body) {
         fail_("DUPLICATE_REQUEST", "This request identifier was already used with different data.");
       }
       const existing = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
-      if (existing && truthy_(existing.is_active)) {
+      const transactionTime = new Date(duplicateRequest.created_at).getTime();
+      const invitationUpdateTime = existing ? new Date(existing.updated_at).getTime() : NaN;
+      if (existing && truthy_(existing.is_active) &&
+          (!Number.isFinite(invitationUpdateTime) || invitationUpdateTime < transactionTime)) {
         updateObject_("INVITATIONS", existing._row, {
           rsvp_status: scope === "NONE" ? "DECLINED" : "CONFIRMED",
           attendance_scope: scope,
@@ -500,15 +514,12 @@ function submitRsvp_(body) {
 function checkIn_(body) {
   const invitation = findInvitationByToken_(body.token);
   if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
-  assertEventWindow_("CHECKIN_START_ISO", "CHECKIN_END_ISO", "Check-in is not available right now.");
   const quantity = Number(body.attendingCount);
   if (!Number.isInteger(quantity) || quantity < 1) fail_("INVALID_INPUT", "Enter a valid number of attendees.");
   const requestKey = String(body.idempotencyKey || "");
   if (!requestKey) fail_("INVALID_INPUT", "Missing request identifier.");
 
   return withScriptLock_(function () {
-    assertEventWindow_("CHECKIN_START_ISO", "CHECKIN_END_ISO", "Check-in is not available right now.");
-    const currentChallenge = validateStationChallenge_(body.challenge, "CHECK_IN");
     const duplicateRequest = findTransactionByIdempotency_(requestKey);
     if (duplicateRequest) {
       if (String(duplicateRequest.invitation_id) !== String(invitation.invitation_id) ||
@@ -516,6 +527,8 @@ function checkIn_(body) {
           Number(duplicateRequest.quantity) !== quantity) fail_("DUPLICATE_REQUEST", "This request identifier was already used with different data.");
       return transactionResult_(duplicateRequest, true);
     }
+    assertEventWindow_("CHECKIN_START_ISO", "CHECKIN_END_ISO", "Check-in is not available right now.");
+    const currentChallenge = validateStationChallenge_(body.challenge, "CHECK_IN");
     const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
     if (!current || !truthy_(current.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
     if (String(current.rsvp_status) === "DECLINED") fail_("RSVP_REQUIRED", "This invitation was marked as unable to attend.");
@@ -540,15 +553,12 @@ function checkIn_(body) {
 function claimSouvenir_(body) {
   const invitation = findInvitationByToken_(body.token);
   if (!invitation || !truthy_(invitation.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
-  assertEventWindow_("SOUVENIR_START_ISO", "SOUVENIR_END_ISO", "Souvenir collection is not available right now.");
   const quantity = Number(body.quantity);
   if (!Number.isInteger(quantity) || quantity < 1) fail_("INVALID_INPUT", "Enter a valid souvenir quantity.");
   const requestKey = String(body.idempotencyKey || "");
   if (!requestKey) fail_("INVALID_INPUT", "Missing request identifier.");
 
   return withScriptLock_(function () {
-    assertEventWindow_("SOUVENIR_START_ISO", "SOUVENIR_END_ISO", "Souvenir collection is not available right now.");
-    const currentChallenge = validateStationChallenge_(body.challenge, "SOUVENIR");
     const duplicateRequest = findTransactionByIdempotency_(requestKey);
     if (duplicateRequest) {
       if (String(duplicateRequest.invitation_id) !== String(invitation.invitation_id) ||
@@ -556,6 +566,8 @@ function claimSouvenir_(body) {
           Number(duplicateRequest.quantity) !== quantity) fail_("DUPLICATE_REQUEST", "This request identifier was already used with different data.");
       return transactionResult_(duplicateRequest, true);
     }
+    assertEventWindow_("SOUVENIR_START_ISO", "SOUVENIR_END_ISO", "Souvenir collection is not available right now.");
+    const currentChallenge = validateStationChallenge_(body.challenge, "SOUVENIR");
     const current = findObject_("INVITATIONS", "invitation_id", invitation.invitation_id);
     if (!current || !truthy_(current.is_active)) fail_("INVALID_TOKEN", "This invitation link is invalid or has been revoked.");
     const checkIns = readObjects_("TRANSACTIONS").filter(function (t) {
