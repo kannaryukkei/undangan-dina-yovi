@@ -1054,6 +1054,15 @@
       for (let i = 0; i < uvAttr.count; i++) uvAttr.setX(i, 1 - uvAttr.getX(i));
       uvAttr.needsUpdate = true;
     }
+    // rev(r66): flipY mirrors a texture vertically (v -> 1-v) — same
+    // pattern as flipX (rev(r64)). Needed for the bottom L-corners of
+    // the panel frame: the corner texture's elbow is at top-right, so
+    // a bottom corner needs its elbow flipped to the bottom.
+    if (options.flipY) {
+      const uvAttr = mesh.geometry.attributes.uv;
+      for (let i = 0; i < uvAttr.count; i++) uvAttr.setY(i, 1 - uvAttr.getY(i));
+      uvAttr.needsUpdate = true;
+    }
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotY;
     mesh.rotation.x = rotX;
@@ -2027,45 +2036,40 @@
     ctx.fillStyle = sg;
     ctx.fillRect(0, 0, w, h);
   });
-  // rev(r64) item 1: ONE canonical composition per wall PANEL, stamped
-  // identically on every panel left and right (the user's direction:
-  // "berdasarkan satu frame tembok kita hias, baru diterapin ke semua
-  // frame tembok ... simetris terhadap bentuk tembok satuannya").
-  // rev(r65) item 2: the identical stamp READ AS MONOTONOUS on the
-  // phone — "ketinggiannya hampir sama semua ... literally kayak cuma
-  // tempelan sejajar sepanjang tembok" (9 Des ~07:02). The user wants
-  // spacing top-bottom-left-right and a played-with composition that
-  // still reads NEAT. So each panel now takes one of TWO variants that
-  // ALTERNATE down the corridor (A, B, A, B, A, B — same variant on
-  // both walls at the same z, so left-right stay in sync). Both
-  // variants are symmetric about the panel centre (u = 0) and use the
-  // same 5 motifs — only their ARRANGEMENT changes, so the rhythm is
-  // regular, not random. Both span the same vertical envelope
-  // (bottom 1.92 = gallery-frame top, top 4.30):
-  //   Variant A (panels 1, 3, 5 — the r64 stack):
-  //     light   2.10 x 0.67  u 0       v 3.97  (top centre, top 4.30)
-  //     corner  1.20 x 1.24  u +/-2.55 v 3.68  (ends, top 4.30)
-  //     sconce  0.90 x 0.82  u 0       v 3.05  (mid centre, glow)
-  //     crest   1.70 x 0.56  u 0       v 2.20  (low centre, crowns frame)
-  //   Variant B (panels 2, 4, 6 — the stack ROTATED):
-  //     crest   1.70 x 0.56  u 0       v 4.02  (top centre, the crown)
-  //     corner  1.20 x 1.24  u +/-2.00 v 3.45  (ends, inset + lower)
-  //     light   2.10 x 0.67  u 0       v 3.24  (mid centre)
-  //     sconce  0.90 x 0.82  u 0       v 2.33  (low centre, crowns frame)
-  // The centre motifs cycle positions (light/sconce/crest top-to-bottom
-  // in A, crest/light/sconce in B) and the corners move in/out, so the
-  // heights and spacing vary panel to panel while the A/B alternation
-  // keeps it orderly. 5 motifs x 6 panels x 2 walls = 60 ornaments.
-  // Panel centres (R2 wall texture, tile 6.76u, measured r61: bright
-  // centre, dark edges, brighter at top; the two walls' centres are
-  // offset ~2.1u, so these are the compromise centres, within ~1.05u
-  // of both — inside each panel's bright zone): -17.34, -24.10, -30.86,
-  // -37.62, -44.38, -51.14. Panels -57.90/-64.66 are the finale
-  // approach (past the portal at -52) and stay bare — the finale has
-  // its own backdrop + sconces. This REPLACES the r64 identical stamp
-  // (and the r63 layout before it: 4 lights + crest -34 + 2 deep
-  // sconces + 1 corner per wall — one motif per bay, which read as a
-  // jumping zigzag because the motif CHANGED bay to bay).
+  // rev(r66): "BINGKAI PANEL" — the ornaments WRAP each wall panel as a
+  // full frame instead of a compact centre cluster (the user's direction,
+  // 9 Des ~07:39: "ornamen membungkus tiap segmen tembok"). The panel is
+  // 6.76u wide (z) x 12u tall (y); the tour camera only ever sees the
+  // band y -2..+4.5, so the frame spans that band: outer 6.80 x 5.80u
+  // (u +/-3.40, y -1.375..+4.425). 8 ornaments per panel:
+  //   4x L-corner 1.40 x 1.45 at the frame's 4 corners —
+  //      top    (u +/-2.70, y  3.70), bottom (u +/-2.70, y -0.65);
+  //      the ELBOW sits at the panel's outer corner and the arms run
+  //      inward along the frame edges (the L's concave side faces the
+  //      panel centre). The corner texture's elbow is top-right
+  //      (verified from alpha: top-right quadrant 0.74, bottom-left
+  //      0.00), so: flipX = (u > 0) !== (side > 0) — same rule as
+  //      rev(r64) — and flipY = isBottom (bottom corners need the
+  //      elbow flipped to the bottom; rev(r66) adds flipY to addPlane).
+  //   1x picture light 2.40 x 0.77, top centre (u 0, y 4.00)
+  //   2x sconce 1.10 x 1.00 + glow, side centres (u +/-2.70, y 1.60)
+  //   1x crest 2.00 x 0.66, bottom centre (u 0, y -0.65)
+  // Gaps (nothing touches): light<->corner 0.80u (top), crest<->corner
+  // 1.00u (bottom), sconce<->corner 0.875u / 1.025u (sides).
+  // Two variants ALTERNATE down the corridor (A, B, A, B, A, B — same
+  // variant on both walls at the same z, so left-right stay in sync):
+  //   A = full frame (corner u +/-2.70, sconce y 1.60);
+  //   B = inset frame (corner u +/-2.20, sconce y 1.20; light/crest
+  //      unchanged). Same motifs, same frame logic — only the spacing
+  //      changes, so the rhythm varies without randomness.
+  // 8 motifs x 6 panels x 2 walls = 96 ornaments. This REPLACES the
+  // r65 centre stack (5/panel, 60 total) and the r64 identical stamp
+  // before it. Panel centres (unchanged): -17.34, -24.10, -30.86,
+  // -37.62, -44.38, -51.14. Panels -57.90/-64.66 stay bare (finale).
+  // The gallery frames STAY floating (x +/-3.55) — this design does
+  // NOT move the gallery onto the wall (that idea is parked for a
+  // separate exploration). The frame is wall architecture; the photos
+  // drift through it as the camera moves.
   const PANEL_Z = [-17.34, -24.10, -30.86, -37.62, -44.38, -51.14];
   const WALL_ORNAMENTS = [];
   for (const side of [-1, 1]) {
@@ -2073,25 +2077,28 @@
     const rotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     for (let pi = 0; pi < PANEL_Z.length; pi++) {
       const zc = PANEL_Z[pi];
-      // rev(r65) item 2: TWO alternating variants (A on odd panels 1/3/5,
-      // B on even panels 2/4/6 — same variant both walls at the same z).
-      // Variant A is the r64 stack; variant B rotates the centre motifs
-      // (crest top, light mid, sconce low) and pulls the corners in.
+      // rev(r66): A on odd panels 1/3/5 (full frame), B on even panels
+      // 2/4/6 (inset frame) — same variant both walls at the same z.
       const variantB = (pi % 2 === 1);
       const comp = variantB
-        ? { lightY: 3.24, sconceY: 2.33, crestY: 4.02, cornerU: 2.00, cornerY: 3.45 }
-        : { lightY: 3.97, sconceY: 3.05, crestY: 2.20, cornerU: 2.55, cornerY: 3.68 };
-      WALL_ORNAMENTS.push({ tex: 'light', w: 2.1, h: 0.67, x, y: comp.lightY, z: zc, rotY, side: THREE.FrontSide });
-      WALL_ORNAMENTS.push({ tex: 'sconce', w: 0.90, h: 0.82, x, y: comp.sconceY, z: zc, rotY, side: THREE.FrontSide, glow: true });
-      WALL_ORNAMENTS.push({ tex: 'crest', w: 1.7, h: 0.56, x, y: comp.crestY, z: zc, rotY, side: THREE.FrontSide });
-      // L-corners at both panel ends (u = z - zc = +/-cornerU). The corner
-      // texture has its elbow at top-right; texture-right points toward
-      // the entry on the left wall and toward the portal on the right
-      // wall, so the mirrored corner is on opposite ends per wall:
-      // flipX = (u > 0) !== (side > 0). Verified against the texture
-      // alpha (top-right quadrant 0.74, bottom-left 0.00).
+        ? { cornerU: 2.20, sconceY: 1.20 }
+        : { cornerU: 2.70, sconceY: 1.60 };
+      // Top centre: picture light (the lamp crowning the frame).
+      WALL_ORNAMENTS.push({ tex: 'light', w: 2.40, h: 0.77, x, y: 4.00, z: zc, rotY, side: THREE.FrontSide });
+      // Bottom centre: crest (the base of the frame).
+      WALL_ORNAMENTS.push({ tex: 'crest', w: 2.00, h: 0.66, x, y: -0.65, z: zc, rotY, side: THREE.FrontSide });
+      // Sides: one sconce per side, midway between the corners.
       for (const u of [-comp.cornerU, comp.cornerU]) {
-        WALL_ORNAMENTS.push({ tex: 'corner', w: 1.2, h: 1.24, x, y: comp.cornerY, z: zc + u, rotY, side: THREE.FrontSide, flipX: (u > 0) !== (side > 0) });
+        WALL_ORNAMENTS.push({ tex: 'sconce', w: 1.10, h: 1.00, x, y: comp.sconceY, z: zc + u, rotY, side: THREE.FrontSide, glow: true });
+      }
+      // Four L-corners: top pair (y 3.70) + bottom pair (y -0.65).
+      // Elbow at the panel's outer corner, arms inward:
+      //   flipX = (u > 0) !== (side > 0)  (rev(r64) rule — texture-right
+      //     points toward the portal on the left wall, toward the entry
+      //     on the right wall);
+      //   flipY = isBottom (bottom corners need the elbow at the bottom).
+      for (const [cu, cy, isBottom] of [[-comp.cornerU, 3.70, false], [comp.cornerU, 3.70, false], [-comp.cornerU, -0.65, true], [comp.cornerU, -0.65, true]]) {
+        WALL_ORNAMENTS.push({ tex: 'corner', w: 1.40, h: 1.45, x, y: cy, z: zc + cu, rotY, side: THREE.FrontSide, flipX: (cu > 0) !== (side > 0), flipY: isBottom });
       }
     }
   }
@@ -2116,9 +2123,9 @@
     // motif (blank first, real on load — it is pushed into the same
     // per-type array, so the existing loadTex callback fills it too).
     const edgeX = o.x + Math.sign(o.x) * 0.01;
-    const edge = addPlane(m2Group, ornBlankTex, o.w * 1.01, o.h * 1.01, edgeX, o.y - 0.04, o.z - 0.04, { rotY: o.rotY, side: o.side, flipX: !!o.flipX, alphaTest: 0.10, depthWrite: true, renderOrder: 5, color: 0x1A0F08 });
+    const edge = addPlane(m2Group, ornBlankTex, o.w * 1.01, o.h * 1.01, edgeX, o.y - 0.04, o.z - 0.04, { rotY: o.rotY, side: o.side, flipX: !!o.flipX, flipY: !!o.flipY, alphaTest: 0.10, depthWrite: true, renderOrder: 5, color: 0x1A0F08 });
     // The ornament itself (renderOrder 6, blank first, real texture on load).
-    const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, side: o.side, flipX: !!o.flipX, alphaTest: 0.10, depthWrite: true, renderOrder: 6 });
+    const m = addPlane(m2Group, ornBlankTex, o.w, o.h, o.x, o.y, o.z, { rotY: o.rotY, side: o.side, flipX: !!o.flipX, flipY: !!o.flipY, alphaTest: 0.10, depthWrite: true, renderOrder: 6 });
     if (o.tex === 'light') { ornLightMeshes.push(m); ornLightMeshes.push(edge); }
     else if (o.tex === 'sconce') { ornSconceMeshesR2.push(m); ornSconceMeshesR2.push(edge); }
     else if (o.tex === 'crest') { ornCrestMeshesR2.push(m); ornCrestMeshesR2.push(edge); }
