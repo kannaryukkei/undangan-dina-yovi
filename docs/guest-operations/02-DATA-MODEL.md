@@ -110,6 +110,7 @@ Short-lived station challenges issued by the backend.
 | issued_at | Server issue timestamp |
 | expires_at | Server expiry timestamp |
 | nonce_hash | Hash of the random nonce |
+| manual_code_hash | Hash of the short-lived six-digit manual fallback code |
 | status | ACTIVE or EXPIRED |
 | created_at | Record creation timestamp |
 
