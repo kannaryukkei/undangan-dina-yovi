@@ -140,7 +140,9 @@
       control.wrapper.hidden = max <= 1;
       const status = byId(statusId);
       if (status) {
-        status.value = scopeToStatus(state.invitation.attendanceScope) || status.value;
+        if (state.invitation.rsvpStatus !== "PENDING") {
+          status.value = scopeToStatus(state.invitation.attendanceScope) || status.value;
+        }
         if (status.dataset.guestCountHandler !== "1") {
           status.addEventListener("change", () => {
             control.select.disabled = statusToScope(status.value) === "NONE";
@@ -397,7 +399,9 @@
       if (parts.length !== 7 || parts[0] !== "DZ1" || parts[1] !== expected) {
         throw Object.assign(new Error("QR tidak sesuai. Pastikan Anda memindai QR di lokasi yang benar."), { code: "WRONG_STATION" });
       }
-      const idem = randomId();
+      const idemFingerprint = fingerprint([payload]);
+      const idemAction = expected === "CHECK_IN" ? "CHECK_IN" : "SOUVENIR";
+      const idem = getIdempotencyKey(idemAction, idemFingerprint);
       if (expected === "CHECK_IN") {
         if (state.invitation.rsvpStatus === "DECLINED") throw new Error("Undangan ini tercatat berhalangan hadir.");
         await api("checkIn", {
@@ -416,6 +420,7 @@
         });
         setScannerStatus("Pengambilan 1 souvenir berhasil dicatat.", false);
       }
+      clearIdempotencyKey(idemAction, idemFingerprint);
       await resolveInvitation();
       setTimeout(closeScanner, 1500);
     } catch (error) {
