@@ -214,15 +214,6 @@
     if (pager) pager.replaceChildren();
   }
 
-  async function loadGuestbook() {
-    try {
-      const data = await api("getApprovedGuestbook", {});
-      renderGuestbook(data.entries || []);
-    } catch (error) {
-      setPanelStatus(error.message, true);
-    }
-  }
-
   function configureOperationsPanel() {
     const panel = byId("guest-operations-panel");
     if (!panel) return;
@@ -265,7 +256,7 @@
     updateGuestName(data.invitation.recipientName);
     configureCountSelectors();
     configureOperationsPanel();
-    await loadGuestbook();
+    renderGuestbook(data.guestbook || []);
     return data.invitation;
   }
 
