@@ -39,6 +39,8 @@ Temporary input area populated by CSV import or copy/paste.
 | souvenir_quota | No | Maximum souvenir quantity; defaults to invited_count |
 | category | No | Family, friend, colleague, etc. |
 | external_ref | No | Admin-provided stable reference for safe re-import |
+| validation_status | Output | VALID or REJECTED |
+| validation_error | Output | Validation warnings/errors |
 
 Import rules:
 
@@ -58,6 +60,7 @@ One row per invitation unit. An invitation unit can represent one person or a ho
 | Column | Meaning |
 |---|---|
 | invitation_id | Internal UUID |
+| external_ref | Optional stable import reference |
 | token_hash | SHA-256 digest of the current raw invitation token |
 | token_version | Incremented whenever the token is reissued |
 | recipient_name | Name displayed in the invitation |
@@ -135,6 +138,7 @@ Raw pairing codes and raw device tokens are shown only once. Store only their ha
 | Column | Meaning |
 |---|---|
 | entry_id | Internal UUID |
+| idempotency_key | Duplicate-submission protection |
 | invitation_id | Related invitation |
 | display_name | Name shown with the message |
 | message | Guest message |
@@ -165,7 +169,7 @@ Guestbook entries are private to admins until approved. Public display must esca
 | audit_id | Internal UUID |
 | actor | ADMIN, SYSTEM, or controlled public action |
 | action | Operation name |
-| target_type | INVITATION, TRANSACTION, GUESTBOOK, CONFIG |
+| target_type | INVITATION, TRANSACTION, GUESTBOOK, CONFIG, STATION_DEVICE |
 | target_id | Related internal ID |
 | result | SUCCESS or REJECTED |
 | metadata | Minimal diagnostic detail; never include raw tokens or secrets |
