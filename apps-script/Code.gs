@@ -620,7 +620,7 @@ function issueStationChallenge_(body) {
 
 function validateStationChallenge_(payload, expectedStation) {
   const raw = String(payload || "").trim();
-  if (/^\\d{6}$/.test(raw)) {
+  if (/^\d{6}$/.test(raw)) {
     const manualHash = sha256Hex_(raw);
     const matches = readObjects_("QR_CHALLENGES").filter(function (row) {
       return String(row.station_id) === expectedStation &&
