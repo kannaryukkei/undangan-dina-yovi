@@ -173,6 +173,20 @@
   makeSideCurtain(-1,espresso,1.55,5.3,-3.05,-1.72);
   makeSideCurtain(1,espresso,1.55,5.3,1.5,-1.72);
 
+  // Soft pooled cloth at the foot of each wing and a restrained fabric tie.
+  for(const side of [-1,1]){
+    clothMesh((u,v)=>{
+      const x=side*(1.55+u*.92);
+      const y=.012+.018*Math.sin(u*Math.PI*5)*Math.sin(v*Math.PI*2);
+      const z=-1.55+v*.95+.035*Math.cos(u*Math.PI*12);
+      return new THREE.Vector3(x,y,z);
+    },espresso,30,16,true);
+    const tie=new THREE.Mesh(new THREE.TorusGeometry(.135,.018,8,24),olive);
+    tie.position.set(side*2.12,2.55,-1.28);scene.add(tie);
+    const knot=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),olive);
+    knot.position.set(side*2.12,2.55,-1.26);knot.scale.set(1.25,.72,.55);scene.add(knot);
+  }
+
   // Layered, soft overhead swags—slightly irregular rather than a rigid arch.
   function swag(material, x0, x1, yTop, sag, z, phase) {
     clothMesh((u,v)=>{
@@ -226,9 +240,30 @@
 
   // A handful of low, irregular leaves and blossoms; the focal textile stays readable.
   const sphereGeo=new THREE.SphereGeometry(1,14,10);
+  const leafGeometry=(function(){
+    const pos=[],uv=[],idx=[],along=14,across=5;
+    for(let i=0;i<=along;i++){
+      const t=i/along, width=.22*Math.pow(Math.sin(Math.PI*t),.82);
+      for(let j=0;j<=across;j++){
+        const q=j/across, side=(q-.5)*2;
+        const x=side*width, y=-.5+t, z=.045*(1-side*side)*Math.sin(Math.PI*t);
+        pos.push(x,y,z);uv.push(q,t);
+      }
+    }
+    for(let i=0;i<along;i++)for(let j=0;j<across;j++){
+      const a=i*(across+1)+j,b=a+1,d=a+across+1,e=d+1;
+      idx.push(a,d,b,b,d,e);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setIndex(idx);g.computeVertexNormals();return g;
+  })();
+  const leafMatDark=green.clone();leafMatDark.side=THREE.DoubleSide;
+  const leafMatLight=greenLight.clone();leafMatLight.side=THREE.DoubleSide;
   function leaf(parent,x,y,z,scale,rotation,material){
-    const m=new THREE.Mesh(sphereGeo,material||green);
-    m.position.set(x,y,z);m.scale.set(scale*.48,scale,scale*.16);m.rotation.z=rotation;
+    const m=new THREE.Mesh(leafGeometry,material||leafMatDark);
+    m.position.set(x,y,z);m.scale.set(scale*1.15,scale*1.45,1);m.rotation.z=rotation;
     m.castShadow=true; parent.add(m); return m;
   }
   function tube(parent,points,radius,material){
@@ -271,21 +306,23 @@
       [[sx*.02,.08,.03],[sx*.04,.58,.04],[sx*.02,1.12,.02],[sx*.05,1.62,0]]
     ];
     stems.forEach((pts,i)=>tube(g,pts,.012,green));
-    for(let i=0;i<15;i++){
-      const t=i/14;
-      const px=sx*(Math.sin(i*2.4)*(.18+t*.30));
-      const py=.16+t*1.28;
-      leaf(g,px,py,.02+Math.cos(i*1.7)*.07,.24+(i%3)*.07,(i%2?1:-1)*(0.55+(i%4)*.22),i%4===0?greenLight:green);
+    for(let i=0;i<11;i++){
+      const t=i/10;
+      const px=sx*(Math.sin(i*2.4)*(.13+t*.22));
+      const py=.16+t*1.24;
+      leaf(g,px,py,.02+Math.cos(i*1.7)*.07,.20+(i%3)*.035,(i%2?1:-1)*(0.52+(i%4)*.18),i%4===0?leafMatLight:leafMatDark);
     }
     daisy(g,sx*.30,1.45,-.02,.24,whitePetal);
     daisy(g,sx*.58,1.05,-.06,.20,creamPetal);
     daisy(g,-sx*.42,.94,-.03,.21,whitePetal);
     daisy(g,sx*.04,1.76,-.08,.19,whitePetal);
+    daisy(g,-sx*.66,1.32,-.04,.16,whitePetal);
+    daisy(g,sx*.52,.78,-.04,.15,creamPetal);
     calla(g,-sx*.10,1.26,-.02,.7,sx*.18);
     if(fuller) calla(g,sx*.72,.76,-.05,.58,-sx*.2);
     // Pale grounded forms make the flowers feel arranged, not floating.
-    const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.34,1),stoneMat);
-    stone.position.set(-sx*.24,.22,-.08);stone.scale.set(1.45,.58,.78);stone.rotation.y=.6;stone.castShadow=true;g.add(stone);
+    const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.22,1),stoneMat);
+    stone.position.set(-sx*.24,.22,-.08);stone.scale.set(1.15,.45,.68);stone.rotation.y=.6;stone.castShadow=true;g.add(stone);
     return g;
   }
   botanicalCluster(-1,true);
