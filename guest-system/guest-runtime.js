@@ -412,9 +412,11 @@
     stopCamera();
     setScannerStatus("Memvalidasi QR dan menyimpan transaksi...", false);
     try {
-      const parts = String(payload || "").split("|");
+      const rawPayload = String(payload || "").trim();
+      const parts = rawPayload.split("|");
       const expected = state.scanMode;
-      if (parts.length !== 7 || parts[0] !== "DZ1" || parts[1] !== expected) {
+      const isManualCode = /^\d{6}$/.test(rawPayload);
+      if (!isManualCode && (parts.length !== 7 || parts[0] !== "DZ1" || parts[1] !== expected)) {
         throw Object.assign(new Error("QR tidak sesuai. Pastikan Anda memindai QR di lokasi yang benar."), { code: "WRONG_STATION" });
       }
       const idemFingerprint = fingerprint([payload]);
@@ -423,7 +425,7 @@
       if (expected === "CHECK_IN") {
         if (state.invitation.rsvpStatus === "DECLINED") throw new Error("Undangan ini tercatat berhalangan hadir.");
         await api("checkIn", {
-          challenge: payload,
+          challenge: rawPayload,
           attendingCount: Math.max(1, Number(state.invitation.rsvpCount || state.invitation.invitedCount || 1)),
           idempotencyKey: idem
         });
