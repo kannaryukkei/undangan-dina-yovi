@@ -48,7 +48,7 @@ Use ISO 8601 timestamps with an explicit Jakarta offset, for example 2027-08-14T
 
 1. Paste/import the required CSV columns into IMPORT_STAGING.
 2. Run Validate import staging.
-3. Review validation_status and validation_error.
+3. Review validation_status and validation_error. Every row must have a unique external_ref.
 4. Run Import valid guests.
 5. Set CONFIG.SITE_URL.
 6. Run Generate missing invitation links.
