@@ -19,6 +19,8 @@ The system must support:
 - A digital guestbook linked to the invitation identity.
 - Operational records and summary reports.
 
+The current repository already contains a guestbook/RSVP form in the WebGL fallback. Its current data is stored in browser localStorage, so it is not a shared event-wide guestbook. The system must connect that existing interface to the backend rather than create a duplicate form.
+
 ## Recommended architecture
 
 1. **Netlify** hosts the existing invitation website and a small set of serverless API gateway functions.
@@ -75,6 +77,10 @@ Not included unless explicitly approved later:
 - Multi-event/multi-customer SaaS features.
 - Per-person biometric identity checks.
 - Guaranteed physical-presence detection from a static QR or browser geolocation.
+
+## Existing invitation integration finding
+
+The current main branch has an existing recipient-name placeholder (`#env-guest-name`) and a fallback guestbook form (`#fb-rsvp-form`) with name, attendance choice, and message fields. In `app.js`, those submissions are written to localStorage and rendered from localStorage. That means entries are local to a visitor's browser, not centrally shared. The form currently lives inside the WebGL fallback section, so the normal Three.js path also needs a deliberate guestbook entry point. Preserve the existing labels and content; connect the current form to the shared backend and render submitted text safely.
 
 ## Non-negotiable rules
 
