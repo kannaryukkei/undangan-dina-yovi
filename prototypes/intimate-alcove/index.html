@@ -373,8 +373,10 @@
     requestAnimationFrame(frame);
   }
   frame();
+  window.__ALCOVE__={scene,camera,renderer,fill,key,sign,clock};
   window.__ALCOVE_READY__=true;
 })();
 </script>
+<script src="experience.js"></script>
 </body>
 </html>
