@@ -17,6 +17,12 @@ The Apps Script source for this system lives in this folder. It is designed to b
 
 Setup creates the required tabs and stores the spreadsheet ID and HMAC signing secret in Script Properties. It does not overwrite existing rows. If a database tab already exists with a mismatched header, setup stops and reports the tab; resolve the schema deliberately rather than allowing silent data loss.
 
+## Deploy the website to Netlify first
+
+The current public invitation URL is a GitHub Pages project URL. GitHub Pages does not execute Netlify Functions and does not apply this branch's `netlify.toml` redirects. The personalized route and backend gateway therefore require a Netlify deployment.
+
+Create a Netlify site connected to this repository and deploy `feat/guest-operations-foundation` as a preview first. Confirm that `/i/test-token`, `/station/check-in`, `/station/souvenir`, `/api/guest`, and `/api/station` resolve as expected before configuring real secrets. The page's `<base href="/">` assumes the site is deployed from the host root. Keep the GitHub Pages URL intact until the Netlify preview is accepted.
+
 ## Deploy the Web App
 
 1. In Apps Script, choose Deploy → New deployment.
