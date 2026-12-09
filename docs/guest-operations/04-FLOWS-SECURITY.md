@@ -140,13 +140,13 @@ If venue displays or internet fail, a static printed station QR can be used as a
 
 ## 7. Existing guestbook migration
 
-The current main branch has a guestbook/attendance form in the WebGL fallback (`#fb-rsvp-form`). Its current `app.js` implementation reads and writes WISHES_KEY in localStorage and renders guest-provided name/message values through innerHTML. This is browser-local, not a shared guestbook, and raw HTML insertion must not be retained.
+The current main branch has a primary RSVP/guestbook form in the normal WebGL end-sheet (`#rsvp-form`) and a duplicate fallback form (`#fb-rsvp-form`). `app.js` reads and writes WISHES_KEY in localStorage for both paths, so entries are browser-local, not shared. The primary renderer escapes message values, but the fallback renderer interpolates submitted values into innerHTML without escaping. The new renderer must use safe text nodes for both paths.
 
 Migration rules:
 
 - Preserve the current form fields and Indonesian attendance labels.
 - Map “Hadir (Akad & Resepsi)” to BOTH, “Hadir (Resepsi)” to RECEPTION_ONLY, and “Berhalangan Hadir” to NONE.
-- Replace localStorage persistence with submitGuestbook/submitRsvp API calls.
+- Replace localStorage persistence with submitGuestbook/submitRsvp API calls for both the normal end-sheet and fallback forms.
 - Use the invitation token to associate the entry with the correct invitation; prefill the recipient name rather than trusting a free-form identity as proof.
 - Render messages with textContent or a proven escaping strategy, not raw innerHTML interpolation.
 - Provide the same guestbook action in the normal WebGL experience while retaining the static fallback form.
