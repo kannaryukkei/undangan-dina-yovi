@@ -107,11 +107,11 @@
       });
       const data = await parseResponse(response);
       if (!data.payload) throw new Error("No station QR payload was returned.");
-      if (!window.QRCode) throw new Error("QR library gagal dimuat. Periksa koneksi internet perangkat display.");
-      renderQr(data.payload);
       elements.expiry.textContent = "Kode berlaku sampai " + new Date(data.expiresAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       if (elements.manualCode) elements.manualCode.textContent = data.manualCode || "------";
       showDisplay();
+      if (!window.QRCode) throw new Error("QR library gagal dimuat. Gunakan kode manual yang tampil di bawah.");
+      renderQr(data.payload);
       setStatus("QR aktif. Pastikan layar tetap menyala.");
     } catch (error) {
       if (error.code === "INVALID_STATION_DEVICE" || error.code === "INVALID_INPUT") {
