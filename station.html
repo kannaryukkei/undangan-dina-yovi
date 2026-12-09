@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#241b17">
+  <title>Venue QR Station — Dina & Zulfan</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; background: #241b17; color: #f5eee5; display: grid; place-items: center; padding: 24px; }
+    .panel { width: min(100%, 560px); text-align: center; }
+    .brand { color: #d8bc89; font-size: 12px; letter-spacing: .24em; text-transform: uppercase; }
+    h1 { font-family: Georgia, serif; font-size: clamp(30px, 7vw, 46px); font-weight: 400; margin: 16px 0 8px; }
+    .subtitle { color: #c7bbb0; margin: 0 auto 24px; max-width: 420px; line-height: 1.6; }
+    .card { background: #f9f6f0; color: #2a211c; border-radius: 18px; padding: 22px; box-shadow: 0 24px 70px #0005; }
+    #qr { width: 320px; height: 320px; max-width: 100%; margin: 0 auto 18px; display: grid; place-items: center; }
+    #qr img, #qr canvas { max-width: 100%; height: auto; }
+    .station-label { font-size: 12px; font-weight: 700; letter-spacing: .18em; color: #725b3a; }
+    .instructions { margin: 10px 0 0; color: #62564c; line-height: 1.5; }
+    .expiry { margin-top: 14px; color: #725b3a; font-size: 13px; }
+    form { display: grid; gap: 12px; margin-top: 16px; }
+    input, button { width: 100%; border-radius: 10px; padding: 14px 16px; font: inherit; }
+    input { border: 1px solid #b9aa98; background: white; color: #241b17; text-align: center; letter-spacing: .12em; }
+    button { border: 0; background: #d8bc89; color: #241b17; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+    #pairing { max-width: 360px; margin: 0 auto; }
+    #status { min-height: 24px; margin: 18px 0 0; color: #d8bc89; font-size: 14px; }
+    .hidden { display: none !important; }
+    .hint { color: #c7bbb0; font-size: 12px; line-height: 1.5; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <div class="brand">The Wedding of Dina & Zulfan</div>
+    <h1 id="station-title">Venue QR Station</h1>
+    <p class="subtitle">Tampilkan halaman ini di perangkat khusus pada lokasi acara. Tamu memindai kode menggunakan scanner dari undangan personal mereka.</p>
+
+    <section class="card hidden" id="station-display" aria-live="polite">
+      <div class="station-label" id="station-label">CHECK-IN</div>
+      <div id="qr"></div>
+      <p class="instructions">Scan QR ini melalui undangan digital Dina & Zulfan.</p>
+      <div class="expiry" id="expiry"></div>
+    </section>
+
+    <section id="pairing">
+      <form id="pair-form">
+        <label for="pairing-code">Kode pairing perangkat</label>
+        <input id="pairing-code" inputmode="text" autocomplete="one-time-code" maxlength="20" placeholder="Masukkan kode dari admin" required>
+        <button id="pair-button" type="submit">Hubungkan perangkat</button>
+      </form>
+    </section>
+
+    <p id="status" role="status"></p>
+    <p class="hint">Jangan gunakan halaman ini pada perangkat publik. Token perangkat disimpan pada browser ini dan dapat dicabut oleh admin.</p>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script defer src="/guest-system/station-display.js"></script>
+</body>
+</html>
