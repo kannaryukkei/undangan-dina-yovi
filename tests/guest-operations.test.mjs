@@ -240,7 +240,7 @@ test("Apps Script schema and code include station pairing, guestbook and dashboa
   assert.match(code, /manual_code_hash/);
   assert.match(code, /function refreshGuestDashboard\(/);
   assert.match(code, /function readObjectsBy_\(/);
-  assert.match(code, /function getApprovedGuestbook_\(/);
+  assert.match(code, /function getApprovedGuestbookEntries_\(/);
   assert.match(code, /function revokeStationDevice\(/);
 });
 
