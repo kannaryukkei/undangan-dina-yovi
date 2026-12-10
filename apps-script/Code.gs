@@ -9,7 +9,7 @@
 const GO_SCHEMA = {
   CONFIG: ["key", "value", "description", "updated_at"],
   IMPORT_STAGING: ["recipient_name", "group_label", "invited_count", "souvenir_quota", "category", "external_ref", "validation_status", "validation_error"],
-  INVITATIONS: ["invitation_id", "external_ref", "token_hash", "token_version", "recipient_name", "group_label", "invited_count", "souvenir_quota", "rsvp_status", "attendance_scope", "rsvp_count", "checked_in_count", "souvenir_claimed_count", "category", "is_active", "created_at", "updated_at"],
+  INVITATIONS: ["invitation_id", "external_ref", "token_hash", "token_version", "recipient_name", "group_label", "invited_count", "souvenir_quota", "rsvp_status", "attendance_scope", "rsvp_count", "checked_in_count", "souvenir_claimed_count", "category", "is_active", "created_at", "updated_at", "phone_number", "whatsapp_opt_in", "whatsapp_opt_in_at"],
   TRANSACTIONS: ["transaction_id", "idempotency_key", "invitation_id", "action", "quantity", "station_id", "challenge_id", "details_json", "result", "rejection_code", "created_at", "source"],
   QR_CHALLENGES: ["challenge_id", "station_id", "issued_at", "expires_at", "nonce_hash", "manual_code_hash", "status", "created_at"],
   STATION_DEVICES: ["device_id", "station_id", "pairing_code_hash", "pairing_expires_at", "device_token_hash", "is_active", "paired_at", "last_seen_at", "revoked_at"],
@@ -212,7 +212,10 @@ function importValidGuests() {
       category: safeSheetText_(r.category || ""),
       is_active: true,
       created_at: now,
-      updated_at: now
+      updated_at: now,
+      phone_number: "",
+      whatsapp_opt_in: false,
+      whatsapp_opt_in_at: ""
     };
     newRecords.push(headers.map(function (header) {
       return Object.prototype.hasOwnProperty.call(record, header) ? record[header] : "";
@@ -437,10 +440,68 @@ function resolveInvitation_(token) {
       rsvpCount: Number(invitation.rsvp_count || 0),
       checkedInCount: Number(invitation.checked_in_count || 0),
       souvenirClaimedCount: claimed,
-      souvenirRemaining: Math.max(0, quota - claimed)
+      souvenirRemaining: Math.max(0, quota - claimed),
+      phoneNumber: String(invitation.phone_number || ""),
+      whatsappOptIn: truthy_(invitation.whatsapp_opt_in)
     },
     guestbook: getApprovedGuestbookEntries_()
   };
+}
+
+/**
+ * Normalizes a guest-supplied phone number for WhatsApp reminders.
+ * Returns a canonical E.164-style value, "" when nothing was supplied,
+ * or null when the value is present but invalid. Indonesian numbers
+ * starting with 0 are converted to +62.
+ */
+function normalizePhoneNumber_(raw) {
+  const cleaned = String(raw || "").replace(/[\s().\-]/g, "");
+  if (!cleaned) return "";
+  let digits = cleaned;
+  if (digits.charAt(0) === "+") {
+    digits = digits.slice(1);
+    if (!/^\d{8,15}$/.test(digits)) return null;
+    return "+" + digits;
+  }
+  if (/^0\d{8,14}$/.test(digits)) return "+62" + digits.slice(1);
+  if (/^62\d{8,13}$/.test(digits)) return "+" + digits;
+  if (/^\d{8,15}$/.test(digits)) return "+" + digits;
+  return null;
+}
+
+/**
+ * Parses the optional WhatsApp opt-in fields of a submitRsvp request.
+ * Returns null when the request carries no opt-in information (existing
+ * phone fields are left untouched). Otherwise returns the requested
+ * phone update. A phone number is never accepted without opt-in.
+ */
+function parsePhoneOptIn_(body) {
+  const hasOptIn = body.whatsappOptIn !== undefined && body.whatsappOptIn !== null && body.whatsappOptIn !== "";
+  const rawPhone = body.phoneNumber === undefined || body.phoneNumber === null ? "" : String(body.phoneNumber).trim();
+  if (!hasOptIn && !rawPhone) return null;
+  const wantsOptIn = body.whatsappOptIn === true || String(body.whatsappOptIn).toUpperCase() === "TRUE";
+  if (rawPhone && !wantsOptIn) fail_("INVALID_INPUT", "Tick the WhatsApp reminder box to save a phone number.");
+  if (wantsOptIn) {
+    const phone = normalizePhoneNumber_(rawPhone);
+    if (phone === null) fail_("INVALID_INPUT", "Enter a valid WhatsApp number (8-15 digits, optional leading +).");
+    if (!phone) fail_("INVALID_INPUT", "Enter a WhatsApp number to enable reminders.");
+    return { optIn: true, phoneNumber: phone };
+  }
+  return { optIn: false, phoneNumber: "" };
+}
+
+/**
+ * Merges a parsed phone opt-in update into an INVITATIONS row update.
+ * Only called when parsePhoneOptIn_ returned a value. The opt-in
+ * timestamp is set only when opt-in flips from off to on.
+ */
+function applyPhoneUpdates_(updates, currentRow, phoneUpdates) {
+  if (!phoneUpdates) return;
+  updates.whatsapp_opt_in = phoneUpdates.optIn;
+  if (phoneUpdates.optIn) {
+    updates.phone_number = phoneUpdates.phoneNumber;
+    if (!truthy_(currentRow.whatsapp_opt_in)) updates.whatsapp_opt_in_at = nowIso_();
+  }
 }
 
 function submitRsvp_(body) {
@@ -454,6 +515,7 @@ function submitRsvp_(body) {
   if (scope === "NONE" && attending !== 0) fail_("INVALID_INPUT", "A declined RSVP must have zero attendees.");
   if (scope !== "NONE" && attending < 1) fail_("INVALID_INPUT", "At least one attendee is required.");
   if (!requestKey) fail_("INVALID_INPUT", "Missing request identifier.");
+  const phoneUpdates = parsePhoneOptIn_(body);
 
   return withScriptLock_(function () {
     const duplicateRequest = findTransactionByIdempotency_(requestKey);
@@ -473,12 +535,14 @@ function submitRsvp_(body) {
       const invitationUpdateTime = existing ? new Date(existing.updated_at).getTime() : NaN;
       if (existing && truthy_(existing.is_active) &&
           (!Number.isFinite(invitationUpdateTime) || invitationUpdateTime < transactionTime)) {
-        updateObject_("INVITATIONS", existing._row, {
+        const duplicateUpdates = {
           rsvp_status: scope === "NONE" ? "DECLINED" : "CONFIRMED",
           attendance_scope: scope,
           rsvp_count: attending,
           updated_at: nowIso_()
-        });
+        };
+        applyPhoneUpdates_(duplicateUpdates, existing, phoneUpdates);
+        updateObject_("INVITATIONS", existing._row, duplicateUpdates);
       }
       return transactionResult_(duplicateRequest, true);
     }
@@ -492,13 +556,17 @@ function submitRsvp_(body) {
     }
 
     const tx = appendTransaction_(current, "RSVP", attending, "RSVP", "", requestKey, { attendanceScope: scope });
-    updateObject_("INVITATIONS", current._row, {
+    const invitationUpdates = {
       rsvp_status: scope === "NONE" ? "DECLINED" : "CONFIRMED",
       attendance_scope: scope,
       rsvp_count: attending,
       updated_at: nowIso_()
-    });
-    appendAudit_("GUEST", "SUBMIT_RSVP", "INVITATION", current.invitation_id, "SUCCESS", { scope: scope, attendingCount: attending });
+    };
+    applyPhoneUpdates_(invitationUpdates, current, phoneUpdates);
+    updateObject_("INVITATIONS", current._row, invitationUpdates);
+    const auditMetadata = { scope: scope, attendingCount: attending };
+    if (phoneUpdates) auditMetadata.whatsappOptIn = phoneUpdates.optIn;
+    appendAudit_("GUEST", "SUBMIT_RSVP", "INVITATION", current.invitation_id, "SUCCESS", auditMetadata);
     return {
       transactionId: tx.transaction_id,
       rsvpStatus: scope === "NONE" ? "DECLINED" : "CONFIRMED",
