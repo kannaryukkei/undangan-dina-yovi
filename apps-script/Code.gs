@@ -949,7 +949,7 @@ function invitationLinkToken_(recipientName, externalRef) {
       .slice(0, maxLength)
       .replace(/-+$/g, "");
   }
-  const firstName = slug(String(recipientName || "").trim().split(/\\s+/)[0], 18) || "tamu";
+  const firstName = slug(String(recipientName || "").trim().split(/\s+/)[0], 18) || "tamu";
   const reference = slug(externalRef, 16);
   const secret = randomToken_().slice(0, 24);
   return firstName + (reference ? "-" + reference : "") + "-" + secret;
