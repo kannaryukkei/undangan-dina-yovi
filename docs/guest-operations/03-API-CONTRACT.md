@@ -67,7 +67,9 @@ Returns only fields needed by the guest interface:
         "souvenirQuota": 2,
         "rsvpStatus": "PENDING",
         "attendanceScope": "NONE",
-        "rsvpCount": null
+        "rsvpCount": null,
+        "phoneNumber": "+6281234567890",
+        "whatsappOptIn": false
       }
     }
 
@@ -80,6 +82,8 @@ Never return token hashes, raw internal IDs, spreadsheet row numbers, other gues
       "token": "<opaque-invitation-token>",
       "attendanceScope": "BOTH",
       "attendingCount": 2,
+      "phoneNumber": "+6281234567890",
+      "whatsappOptIn": true,
       "idempotencyKey": "<client-generated-uuid>"
     }
 
@@ -92,6 +96,17 @@ Rules:
 - The current fallback form's labels map as follows: “Hadir (Akad & Resepsi)” → BOTH; “Hadir (Resepsi)” → RECEPTION_ONLY; “Berhalangan Hadir” → NONE.
 - A valid invitation can update its RSVP until the configured cutoff.
 - Updates are audited.
+- phoneNumber and whatsappOptIn are optional. When present, phoneNumber
+  must be 8–15 digits (optional leading +; an Indonesian 0-prefix is
+  normalized to +62) and whatsappOptIn must be true for the number to
+  be stored — a phone without opt-in is rejected with INVALID_INPUT.
+- When whatsappOptIn is true, a valid phoneNumber is required.
+- When whatsappOptIn is false, the stored opt-in is cleared; a
+  previously stored number is kept but never used for reminders.
+- When neither field is sent, existing phone fields are left untouched,
+  so an RSVP without phone data never erases a stored number.
+- whatsapp_opt_in_at is set server-side when opt-in flips from off to on.
+- Phone numbers are never written to the audit log or transaction details.
 
 ### checkIn
 
