@@ -260,3 +260,29 @@ test("Apps Script project files and guest integration modules exist", async () =
   assert.match(runtime, /renderGuestbook\(data\.guestbook \|\| \[\]\)/);
   assert.match(station, /\/api\/station\?station=/);
 });
+
+test("RSVP forms collect a WhatsApp number with opt-in", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="rsvp-phone"/);
+  assert.match(html, /id="fb-rsvp-phone"/);
+  assert.match(html, /id="rsvp-wa-optin"/);
+  assert.match(html, /id="fb-rsvp-wa-optin"/);
+  assert.match(html, /type="tel"/);
+});
+
+test("guest runtime sends phone and opt-in with the RSVP payload", async () => {
+  const runtime = await readFile(new URL("../guest-system/guest-runtime.js", import.meta.url), "utf8");
+  assert.match(runtime, /function normalizePhoneNumber\(/);
+  assert.match(runtime, /phoneNumber: values\.phoneNumber/);
+  assert.match(runtime, /whatsappOptIn: values\.whatsappOptIn/);
+  assert.match(runtime, /prefillPhoneControls\(\)/);
+});
+
+test("Apps Script stores the WhatsApp opt-in phone on the invitation row", async () => {
+  const code = await readFile(new URL("../apps-script/Code.gs", import.meta.url), "utf8");
+  assert.match(code, /"phone_number", "whatsapp_opt_in", "whatsapp_opt_in_at"/);
+  assert.match(code, /function normalizePhoneNumber_\(/);
+  assert.match(code, /function parsePhoneOptIn_\(/);
+  assert.match(code, /whatsapp_opt_in_at/);
+  assert.match(code, /phoneNumber: String\(invitation\.phone_number \|\| ""\)/);
+});
