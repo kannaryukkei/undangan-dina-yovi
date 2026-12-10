@@ -253,3 +253,20 @@
   background: transparent;
   color: #3A2B1E;
 }
+
+.guest-wa-optin {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0 2px;
+  color: inherit;
+  font: 13px/1.45 system-ui, sans-serif;
+  cursor: pointer;
+}
+.guest-wa-optin input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  accent-color: #C2A265;
+}
