@@ -259,7 +259,7 @@ function generateMissingInvitationLinks() {
   values.forEach(function (row) {
     const invitationId = String(row[col.invitation_id] || "");
     if (!invitationId || !truthy_(row[col.is_active]) || String(row[col.token_hash] || "").trim()) return;
-    const token = randomToken_() + randomToken_();
+    const token = invitationLinkToken_(row[col.recipient_name], row[col.external_ref]);
     const nextVersion = Number(row[col.token_version] || 0) + 1;
     row[col.token_hash] = sha256Hex_(token);
     row[col.token_version] = nextVersion;
@@ -311,7 +311,7 @@ function reissueInvitationLink() {
     throw new Error("Set CONFIG.SITE_URL to the deployed HTTPS website URL before generating links.");
   }
 
-  const token = randomToken_() + randomToken_();
+  const token = invitationLinkToken_(invitation.recipient_name, invitation.external_ref);
   const newVersion = Number(invitation.token_version || 0) + 1;
   const url = siteUrl + "/i/" + encodeURIComponent(token);
   const csv = [["recipient_name", "invitation_url", "token_version"], [invitation.recipient_name, url, newVersion]]
@@ -931,6 +931,28 @@ function uuid_() {
 
 function randomToken_() {
   return Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+}
+
+/**
+ * Human-readable bearer token: recipient + external reference + 96-bit random secret.
+ * The complete value is hashed in INVITATIONS.token_hash; the readable prefix
+ * is only a locator/label and is not treated as authentication by itself.
+ */
+function invitationLinkToken_(recipientName, externalRef) {
+  function slug(value, maxLength) {
+    return String(value || "")
+      .normalize("NFD")
+      .replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, maxLength)
+      .replace(/-+$/g, "");
+  }
+  const firstName = slug(String(recipientName || "").trim().split(/\\s+/)[0], 18) || "tamu";
+  const reference = slug(externalRef, 16);
+  const secret = randomToken_().slice(0, 24);
+  return firstName + (reference ? "-" + reference : "") + "-" + secret;
 }
 
 function sha256Hex_(value) {
