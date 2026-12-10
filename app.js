@@ -109,16 +109,20 @@
   if (envGuestName) envGuestName.textContent = guestName && guestName.trim() ? guestName.trim() : 'Nama';
 
   let appState = 'ENVELOPE'; // 'ENVELOPE' | 'IDLE' | 'BELL_RING' | 'PLAYING' | 'PAUSED' | 'ENDED'
-  // rev(r40): ENVELOPE + LOADER state. texTotal/texLoaded count every
-  // loadTex request (a missing file still counts on error, so a 404 never
-  // blocks the door forever); fontsReady flips when document.fonts.ready
-  // resolves. The door appears only when isSceneReady() is true.
+  // rev(r40): ENVELOPE + LOADER state. texCritTotal/texCritLoaded count
+  // CRITICAL loadTex requests only (a missing file still counts on error,
+  // so a 404 never blocks the door forever); fontsReady flips when
+  // document.fonts.ready resolves. The door appears only when
+  // isSceneReady() is true. rev(p0-ws2): deferred textures (R2, gallery,
+  // Kasih, finale) do NOT enter these counters — they load after the
+  // envelope via pumpDeferredQueue(), so the button enables from the
+  // critical set alone.
   let envOpening = false;
   let envOpened = false;
   let envFadePending = false;
   let envReadyNotified = false; // rev(r42): the ready toast fires once.
-  let texTotal = 0;
-  let texLoaded = 0;
+  let texCritTotal = 0;
+  let texCritLoaded = 0;
   let fontsReady = false;
   let simTime = 0;
   // rev(r60) item 2: letter->door transition drivers — doorPreSwing
@@ -580,11 +584,11 @@
     if (!envIdleRaf && !envOpening) envIdleRaf = requestAnimationFrame(envIdleFlowers);
   }
   function isSceneReady() {
-    return (texTotal === 0 || texLoaded >= texTotal) && fontsReady && envAssetsSettled;
+    return (texCritTotal === 0 || texCritLoaded >= texCritTotal) && fontsReady && envAssetsSettled;
   }
   function updateEnvProgress() {
     if (!envLoaderLine) return;
-    const pct = texTotal > 0 ? Math.min(100, (texLoaded / texTotal) * 100) : 100;
+    const pct = texCritTotal > 0 ? Math.min(100, (texCritLoaded / texCritTotal) * 100) : 100;
     envLoaderLine.style.width = pct.toFixed(1) + '%';
     updateEnvOpenState(); // rev(r42): re-evaluate the button on every load.
   }
@@ -720,6 +724,7 @@
     appState = 'IDLE';
     updateSkipVisibility();
     scheduleAutoBell(); // rev(r56) item 2: bell rings itself (rev(r61) item 1c: after 0.6s, was 1.5s).
+    pumpDeferredQueue(); // rev(p0-ws2): the door is showing and the camera is still in R1 — start the deferred queue (R2 first, 3-parallel).
   }
   // rev(r60) item 2: ONE continuous letter->door motion. The R59
   // speed-up (6.5s) still felt stiff because the letter sat fully
@@ -957,14 +962,27 @@
     return;
   }
 
+  // rev(p0-ws2): mobile GPUs get no MSAA + DPR cap 1.5 (was: antialias +
+  // DPR cap 2 on every device). Desktop keeps AA + cap 2. 'pointer:
+  // coarse' catches phones/tablets; the width check catches small
+  // desktop windows and narrow devtools viewports.
+  const isMobileGPU = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth < 768;
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobileGPU, powerPreference: 'high-performance' });
   } catch (_) {
     activateStaticFallback();
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileGPU ? 1.5 : 2));
+  // rev(p0-ws2): context loss (GPU crash / tab discarded). preventDefault
+  // lets the context be restored; while lost the main loop is paused
+  // (ws2PauseLoop, defined near animate) so render() is never called on
+  // a dead context. On restore the loop resumes — three.js re-uploads
+  // textures; if the scene still looks broken the toast tells the user
+  // to reload, and the static fallback remains the safety net.
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ws2PauseLoop(); showToast('Grafis dijeda \u2014 mencoba memulihkan\u2026'); });
+  canvas.addEventListener('webglcontextrestored', () => { ws2ResumeLoop(); showToast('Grafis dipulihkan'); });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -984,22 +1002,154 @@
   resize();
 
   const texLoader = new THREE.TextureLoader();
+  // rev(p0-ws2): TEXTURE CACHE + CRITICAL/DEFERRED SPLIT.
+  // (a) CACHE — one URL loads once, ever. The 5 mirrored-pair duplicates
+  // (momen1_akad, botanical_altar_white, lamps-red, mandiri_frame_clear,
+  // r2_orn_sconce) used to download + GPU-upload twice; now the second
+  // call returns the same Texture object. Callers that mutate the
+  // returned texture (wrapS/repeat) are safe: no shared URL is mutated
+  // by more than one call site in this file (verified at patch time).
+  // (b) CRITICAL vs DEFERRED — loadTex(src, onLoad, onError, opts):
+  // opts.defer (default false) + opts.prio (tour second) + opts.fallback
+  // (null = transparent placeholder, or a hex palette colour for opaque
+  // walls/floors/ceilings). Critical textures keep the old behaviour and
+  // still gate the envelope button (texCritTotal/texCritLoaded). Deferred
+  // textures return a placeholder texture IMMEDIATELY (a real 2x2 canvas
+  // — transparent, or a flat palette colour — so the material never
+  // samples an incomplete texture and no black quad can appear) and queue
+  // the network load; pumpDeferredQueue() (from finishEnvelope) loads
+  // them 3-parallel, lowest prio first, and fills the placeholder's
+  // .image in place — every material already references that object, so
+  // no map swap is needed at the call sites. The R49 onLoad-swap
+  // callbacks (ornaments, gallery frames, finale backdrop) still fire
+  // with the (now filled) placeholder texture. A failed deferred load
+  // keeps its placeholder (transparent or palette colour) and never
+  // blocks anything.
+  const texCache = new Map(); // src -> { tex, loaded, failed, waiters: [{onLoad, onError}] }
+  const deferredQueue = []; // { src, prio } — sorted at pump time
+  let deferredPumping = false;
+  let ws2DeferredInFlight = 0;
+  const WS2_DEFER_CONCURRENCY = 3;
+  // One tiny canvas per placeholder colour ('t' = transparent). Shared
+  // across textures of the same colour; each Texture object is still its
+  // own (callers set wrap/repeat per texture).
+  const ws2PlaceholderCanvases = new Map();
+  function ws2PlaceholderTex(fallback) {
+    const key = fallback == null ? 't' : ('c' + fallback.toString(16));
+    let cv = ws2PlaceholderCanvases.get(key);
+    if (!cv) {
+      cv = document.createElement('canvas'); cv.width = 2; cv.height = 2;
+      const cx = cv.getContext('2d');
+      if (fallback == null) cx.clearRect(0, 0, 2, 2);
+      else { cx.fillStyle = '#' + fallback.toString(16).padStart(6, '0'); cx.fillRect(0, 0, 2, 2); }
+      ws2PlaceholderCanvases.set(key, cv);
+    }
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
   // rev(r38): optional onLoad / onError callbacks — the corridor-vista
   // backdrop must stay invisible when its texture file is missing (not
   // uploaded yet), instead of rendering a black quad.
-  // rev(r40): LOADER tracking — every request counts toward texTotal and
-  // every completion (load OR error, so a 404 never blocks the door)
-  // counts toward texLoaded; the envelope progress line + the scene-ready
-  // gate read these. The caller's own onLoad/onError still run.
-  function loadTex(src, onLoad, onError) {
-    texTotal++;
+  // rev(r40): LOADER tracking — every CRITICAL request counts toward
+  // texCritTotal and every completion (load OR error, so a 404 never
+  // blocks the door) counts toward texCritLoaded; the envelope progress
+  // line + the scene-ready gate read these. The caller's own
+  // onLoad/onError still run.
+  function loadTex(src, onLoad, onError, opts = {}) {
+    const defer = !!opts.defer, prio = opts.prio || 99;
+    const cached = texCache.get(src);
+    if (cached) {
+      if (cached.loaded) { if (onLoad) onLoad(cached.tex); return cached.tex; }
+      if (cached.failed) { if (onError) onError(new Error('ws2: texture failed earlier: ' + src)); return cached.tex; }
+      // Still in flight: attach the callbacks and share the texture. A
+      // critical caller of an in-flight DEFERRED texture does not promote
+      // it — it stays queued (this never happens in the current call
+      // order: every shared URL's critical call precedes its deferred one).
+      if (onLoad || onError) cached.waiters.push({ onLoad, onError });
+      return cached.tex;
+    }
+    if (defer) {
+      const tex = ws2PlaceholderTex(opts.fallback != null ? opts.fallback : null);
+      tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); // rev(p0-ws2): deferred = aniso 4, not 8
+      const rec = { tex, loaded: false, failed: false, waiters: [] };
+      if (onLoad || onError) rec.waiters.push({ onLoad, onError });
+      texCache.set(src, rec);
+      deferredQueue.push({ src, prio });
+      return tex;
+    }
+    texCritTotal++;
     const _onLoad = onLoad, _onError = onError;
-    const wrappedLoad = (tex) => { texLoaded++; updateEnvProgress(); if (_onLoad) _onLoad(tex); checkSceneReady(); };
-    const wrappedError = (err) => { texLoaded++; updateEnvProgress(); if (_onError) _onError(err); checkSceneReady(); };
+    const rec = { tex: null, loaded: false, failed: false, waiters: [] };
+    texCache.set(src, rec);
+    const wrappedLoad = (tex) => {
+      texCritLoaded++; updateEnvProgress();
+      rec.tex = tex; rec.loaded = true;
+      if (_onLoad) _onLoad(tex);
+      for (const w of rec.waiters) if (w.onLoad) w.onLoad(tex);
+      rec.waiters.length = 0;
+      checkSceneReady();
+    };
+    const wrappedError = (err) => {
+      texCritLoaded++; updateEnvProgress();
+      rec.failed = true;
+      if (_onError) _onError(err);
+      for (const w of rec.waiters) if (w.onError) w.onError(err);
+      rec.waiters.length = 0;
+      checkSceneReady();
+    };
     const t = texLoader.load(src, wrappedLoad, undefined, wrappedError);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    rec.tex = t;
     return t;
+  }
+  // rev(p0-ws2): pump the deferred queue — 3 parallel, lowest prio
+  // (earliest tour second) first. Called once from finishEnvelope, when
+  // the door appears and the camera is still in R1, so R2 (prio 20) has
+  // the whole R1 dwell to arrive before the camera gets there.
+  function pumpDeferredQueue() {
+    if (deferredPumping) return;
+    deferredPumping = true;
+    deferredQueue.sort((a, b) => a.prio - b.prio);
+    const pumpNext = () => {
+      while (ws2DeferredInFlight < WS2_DEFER_CONCURRENCY && deferredQueue.length) {
+        const item = deferredQueue.shift();
+        const rec = texCache.get(item.src);
+        if (!rec || rec.loaded || rec.failed) continue;
+        ws2DeferredInFlight++;
+        texLoader.load(item.src, (loadedTex) => {
+          ws2DeferredInFlight--;
+          rec.loaded = true;
+          rec.tex.image = loadedTex.image; // fill the placeholder in place — every material already references this object
+          rec.tex.needsUpdate = true;
+          for (const w of rec.waiters) if (w.onLoad) w.onLoad(rec.tex);
+          rec.waiters.length = 0;
+          pumpNext();
+        }, undefined, (err) => {
+          ws2DeferredInFlight--;
+          // rev(p0-ws2-fix): retry a failed deferred load (max 2 retries,
+          // ~0.5s apart). A single failed request — e.g. a WiFi hiccup —
+          // used to leave the texture a transparent placeholder forever:
+          // on 11 Dec the finale portal's RIGHT drape never appeared on
+          // the user's phone (left was fine) until a page reload. The
+          // retry is re-queued with backoff, so the network gets a real
+          // moment to recover; only after the retries are spent is the
+          // texture marked failed.
+          item.attempts = (item.attempts || 0) + 1;
+          if (item.attempts <= 2) {
+            setTimeout(() => { deferredQueue.push(item); pumpNext(); }, 500 * item.attempts);
+            pumpNext();
+            return;
+          }
+          rec.failed = true;
+          for (const w of rec.waiters) if (w.onError) w.onError(err);
+          rec.waiters.length = 0;
+          pumpNext();
+        });
+      }
+    };
+    pumpNext();
   }
 
   function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
@@ -1019,6 +1169,51 @@
     return tex;
   }
 
+  // rev(p0-ws2): ONE PlaneGeometry per (size, flip, UV-crop). The R2
+  // ornament loop alone built 60 near-identical geometries (plus every
+  // other addPlane call). The UV crop/flip mutations are baked into the
+  // cached geometry, so the key MUST include them — a flipped geometry
+  // must never serve a non-flipped mesh. Materials stay per-mesh:
+  // floatFades mutates material.opacity/.color per mesh, so sharing a
+  // material would cross-fade siblings. (Direct `new THREE.PlaneGeometry`
+  // uses elsewhere — door, walls, floors — are one-offs and untouched.)
+  const planeGeoCache = new Map();
+  function ws2PlaneGeometry(w, h, options) {
+    const uv = options.uv;
+    const key = w + '|' + h + '|' + (options.flipX ? 1 : 0) + '|' + (options.flipY ? 1 : 0) + '|' +
+      (uv ? (uv.rx != null ? uv.rx : 1) + ',' + (uv.ry != null ? uv.ry : 1) + ',' + (uv.ox != null ? uv.ox : 0) + ',' + (uv.oy != null ? uv.oy : 0) : '');
+    let g = planeGeoCache.get(key);
+    if (!g) {
+      g = new THREE.PlaneGeometry(w, h);
+      // rev(r21): optional UV crop { rx, ry, ox, oy } — moved here from
+      // addPlane (it mutated mesh.geometry after creation; now baked once
+      // at creation so a shared geometry is never mutated twice).
+      if (uv) {
+        const rx = uv.rx != null ? uv.rx : 1, ry = uv.ry != null ? uv.ry : 1;
+        const ox = uv.ox != null ? uv.ox : 0, oy = uv.oy != null ? uv.oy : 0;
+        const uvAttr = g.attributes.uv;
+        for (let i = 0; i < uvAttr.count; i++) {
+          uvAttr.setXY(i, ox + uvAttr.getX(i) * rx, oy + uvAttr.getY(i) * ry);
+        }
+        uvAttr.needsUpdate = true;
+      }
+      // rev(r64) item 1: flipX mirrors a texture horizontally (u -> 1-u).
+      if (options.flipX) {
+        const uvAttr = g.attributes.uv;
+        for (let i = 0; i < uvAttr.count; i++) uvAttr.setX(i, 1 - uvAttr.getX(i));
+        uvAttr.needsUpdate = true;
+      }
+      // rev(r66): flipY mirrors a texture vertically (v -> 1-v).
+      if (options.flipY) {
+        const uvAttr = g.attributes.uv;
+        for (let i = 0; i < uvAttr.count; i++) uvAttr.setY(i, 1 - uvAttr.getY(i));
+        uvAttr.needsUpdate = true;
+      }
+      planeGeoCache.set(key, g);
+    }
+    return g;
+  }
+
   function addPlane(parent, srcOrTex, w, h, x, y, z, options = {}) {
     const {
       transparent = true,
@@ -1032,7 +1227,7 @@
       opacity = 1.0,
       fog = true
     } = options;
-    const map = typeof srcOrTex === 'string' ? loadTex(srcOrTex) : srcOrTex;
+    const map = typeof srcOrTex === 'string' ? loadTex(srcOrTex, undefined, undefined, { defer: !!options.defer, prio: options.prio || 99, fallback: options.fallback != null ? options.fallback : null }) : srcOrTex;
     const mat = new THREE.MeshBasicMaterial({
       map,
       color,
@@ -1043,37 +1238,12 @@
       side,
       fog
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    // rev(r21): optional UV crop { rx, ry, ox, oy } — shows a sub-rectangle
-    // of the texture (u' = ox + u*rx, v' = oy + v*ry) so one drape texture
-    // can dress panels of different aspects without squashing the folds.
-    if (options.uv) {
-      const uvR = options.uv;
-      const rx = uvR.rx != null ? uvR.rx : 1, ry = uvR.ry != null ? uvR.ry : 1;
-      const ox = uvR.ox != null ? uvR.ox : 0, oy = uvR.oy != null ? uvR.oy : 0;
-      const uvAttr = mesh.geometry.attributes.uv;
-      for (let i = 0; i < uvAttr.count; i++) {
-        uvAttr.setXY(i, ox + uvAttr.getX(i) * rx, oy + uvAttr.getY(i) * ry);
-      }
-      uvAttr.needsUpdate = true;
-    }
-    // rev(r64) item 1: flipX mirrors a texture horizontally (u -> 1-u) so
-    // a mirrored ornament pair (e.g. the two L-corners of one panel) can
-    // be symmetric without a second binary asset.
-    if (options.flipX) {
-      const uvAttr = mesh.geometry.attributes.uv;
-      for (let i = 0; i < uvAttr.count; i++) uvAttr.setX(i, 1 - uvAttr.getX(i));
-      uvAttr.needsUpdate = true;
-    }
-    // rev(r66): flipY mirrors a texture vertically (v -> 1-v) — same
-    // pattern as flipX (rev(r64)). Needed for the bottom L-corners of
-    // the panel frame: the corner texture's elbow is at top-right, so
-    // a bottom corner needs its elbow flipped to the bottom.
-    if (options.flipY) {
-      const uvAttr = mesh.geometry.attributes.uv;
-      for (let i = 0; i < uvAttr.count; i++) uvAttr.setY(i, 1 - uvAttr.getY(i));
-      uvAttr.needsUpdate = true;
-    }
+    // rev(p0-ws2): geometry is shared per (size, flip, UV-crop) — see
+    // ws2PlaneGeometry (defined just above addPlane). The UV crop/flip
+    // mutations moved INTO that helper (they run once, when the geometry
+    // is first created); mutating here would double-apply them to a
+    // shared geometry.
+    const mesh = new THREE.Mesh(ws2PlaneGeometry(w, h, options), mat);
     mesh.position.set(x, y, z);
     mesh.rotation.y = rotY;
     mesh.rotation.x = rotX;
@@ -1677,8 +1847,8 @@
   // fades out as the camera approaches) rather than drapes parting.
   // The drape TEXTURES stay loaded: the FINALE entrance portal (z -52.0)
   // uses the same two files and is untouched.
-  const portalVeilTexL = loadTex('assets/r2_arch_drape_left.webp');
-  const portalVeilTexR = loadTex('assets/r2_arch_drape_right.webp');
+  const portalVeilTexL = loadTex('assets/r2_arch_drape_left.webp', undefined, undefined, { defer: true, prio: 20 }); // rev(p0-ws2): used only at the finale portal (z -52), not at the R1 arch. rev(p0-ws2-fix): prio 64 -> 20 — the portal is visible from the R2 corridor (Kasih dwell), so it loads in the first deferred wave, not last; the 11 Dec right-drape incident was a failed last-wave load with no retry
+  const portalVeilTexR = loadTex('assets/r2_arch_drape_right.webp', undefined, undefined, { defer: true, prio: 20 }); // rev(p0-ws2-fix): prio 64 -> 20, see above
   // rev(r38): corridor-vista BACKDROP behind the R1 arch. Plane 4.97 x 15.0
   // (rev(r39): regenerated BRIGHT vestibule, image aspect 500/1510 =
   // 0.331 — the old 6.06-wide plane matched the dark R38 image at 0.404;
@@ -1765,13 +1935,13 @@
   // file is not uploaded yet, the plain maroon texture (already in the
   // repo) is used instead — no black wall. The onError fires async,
   // after the material exists, so the guard is safe.
-  const wallMaroonTex = loadTex('assets/m2_wall_maroon.jpg');
+  const wallMaroonTex = loadTex('assets/m2_wall_maroon.jpg', undefined, undefined, { defer: true, prio: 20, fallback: 0x3A1716 });
   wallMaroonTex.wrapS = THREE.MirroredRepeatWrapping;
   wallMaroonTex.repeat.set(3.5, 1); // rev(r22): 3 -> 3.5 keeps the maroon pattern density on the longer wall
   let m2WallMat;
   const wallGoldPanelTex = loadTex('assets/r2_wall_gold_panel.webp', undefined, () => {
     if (m2WallMat) { m2WallMat.map = wallMaroonTex; m2WallMat.needsUpdate = true; }
-  });
+  }, { defer: true, prio: 20, fallback: 0x3A1716 });
   wallGoldPanelTex.wrapS = THREE.MirroredRepeatWrapping;
   wallGoldPanelTex.repeat.set(7.69, 1);
   m2WallMat = new THREE.MeshBasicMaterial({ map: wallGoldPanelTex, color: 0x7A4B42 });
@@ -1800,14 +1970,14 @@
   // if the new file is not uploaded yet, the swirl canopy (already in
   // the repo) is used instead — no black ceiling. The onError fires
   // async, after the material exists, so the guard is safe.
-  const swirlCeilTex = loadTex('assets/m2_swirl_ceiling.webp');
+  const swirlCeilTex = loadTex('assets/m2_swirl_ceiling.webp', undefined, undefined, { defer: true, prio: 20, fallback: 0x2A0F14 });
   swirlCeilTex.wrapS = THREE.MirroredRepeatWrapping;
   swirlCeilTex.wrapT = THREE.MirroredRepeatWrapping;
   swirlCeilTex.repeat.set(1, 3.5); // rev(r22): 3 -> 3.5 keeps the swirl density on the longer ceiling
   let m2CeilMat;
   const roseCeilTex = loadTex('assets/r2_ceiling_rose.webp', undefined, () => {
     if (m2CeilMat) { m2CeilMat.map = swirlCeilTex; m2CeilMat.needsUpdate = true; }
-  });
+  }, { defer: true, prio: 20, fallback: 0x2A0F14 });
   roseCeilTex.wrapS = THREE.MirroredRepeatWrapping;
   roseCeilTex.wrapT = THREE.MirroredRepeatWrapping;
   roseCeilTex.repeat.set(2, 4);
@@ -1839,8 +2009,8 @@
   // onError fires async, after the material exists, so the guard is safe.
   let m2FloorMat;
   const m2FloorTex = loadTex('assets/m2_floor_walnut.jpg', undefined, () => {
-    if (m2FloorMat) { m2FloorMat.map = loadTex('assets/m2_floor_timber.jpg'); m2FloorMat.needsUpdate = true; }
-  });
+    if (m2FloorMat) { m2FloorMat.map = loadTex('assets/m2_floor_timber.jpg', undefined, undefined, { defer: true, prio: 20, fallback: 0x3A2418 }); m2FloorMat.needsUpdate = true; }
+  }, { defer: true, prio: 20, fallback: 0x3A2418 });
   m2FloorTex.wrapS = THREE.MirroredRepeatWrapping;
   m2FloorTex.wrapT = THREE.MirroredRepeatWrapping;
   m2FloorTex.repeat.set(3, 10.14); // rev(r22): 9 -> 10.4 keeps the plank density on the longer floor; rev(r40): 10.4 -> 10.14 keeps it on the shorter floor
@@ -1877,8 +2047,8 @@
   // stay in the repo (unused, harmless).
 
   // ZONE 2A: PHOTO GALLERY WITH RED POPPY PENDANT LAMPS (kak_dina Slide 2 & 6!)
-  const m2LampsRedA = addPlane(m2Group, 'assets/lamps-red.png', 2.4, 3.1, -1.5, 4.1, -21.2, { rotY: 0.12, alphaTest: 0.12, renderOrder: 7 });
-  const m2LampsRedB = addPlane(m2Group, 'assets/lamps-red.png', 2.5, 3.2, 1.7, 4.0, -26.8, { rotY: -0.14, alphaTest: 0.12, renderOrder: 7 });
+  const m2LampsRedA = addPlane(m2Group, 'assets/lamps-red.png', 2.4, 3.1, -1.5, 4.1, -21.2, { rotY: 0.12, alphaTest: 0.12, renderOrder: 7, defer: true, prio: 20 });
+  const m2LampsRedB = addPlane(m2Group, 'assets/lamps-red.png', 2.5, 3.2, 1.7, 4.0, -26.8, { rotY: -0.14, alphaTest: 0.12, renderOrder: 7, defer: true, prio: 20 });
 
   // Antique Silver Frame Texture (Slide 4 & Slide 8 kak_dina aesthetic)
   // rev(r34) item 7: gallery frames were LIGHT silver (#E8E0D4/#C4B5A0,
@@ -1921,7 +2091,7 @@
   const galleryFrameMeshes = [];
   const goldFrameTex = loadTex('assets/gallery_frame_gold.webp', () => {
     for (const m of galleryFrameMeshes) { m.material.map = goldFrameTex; m.material.needsUpdate = true; }
-  });
+  }, { defer: true, prio: 40 });
 
   // rev(r58) item 3: DARK HERITAGE GALLERY — the walls are re-laid as ONE
   // SYMMETRIC FRIEZE (the R57 per-bay placement read as ad-hoc/messy on
@@ -2019,10 +2189,10 @@
   const ornSconceMeshesR2 = [], ornCornerMeshesR2 = [];
   const ornSconceTexR2 = loadTex('assets/r2_orn_sconce.webp', () => {
     for (const m of ornSconceMeshesR2) { m.material.map = ornSconceTexR2; m.material.needsUpdate = true; }
-  });
+  }, { defer: true, prio: 20 });
   const ornCornerTexR2 = loadTex('assets/r2_orn_panel_corner.webp', () => {
     for (const m of ornCornerMeshesR2) { m.material.map = ornCornerTexR2; m.material.needsUpdate = true; }
-  });
+  }, { defer: true, prio: 20 });
   // rev(r61) item 5a: the solid bronze backplate is DELETED — it was the
   // opaque box the user saw. This canvas is now ONLY a soft radial drop
   // shadow (no ctx.filter, so it works in every browser): a dark blob
@@ -2164,7 +2334,7 @@
     registerFloatFade([
       frameMesh,
       addPlane(m2Group, matTex, 1.62, 2.28, gf.x, 0.35, gf.z - 0.02, { rotY: gf.rotY, transparent: false, renderOrder: 4 }),
-      addPlane(m2Group, gf.photo, 1.585, 1.981, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5 }),
+      addPlane(m2Group, gf.photo, 1.585, 1.981, gf.x, 0.35, gf.z, { rotY: gf.rotY, alphaTest: 0.10, depthWrite: true, renderOrder: 5, defer: true, prio: 40 }),
       addContactShadow(m2Group, gf.x, gf.z, 1.35, 0.8, -3.79)
     ], new THREE.Vector3(...gf.cam), true, { group: 'gal' + (i + 1), timeEnv: GAL_ENVS[i], distOutFar: 2.2 });
   });
@@ -2176,7 +2346,7 @@
   // rev(r20b): plane 1.24x1.18 -> 1.24x0.81 — the polished gold DZ image is
   // 809x530 (1.53:1 wide), so the old near-square plane would squash it.
   // y 2.38 -> 2.30 keeps its bottom just above the calendar top.
-  const calMonogram = addPlane(m2Group, 'assets/monogram_dz_gold.png', 1.24, 0.81, 0.0, 2.30, -35.80, { alphaTest: 0.05, depthWrite: false, renderOrder: 12 });
+  const calMonogram = addPlane(m2Group, 'assets/monogram_dz_gold.png', 1.24, 0.81, 0.0, 2.30, -35.80, { alphaTest: 0.05, depthWrite: false, renderOrder: 12, defer: true, prio: 57 });
   let calAnimPhase = 0;
   const calendarMirrorCue = solidifyCard(makeTextPlane(m2Group, 1280, 1460, 3.32, 3.78, 0.0, -0.02, -35.90, 0, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
@@ -2304,7 +2474,7 @@
   // its left, so parallax shifts it right on screen; 3.19 lands its
   // projected centre on the frame's (verified by render). Frame, text and
   // button all ride the 'res' fade.
-  const resepsiFrameMesh = addPlane(m2Group, 'assets/mandiri_frame_clear.webp', 2.58, 4.59, 3.25, -0.05, -37.3, { rotY: -0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 }); // rev(r34) item 8: 3.04x5.40 -> 2.58x4.59 (0.85x, about the frame centre)
+  const resepsiFrameMesh = addPlane(m2Group, 'assets/mandiri_frame_clear.webp', 2.58, 4.59, 3.25, -0.05, -37.3, { rotY: -0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4, defer: true, prio: 57 }); // rev(r34) item 8: 3.04x5.40 -> 2.58x4.59 (0.85x, about the frame centre)
   const resepsiPlaque = solidifyCard(makeTextPlane(m2Group, 1024, 1300, 2.00, 2.53, 3.20, 0.45, -37.13, -0.34, (ctx, w, h) => { // rev(r34) item 8: 2.35x2.98 -> 2.00x2.53 (0.85x about the frame centre)
     ctx.clearRect(0, 0, w, h);
     ctx.textAlign = 'center';
@@ -2423,7 +2593,7 @@
   // gold/cream scheme as R2) because the ground is now the dark maroon
   // far wall instead of the light panel. Size, position, rotY, fade
   // group and layout are UNCHANGED; the halo stays deleted (r31).
-  const kasihPlaqueMesh = addPlane(m2Group, 'assets/mandiri_frame_clear.webp', 3.04, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4 });
+  const kasihPlaqueMesh = addPlane(m2Group, 'assets/mandiri_frame_clear.webp', 3.04, 5.40, -3.55, -0.05, -37.3, { rotY: 0.34, alphaTest: 0.14, depthWrite: true, renderOrder: 4, defer: true, prio: 57 });
   // rev(r56) item 6: the ginkgo sprig beside Kasih (-5.35, -35.4) is
   // DELETED with the other R2 botanicals — the Kasih wing is clean now.
   // rev(r3): the flat light-silver inner panel is GONE -- no added background
@@ -2848,7 +3018,7 @@
   // away the frame top at the wall plane is y~10.8, above any ceiling,
   // so the early-transit void is corridor geometry, not texture.
   const finaleCurtainMesh = addPlane(finaleGroup, 'assets/finale_curtain_wall.webp', 12.6, 11.0, 0.0, 1.70, -4.0, {
-    transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
+    transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false, defer: true, prio: 64
   });
 
   // rev(r58) item 4: FINALE BACKDROP FULL-WALL (replaces the R57 centred
@@ -2882,7 +3052,7 @@
   const finaleBackdropWallMeshes = [];
   const finaleBackdropTex = loadTex('assets/finale_backdrop_fullwall.webp', () => {
     for (const m of finaleBackdropWallMeshes) { m.material.map = finaleBackdropTex; m.material.needsUpdate = true; }
-  });
+  }, { defer: true, prio: 64 });
   const finaleBackdropWall = addPlane(finaleGroup, ornBlankTex, 12.60, 11.0, 0.0, 1.70, -3.9, {
     transparent: true, alphaTest: 0.06, depthWrite: true, renderOrder: 4, fog: false
   });
@@ -2892,7 +3062,7 @@
   // Round-2: enlarged 3.00x4.00 -> 3.40x4.53 (fits the 4.56-wide frame at the
   // finale station) with a thin gold frame backing behind it.
   const finaleCardMesh = addPlane(finaleGroup, 'assets/crop-finale-couple-900x1200.webp', 3.40, 4.53, 0.0, -0.38, -0.15, {
-    transparent: true, alphaTest: 0.04, depthWrite: true, renderOrder: 7
+    transparent: true, alphaTest: 0.04, depthWrite: true, renderOrder: 7, defer: true, prio: 64
   });
   const finaleBacking = new THREE.Mesh(
     new THREE.PlaneGeometry(3.64, 4.77),
@@ -2902,7 +3072,7 @@
   finaleBacking.renderOrder = 6;
   finaleGroup.add(finaleBacking);
   const finaleSwansMesh = addPlane(finaleGroup, 'assets/swans_finale.png', 2.75, 1.22, 0.0, -2.02, 1.30, {
-    transparent: true, alphaTest: 0.04, depthWrite: false, renderOrder: 9
+    transparent: true, alphaTest: 0.04, depthWrite: false, renderOrder: 9, defer: true, prio: 64
   });
   // rev(r56) item 6: the finale florals (altar_white / berry_plinth
   // flanking the card) are DELETED — the finale goes dark gold, no
@@ -2920,10 +3090,10 @@
   const ornSconceMeshes = [], ornCrestMeshes = [];
   const ornSconceTex = loadTex('assets/r2_orn_sconce.webp', () => {
     for (const m of ornSconceMeshes) { m.material.map = ornSconceTex; m.material.needsUpdate = true; }
-  });
+  }, { defer: true, prio: 64 }); // rev(p0-ws2): cache hit — same URL as the R2 sconce (prio 20), so no second download; the waiter still fires
   const ornCrestTex = loadTex('assets/r2_orn_rococo_crest.webp', () => {
     for (const m of ornCrestMeshes) { m.material.map = ornCrestTex; m.material.needsUpdate = true; }
-  });
+  }, { defer: true, prio: 64 });
   const finaleSconceL = addPlane(finaleGroup, ornBlankTex, 1.5, 1.36, -2.45, 0.85, 0.15, { alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
   ornSconceMeshes.push(finaleSconceL);
   const finaleSconceR = addPlane(finaleGroup, ornBlankTex, 1.5, 1.36, 2.45, 0.85, 0.15, { alphaTest: 0.10, depthWrite: true, renderOrder: 5 });
@@ -4536,8 +4706,25 @@
     renderer.render(scene, camera);
   }
 
+  // rev(p0-ws2): pause/resume for the main loop (hidden tab + context
+  // loss). Pausing cancels the queued frame; resuming resets lastMs so
+  // dt never spikes after the gap (dt is clamped to 0.14s anyway — belt
+  // and braces). The tour effectively pauses while hidden: rAF does not
+  // fire in a hidden tab today either, so this changes no tour timing.
+  let ws2RafId = 0, ws2LoopRunning = false;
+  function ws2PauseLoop() { if (ws2LoopRunning) { ws2LoopRunning = false; if (ws2RafId) cancelAnimationFrame(ws2RafId); ws2RafId = 0; } }
+  function ws2ResumeLoop() { if (!ws2LoopRunning) { ws2LoopRunning = true; lastMs = performance.now(); ws2RafId = requestAnimationFrame(animate); } }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      ws2PauseLoop();
+      if (envIdleRaf) { cancelAnimationFrame(envIdleRaf); envIdleRaf = 0; } // the envelope idle sway rests too
+    } else {
+      ws2ResumeLoop();
+      if (appState === 'ENVELOPE') startEnvIdleFlowers();
+    }
+  });
   function animate(nowMs) {
-    requestAnimationFrame(animate);
+    ws2RafId = requestAnimationFrame(animate);
     const dt = Math.min(0.14, (nowMs - lastMs) / 1000);
     lastMs = nowMs;
     // rev(r62): ONE OVERLAPPING FLOW — the camera never sits still between
@@ -4586,5 +4773,6 @@
     renderFrame(nowMs, dt);
   }
 
-  requestAnimationFrame(animate);
+  ws2LoopRunning = true;
+  ws2RafId = requestAnimationFrame(animate);
 })();
