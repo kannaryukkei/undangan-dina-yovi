@@ -1,0 +1,59 @@
+name: Guest Operations Static Checks
+
+on:
+  push:
+    branches:
+      - feat/guest-operations-foundation
+    paths:
+      - "apps-script/**"
+      - "guest-system/**"
+      - "netlify/**"
+      - "netlify.toml"
+      - "station.html"
+      - "index.html"
+      - "tests/**"
+      - ".github/workflows/guest-operations-ci.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "apps-script/**"
+      - "guest-system/**"
+      - "netlify/**"
+      - "netlify.toml"
+      - "station.html"
+      - "index.html"
+      - "tests/**"
+      - ".github/workflows/guest-operations-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check frontend and Netlify Function syntax
+        run: |
+          node --check guest-system/guest-runtime.js
+          node --check guest-system/station-display.js
+          node --check netlify/functions/guest-api.mjs
+          node --check netlify/functions/station-api.mjs
+          node --check netlify/functions/_shared/gas-client.mjs
+
+      - name: Check Apps Script V8 syntax
+        run: node --check < apps-script/Code.gs
+
+      - name: Check manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('apps-script/appsscript.json', 'utf8'))"
+
+      - name: Run gateway and integration contract tests
+        run: node --test tests/guest-operations.test.mjs

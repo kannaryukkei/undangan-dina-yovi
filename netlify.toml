@@ -1,0 +1,26 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/i/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/station/*"
+  to = "/station.html"
+  status = 200
+
+[[redirects]]
+  from = "/api/guest"
+  to = "/.netlify/functions/guest-api"
+  status = 200
+
+[[redirects]]
+  from = "/api/station"
+  to = "/.netlify/functions/station-api"
+  status = 200
