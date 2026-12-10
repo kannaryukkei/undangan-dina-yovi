@@ -1128,6 +1128,20 @@
           pumpNext();
         }, undefined, (err) => {
           ws2DeferredInFlight--;
+          // rev(p0-ws2-fix): retry a failed deferred load (max 2 retries,
+          // ~0.5s apart). A single failed request — e.g. a WiFi hiccup —
+          // used to leave the texture a transparent placeholder forever:
+          // on 11 Dec the finale portal's RIGHT drape never appeared on
+          // the user's phone (left was fine) until a page reload. The
+          // retry is re-queued with backoff, so the network gets a real
+          // moment to recover; only after the retries are spent is the
+          // texture marked failed.
+          item.attempts = (item.attempts || 0) + 1;
+          if (item.attempts <= 2) {
+            setTimeout(() => { deferredQueue.push(item); pumpNext(); }, 500 * item.attempts);
+            pumpNext();
+            return;
+          }
           rec.failed = true;
           for (const w of rec.waiters) if (w.onError) w.onError(err);
           rec.waiters.length = 0;
@@ -1833,8 +1847,8 @@
   // fades out as the camera approaches) rather than drapes parting.
   // The drape TEXTURES stay loaded: the FINALE entrance portal (z -52.0)
   // uses the same two files and is untouched.
-  const portalVeilTexL = loadTex('assets/r2_arch_drape_left.webp', undefined, undefined, { defer: true, prio: 64 }); // rev(p0-ws2): used only at the finale portal (z -52), not at the R1 arch
-  const portalVeilTexR = loadTex('assets/r2_arch_drape_right.webp', undefined, undefined, { defer: true, prio: 64 });
+  const portalVeilTexL = loadTex('assets/r2_arch_drape_left.webp', undefined, undefined, { defer: true, prio: 20 }); // rev(p0-ws2): used only at the finale portal (z -52), not at the R1 arch. rev(p0-ws2-fix): prio 64 -> 20 — the portal is visible from the R2 corridor (Kasih dwell), so it loads in the first deferred wave, not last; the 11 Dec right-drape incident was a failed last-wave load with no retry
+  const portalVeilTexR = loadTex('assets/r2_arch_drape_right.webp', undefined, undefined, { defer: true, prio: 20 }); // rev(p0-ws2-fix): prio 64 -> 20, see above
   // rev(r38): corridor-vista BACKDROP behind the R1 arch. Plane 4.97 x 15.0
   // (rev(r39): regenerated BRIGHT vestibule, image aspect 500/1510 =
   // 0.331 — the old 6.06-wide plane matched the dark R38 image at 0.404;
