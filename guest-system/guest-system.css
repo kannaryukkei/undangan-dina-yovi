@@ -1,4 +1,72 @@
-/* Guest Operations — isolated from the invitation's existing visual system. */
+/* Guest Operations — match the invitation's maroon-and-champagne summary cards. */
+.guest-operations-panel {
+  display: none;
+  margin: 14px 0 18px;
+  padding: 16px;
+  border: 1px solid rgba(194, 162, 101, .48);
+  border-radius: 16px;
+  background-color: rgba(42, 16, 15, .82);
+  background-image: linear-gradient(180deg, rgba(66, 28, 26, .58) 0%, rgba(42, 16, 15, .84) 100%);
+  color: #FAF6EE;
+  box-shadow: 0 8px 22px rgba(26, 11, 10, .22);
+}
+.guest-operations-panel.is-visible { display: block; }
+.guest-operations-kicker {
+  margin: 0 0 6px;
+  color: #E9C97B;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.guest-operations-title {
+  margin: 0 0 7px;
+  color: #FAF6EE;
+  font: 500 22px/1.15 "Cormorant Garamond", Georgia, serif;
+}
+.guest-operations-copy {
+  margin: 0 0 14px;
+  color: rgba(243, 237, 224, .90);
+  font: 15px/1.45 "Cormorant Garamond", Georgia, serif;
+}
+.guest-operations-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.guest-operations-actions button {
+  min-height: 44px;
+  border: 1px solid rgba(194, 162, 101, .82);
+  border-radius: 999px;
+  padding: 10px 12px;
+  background-image: linear-gradient(135deg, #EBC491 0%, #D9AC72 100%);
+  color: #2A100F;
+  font: 700 14px/1.2 "Cormorant Garamond", Georgia, serif;
+  cursor: pointer;
+}
+.guest-operations-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.guest-operations-state {
+  min-height: 18px;
+  margin: 11px 0 0;
+  color: #E9C97B;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.guest-count-control { margin: 10px 0; }
+.guest-count-control label {
+  display: block;
+  margin-bottom: 5px;
+  color: #E9C97B;
+  font-size: 12px;
+}
+.guest-count-control select {
+  width: 100%;
+  border: 1px solid rgba(194, 162, 101, .62);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #2A100F;
+  color: #FAF6EE;
+}
+
 .guest-operations-panel {
   display: none;
   margin: 14px 0 18px;
