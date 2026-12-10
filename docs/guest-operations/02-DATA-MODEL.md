@@ -76,6 +76,20 @@ One row per invitation unit. An invitation unit can represent one person or a ho
 | is_active | TRUE/FALSE |
 | created_at | Creation timestamp |
 | updated_at | Last update timestamp |
+| phone_number | WhatsApp number in E.164 form (+62…); empty when not given |
+| whatsapp_opt_in | TRUE only when the guest consented to WhatsApp reminders |
+| whatsapp_opt_in_at | Timestamp of the most recent opt-in (empty when never opted in) |
+
+Phone numbers are collected only in the RSVP form, together with the
+guestbook wish, and only when the guest ticks the WhatsApp reminder
+box. A number is never stored without opt-in: the backend rejects a
+phone without opt-in, and the frontend never sends a typed number
+unless the box is ticked. Unchecking the box records opt-out; the
+previously stored number is kept but never messaged (reminder
+workflows filter on whatsapp_opt_in = TRUE). Numbers are used solely
+for the H-7/H-1 WhatsApp reminders and are never shown to other
+guests, never written to the audit log, and never put in transaction
+details.
 
 The raw token is generated only when links are created or reissued. The database stores its hash. The export generated in that operation contains the raw URL. Reissuing a token invalidates the previous link.
 
