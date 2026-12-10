@@ -82,6 +82,33 @@
     return "NONE";
   }
 
+  // Mirrors normalizePhoneNumber_ in apps-script/Code.gs. Returns the
+  // canonical number, "" when empty, or null when invalid.
+  function normalizePhoneNumber(raw) {
+    const cleaned = String(raw || "").replace(/[\s().\-]/g, "");
+    if (!cleaned) return "";
+    let digits = cleaned;
+    if (digits.charAt(0) === "+") {
+      digits = digits.slice(1);
+      if (!/^\d{8,15}$/.test(digits)) return null;
+      return "+" + digits;
+    }
+    if (/^0\d{8,14}$/.test(digits)) return "+62" + digits.slice(1);
+    if (/^62\d{8,13}$/.test(digits)) return "+" + digits;
+    if (/^\d{8,15}$/.test(digits)) return "+" + digits;
+    return null;
+  }
+
+  function prefillPhoneControls() {
+    if (!state.invitation) return;
+    [["rsvp-phone", "rsvp-wa-optin"], ["fb-rsvp-phone", "fb-rsvp-wa-optin"]].forEach(([phoneId, optInId]) => {
+      const phone = byId(phoneId);
+      const optIn = byId(optInId);
+      if (phone) phone.value = String(state.invitation.phoneNumber || "");
+      if (optIn) optIn.checked = state.invitation.whatsappOptIn === true;
+    });
+  }
+
   function scopeToStatus(scope) {
     if (scope === "BOTH") return "Hadir (Akad & Resepsi)";
     if (scope === "RECEPTION_ONLY") return "Hadir (Resepsi)";
@@ -255,6 +282,7 @@
     state.ready = true;
     updateGuestName(data.invitation.recipientName);
     configureCountSelectors();
+    prefillPhoneControls();
     configureOperationsPanel();
     renderGuestbook(data.guestbook || []);
     return data.invitation;
@@ -268,10 +296,27 @@
     const countControl = countSelects.get(form.id);
     const scope = statusToScope(status ? status.value : "");
     const attendingCount = scope === "NONE" ? 0 : countControl ? Number(countControl.select.value) : Math.max(1, Number(state.invitation.invitedCount || 1));
+    const phoneInput = byId(suffix + "rsvp-phone");
+    const optInInput = byId(suffix + "rsvp-wa-optin");
+    const optIn = optInInput ? optInInput.checked : false;
+    const rawPhone = phoneInput ? phoneInput.value.trim() : "";
+    let phoneNumber = "";
+    let phoneError = "";
+    if (optIn) {
+      const normalized = normalizePhoneNumber(rawPhone);
+      if (normalized === null) phoneError = "Nomor WhatsApp tidak valid. Gunakan 8\u201315 digit, boleh diawali +.";
+      else if (!normalized) phoneError = "Isi nomor WhatsApp untuk mengaktifkan pengingat.";
+      else phoneNumber = normalized;
+    }
+    // A phone typed without opt-in is ignored: never send a number the
+    // guest did not consent to use for reminders.
     return {
       scope,
       attendingCount,
-      message: wish ? wish.value.trim() : ""
+      message: wish ? wish.value.trim() : "",
+      phoneNumber,
+      whatsappOptIn: optIn,
+      phoneError
     };
   }
 
@@ -290,11 +335,15 @@
 
       const values = formPayload(form);
       if (!values.scope || !values.message) return;
+      if (values.phoneError) {
+        setFormStatus(form, values.phoneError, true);
+        return;
+      }
       state.busy = true;
       setFormStatus(form, "Menyimpan konfirmasi dan ucapan...", false);
       const submitButton = form.querySelector('button[type="submit"]');
       if (submitButton) submitButton.disabled = true;
-      const rsvpFingerprint = fingerprint([values.scope, values.attendingCount]);
+      const rsvpFingerprint = fingerprint([values.scope, values.attendingCount, values.whatsappOptIn, values.phoneNumber]);
       const wishFingerprint = fingerprint([values.message]);
       let rsvpKey = "";
       let wishKey = "";
@@ -303,6 +352,8 @@
         await api("submitRsvp", {
           attendanceScope: values.scope,
           attendingCount: values.attendingCount,
+          phoneNumber: values.phoneNumber,
+          whatsappOptIn: values.whatsappOptIn,
           idempotencyKey: rsvpKey
         });
         wishKey = getIdempotencyKey("GUESTBOOK", wishFingerprint);
