@@ -1,0 +1,443 @@
+{
+  "active": false,
+  "connections": {
+    "Config (central)": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Read INVITATIONS",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Dedup vs ReminderLog": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Gate: dry-run or disabled?",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Filter eligible (H-1, confirmed only)": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Read ReminderLog",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Gate: dry-run or disabled?": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Log to ReminderLog",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "node": "WhatsApp: send template H-1",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Read ReminderLog": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Dedup vs ReminderLog",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Schedule H-1": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Config (central)",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "WhatsApp: send template H-1": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Log to ReminderLog",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Read INVITATIONS": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Filter eligible (H-1, confirmed only)",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "templateCredsSetup": "WhatsApp Business Cloud API + Google Sheets OAuth2 — diisi pemilik di n8n, tidak ada secret di file ini.",
+    "source": "INVITATIONS tab (phone_number + whatsapp_opt_in from the RSVP form) + REMINDER_LOG tab for dedup."
+  },
+  "name": "Wedding Reminder H-1 — Dina & Zulfan (DRY RUN)",
+  "nodes": [
+    {
+      "id": "sched-h1",
+      "name": "Schedule H-1",
+      "notes": "Jadwal: 13 Agustus 2027 09:00 Asia/Jakarta = H-1 pernikahan 14 Agustus 2027. Tanggal pernikahan terpusat di node Config (WEDDING_DATE); ubah di sana bila tanggal berubah, lalu sesuaikan cron ini.",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "expression": "0 9 13 8 *",
+              "field": "cronExpression"
+            }
+          ]
+        },
+        "timezone": "Asia/Jakarta"
+      },
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2
+    },
+    {
+      "id": "config-h1",
+      "name": "Config (central)",
+      "notes": "SAFETY DEFAULTS: DRY_RUN=true, REMINDERS_ENABLED=false. Selama keduanya begitu, TIDAK ADA pesan WhatsApp yang terkirim — alur hanya mencatat dry_run di ReminderLog. Produksi hanya bila pemilik sudah: (1) isi kredensial WhatsApp Business Cloud + Google Sheets, (2) template disetujui Meta, (3) daftar penerima diverifikasi, (4) set DRY_RUN=false DAN REMINDERS_ENABLED=true secara eksplisit. SITE_URL dipakai sebagai {{6}} template (tautan undangan umum) karena sheet hanya menyimpan hash token, bukan token mentah.",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "WEDDING_DATE",
+              "type": "string",
+              "value": "2027-08-14"
+            },
+            {
+              "id": "a2",
+              "name": "REMINDER_TYPE",
+              "type": "string",
+              "value": "H-1"
+            },
+            {
+              "id": "a3",
+              "name": "TEMPLATE_NAME",
+              "type": "string",
+              "value": "wedding_reminder_h1"
+            },
+            {
+              "id": "a4",
+              "name": "DRY_RUN",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "a5",
+              "name": "REMINDERS_ENABLED",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "a6",
+              "name": "COUPLE_NAMES",
+              "type": "string",
+              "value": "Dina & Zulfan"
+            },
+            {
+              "id": "a7",
+              "name": "VENUE",
+              "type": "string",
+              "value": "OLA SPACE, The GreenLake ClubHouse, Surabaya"
+            },
+            {
+              "id": "a8",
+              "name": "EVENT_TIME",
+              "type": "string",
+              "value": "Akad 15.00–16.00 WIB, Resepsi 16.30–18.30 WIB"
+            },
+            {
+              "id": "a9",
+              "name": "SPREADSHEET_ID",
+              "type": "string",
+              "value": "PASTE_SPREADSHEET_ID_HERE"
+            },
+            {
+              "id": "a10",
+              "name": "SITE_URL",
+              "type": "string",
+              "value": "https://undangan-dina-yovi.netlify.app"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        220,
+        0
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4
+    },
+    {
+      "credentials": {
+        "googleSheetsOAuth2": {
+          "id": null,
+          "name": "Google Sheets — ISI SETELAH SETUP"
+        }
+      },
+      "id": "read-guests-h1",
+      "name": "Read INVITATIONS",
+      "notes": "Baca SEMUA baris INVITATIONS. Kolom yang dipakai: invitation_id, recipient_name, phone_number, whatsapp_opt_in, rsvp_status. Kredensial OAuth2 Google diisi pemilik di n8n (bukan di file ini).",
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Config (central)').item.json.SPREADSHEET_ID }}"
+        },
+        "options": {},
+        "sheetName": {
+          "__rl": true,
+          "cachedResultName": "INVITATIONS",
+          "mode": "list",
+          "value": "INVITATIONS"
+        }
+      },
+      "position": [
+        440,
+        0
+      ],
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2
+    },
+    {
+      "id": "filter-h1",
+      "name": "Filter eligible (H-1, confirmed only)",
+      "parameters": {
+        "jsCode": "// Eligibilitas H-1 — LEBIH KETAT dari H-7. Sumber: tab INVITATIONS.\n// Hanya: opt-in TRUE + nomor E.164 valid + SUDAH KONFIRMASI HADIR\n// (rsvp_status === 'CONFIRMED'). Tamu yang belum RSVP / belum jelas\n// TIDAK diingatkan di H-1 — mereka sudah diingatkan di H-7.\n// Yang menolak hadir (DECLINED) juga tidak pernah dikirimi.\nfunction normalizeIdPhone(raw) {\n  if (raw == null) return null;\n  let d = String(raw).replace(/[^\\d+]/g, '');\n  if (d.startsWith('+')) d = d.slice(1);\n  if (d.startsWith('62')) d = d.slice(2);\n  else if (d.startsWith('0')) d = d.slice(1);\n  else return null;\n  if (!/^[8-9][0-9]{7,11}$/.test(d)) return null;\n  return '+62' + d;\n}\nconst out = [];\nfor (const item of $input.all()) {\n  const g = item.json;\n  const phone = normalizeIdPhone(g.phone_number);\n  const optedIn = String(g.whatsapp_opt_in).toUpperCase() === 'TRUE';\n  const confirmed = String(g.rsvp_status || '') === 'CONFIRMED';\n  if (!optedIn || !phone || !confirmed) continue;\n  out.push({ json: { ...g, phone_e164: phone } });\n}\nreturn out;"
+      },
+      "position": [
+        660,
+        0
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "googleSheetsOAuth2": {
+          "id": null,
+          "name": "Google Sheets — ISI SETELAH SETUP"
+        }
+      },
+      "id": "read-log-h1",
+      "name": "Read ReminderLog",
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Config (central)').item.json.SPREADSHEET_ID }}"
+        },
+        "options": {},
+        "sheetName": {
+          "__rl": true,
+          "cachedResultName": "REMINDER_LOG",
+          "mode": "list",
+          "value": "REMINDER_LOG"
+        }
+      },
+      "position": [
+        880,
+        0
+      ],
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "notes": "Baca REMINDER_LOG (reminder_id, invitation_id, reminder_type, sent_at, status, message_sid). Tab dibuat sekali dengan header itu sebelum run pertama."
+    },
+    {
+      "id": "dedup-h1",
+      "name": "Dedup vs ReminderLog",
+      "notes": "Idempotent: menjalankan workflow 2x tidak mengirim 2x ke tamu yang sama. Node ini membaca log terbaru setiap eksekusi.",
+      "parameters": {
+        "jsCode": "// Dedup: lewati tamu yang SUDAH punya baris REMINDER_LOG dengan\n// (invitation_id, reminder_type='H-1') berstatus\n// accepted/delivered. Baris dry_run TIDAK dihitung — dry run tidak\n// pernah memblokir pengiriman produksi berikutnya.\nconst type = 'H-1';\nconst logRows = $('Read ReminderLog').all().map(i => i.json);\nconst sent = new Set(logRows.filter(r => String(r.reminder_type) === type && ['accepted', 'delivered'].includes(String(r.status))).map(r => String(r.invitation_id)));\nconst eligible = $('Filter eligible (H-1, confirmed only)').all().map(i => i.json);\nreturn eligible.filter(g => !sent.has(String(g.invitation_id))).map(g => ({ json: g }));"
+      },
+      "position": [
+        1100,
+        0
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "id": "gate-h1",
+      "name": "Gate: dry-run or disabled?",
+      "notes": "TRUE (dry-run / belum diaktifkan) -> catat dry_run di log, JANGAN kirim. FALSE (produksi) -> kirim template WhatsApp.",
+      "parameters": {
+        "conditions": {
+          "combinator": "or",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('Config (central)').item.json.DRY_RUN }}",
+              "operator": {
+                "operation": "true",
+                "type": "boolean"
+              },
+              "rightValue": true
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $('Config (central)').item.json.REMINDERS_ENABLED }}",
+              "operator": {
+                "operation": "false",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          }
+        },
+        "options": {}
+      },
+      "position": [
+        1320,
+        0
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2
+    },
+    {
+      "credentials": {
+        "whatsAppApi": {
+          "id": null,
+          "name": "WhatsApp Business Cloud — ISI SETELAH SETUP"
+        }
+      },
+      "id": "wa-send-h1",
+      "name": "WhatsApp: send template H-1",
+      "notes": "Template wedding_reminder_h1 HARUS sudah disetujui Meta sebelum produksi. Variabel body: nama tamu, nama mempelai, tanggal, waktu, venue, URL undangan (umum, bukan tautan personal — token mentah tidak tersimpan di sheet). Node ini hanya berjalan bila Gate FALSE.",
+      "parameters": {
+        "operation": "sendTemplate",
+        "options": {},
+        "phoneNumberId": "ISI_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $json.phone_e164 }}",
+        "templateLanguage": "id",
+        "templateName": "={{ $('Config (central)').item.json.TEMPLATE_NAME }}",
+        "templateParameters": {
+          "parameters": [
+            {
+              "text": "={{ $json.recipient_name }}",
+              "type": "body"
+            },
+            {
+              "text": "={{ $('Config (central)').item.json.COUPLE_NAMES }}",
+              "type": "body"
+            },
+            {
+              "text": "Sabtu, 14 Agustus 2027",
+              "type": "body"
+            },
+            {
+              "text": "={{ $('Config (central)').item.json.EVENT_TIME }}",
+              "type": "body"
+            },
+            {
+              "text": "={{ $('Config (central)').item.json.VENUE }}",
+              "type": "body"
+            },
+            {
+              "text": "={{ $('Config (central)').first().json.SITE_URL }}",
+              "type": "body"
+            }
+          ]
+        }
+      },
+      "position": [
+        1540,
+        -120
+      ],
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "googleSheetsOAuth2": {
+          "id": null,
+          "name": "Google Sheets — ISI SETELAH SETUP"
+        }
+      },
+      "id": "log-h1",
+      "name": "Log to ReminderLog",
+      "notes": "WAJIB: setiap percobaan (termasuk dry_run) tercatat di REMINDER_LOG. 'accepted' artinya API menerima — BUKAN berarti pesan terkirim ke HP tamu. Status 'delivered' hanya diisi bila ada webhook/konfirmasi delivery (di luar workflow ini). Baris dicocokkan oleh reminder_id, jadi retry memperbarui baris yang sama.",
+      "parameters": {
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "reminder_id"
+          ],
+          "schema": [],
+          "value": {
+            "reminder_id": "{{ 'rem_' + $('Dedup vs ReminderLog').item.json.invitation_id + '_H-1_' + $now.toISO().slice(0,10) }}",
+            "invitation_id": "={{ $('Dedup vs ReminderLog').item.json.invitation_id }}",
+            "reminder_type": "H-1",
+            "sent_at": "={{ $now.toISO() }}",
+            "status": "={{ $('Config (central)').first().json.DRY_RUN ? 'dry_run' : 'accepted' }}",
+            "message_sid": "={{ $json.messages ? $json.messages[0].id : '' }}"
+          }
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Config (central)').item.json.SPREADSHEET_ID }}"
+        },
+        "options": {},
+        "sheetName": {
+          "__rl": true,
+          "cachedResultName": "REMINDER_LOG",
+          "mode": "list",
+          "value": "REMINDER_LOG"
+        }
+      },
+      "position": [
+        1760,
+        0
+      ],
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "staticData": null
+}
